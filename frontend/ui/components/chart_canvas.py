@@ -71,37 +71,37 @@ class AnalysisChartCanvas(QWidget):
     def draw_severity_pie(self, distribution: dict[str, int]) -> None:
         """Vẽ biểu đồ hình vành khuyên (Donut) phân bố 4 mức độ nghiêm trọng của lỗi."""
         self.fig.clear()
-        total = sum(distribution.values()) if distribution else 0
+        dist = distribution or {}
+        spec = (
+            ("Critical", "Nghiêm trọng"),
+            ("High", "Cao"),
+            ("Medium", "Trung bình"),
+            ("Low", "Thấp"),
+        )
+        raw_items = [
+            (lvl, lbl_vi, int(dist.get(lvl) or dist.get(lvl.lower()) or 0))
+            for lvl, lbl_vi in spec
+        ]
+        total = sum(cnt for _, _, cnt in raw_items)
         if total <= 0:
             self.draw_empty("Chưa ghi nhận lỗi nào trong dự án")
             return
 
-        levels = ("Critical", "High", "Medium", "Low")
-        labels_vi = ("Nghiêm trọng", "Cao", "Trung bình", "Thấp")
-        counts = [int(distribution.get(lvl, 0)) for lvl in levels]
-        colors = [CHART_SEVERITY_COLORS[lvl] for lvl in levels]
-
-        active_labels: list[str] = []
-        active_counts: list[int] = []
-        active_colors: list[str] = []
-
-        for lbl, cnt, clr in zip(labels_vi, counts, colors):
-            if cnt > 0:
-                pct = (cnt / total) * 100
-                active_labels.append(f"{lbl}\n{cnt} ({pct:.1f}%)")
-                active_counts.append(cnt)
-                active_colors.append(clr)
-
+        active = [(lvl, lbl, cnt) for lvl, lbl, cnt in raw_items if cnt > 0]
         ax = self.fig.add_subplot(111)
         ax.pie(
-            active_counts,
-            labels=active_labels,
-            colors=active_colors,
+            [cnt for _, _, cnt in active],
+            labels=[f"{lbl}\n{cnt} ({(cnt / total) * 100:.1f}%)" for _, lbl, cnt in active],
+            colors=[CHART_SEVERITY_COLORS[lvl] for lvl, _, _ in active],
             startangle=140,
             wedgeprops={"width": 0.45, "edgecolor": "#FFFFFF", "linewidth": 1.5},
             textprops={"color": CHART_TEXT_MUTED, "fontsize": 9},
         )
-        ax.set_title("Phân bố mức độ lỗi", pad=10)
+        ax.set_title("Phân bố mức độ lỗi", pad=12)
+        try:
+            self.fig.tight_layout()
+        except Exception as exc:  # pylint: disable=broad-exception-caught
+            logger.debug("Bỏ qua lỗi căn chỉnh layout biểu đồ tròn: %s", exc)
         self.canvas.draw()
 
     def draw_criteria_radar(self, criteria_scores: dict[str, float]) -> None:

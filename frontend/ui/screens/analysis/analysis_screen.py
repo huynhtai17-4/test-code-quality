@@ -174,7 +174,11 @@ class AnalysisView(QWidget):
         )
         self._overview_tab.update_ai_review(metrics["session_review"])
         self._file_table_model.set_files(metrics["all_files"])
-        self._charts_tab.draw_charts(metrics["crit_scores"], metrics["top_files"])
+        self._charts_tab.draw_charts(
+            metrics["crit_scores"],
+            metrics["top_files"],
+            metrics["sev_dist"],
+        )
 
     def start_analysis(self) -> None:
         """Khởi động luồng phân tích bất đồng bộ cho dự án hiện tại."""
