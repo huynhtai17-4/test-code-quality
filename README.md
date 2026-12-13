@@ -69,7 +69,6 @@ Hệ thống phân tích và chấm điểm chất lượng mã nguồn Python t
 │   ├── config.py              # Cấu hình động Host/Port Backend & AI Endpoint/Model
 │   └── run_client.py          # Điểm khởi chạy Desktop GUI
 │
-├── shared/                    # Giao thức mạng TCP Framing dùng chung (protocol.py)
 ├── .bandit                   # Cấu hình kiểm tra bảo mật Bandit
 ├── .pylintrc                  # Cấu hình chất lượng mã nguồn Pylint
 ├── .gitignore                 # Bộ lọc tệp tạm, môi trường, backend/.env & backend/deepseek/config.json
@@ -118,7 +117,7 @@ python frontend/run_client.py
 ## Kiểm tra cú pháp & Chất lượng mã nguồn
 
 ```bash
-python -m compileall -q backend frontend shared
-python -m pylint backend frontend shared
-python -m bandit -r backend frontend shared -c .bandit
+python -m compileall -q backend frontend
+python -m pylint backend frontend
+python -m bandit -r backend frontend -c .bandit
 ```
