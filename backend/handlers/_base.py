@@ -6,17 +6,17 @@ from typing import Any
 logger = logging.getLogger(__name__)
 
 
-def success_response(data: Any = None) -> dict[str, Any]:
+def phan_hoi_thanh_cong(data: Any = None) -> dict[str, Any]:
     """Tạo phản hồi chuẩn trạng thái thành công."""
     return {"status": "ok", "data": data}
 
 
-def error_response(message: str) -> dict[str, Any]:
+def phan_hoi_loi(message: str) -> dict[str, Any]:
     """Tạo phản hồi chuẩn trạng thái lỗi."""
     return {"status": "error", "message": str(message)}
 
 
-def parse_positive_int(value: Any, field_name: str) -> int:
+def doc_so_nguyen_duong(value: Any, field_name: str) -> int:
     """Chuyển đổi và kiểm tra giá trị là số nguyên dương (> 0)."""
     if value is None:
         raise ValueError(f"Thiếu trường bắt buộc: '{field_name}'")

@@ -5,11 +5,11 @@ from __future__ import annotations
 import json
 from typing import Any
 
-from frontend.reports.report_generator import build_html_report_content
-from frontend.utils.score_utils import compute_dual_scores, get_grade_for_score
+from frontend.reports.report_generator import tao_noi_dung_bao_cao_html
+from frontend.utils.score_utils import tinh_hai_diem_thanh_phan, xep_loai_theo_diem
 
 
-def parse_summary_dict(raw_summary: Any) -> dict[str, Any]:
+def phan_tich_chuoi_tom_tat(raw_summary: Any) -> dict[str, Any]:
     """Chuyển đổi trường summary (chuỗi JSON hoặc dict) thành từ điển an toàn."""
     if isinstance(raw_summary, str):
         try:
@@ -40,14 +40,14 @@ def _extract_criteria_scores(
     }
 
 
-def extract_session_metrics(data: dict[str, Any]) -> dict[str, Any]:
+def trich_xuat_chi_so_phien(data: dict[str, Any]) -> dict[str, Any]:
     """Chuẩn hóa toàn bộ chỉ số của một phiên phân tích để hiển thị lên giao diện."""
-    summary = parse_summary_dict(data.get("summary"))
+    summary = phan_tich_chuoi_tom_tat(data.get("summary"))
     total_score = float(data.get("total_score") or data.get("score") or 0.0)
-    grade = str(data.get("grade") or get_grade_for_score(total_score))
+    grade = str(data.get("grade") or xep_loai_theo_diem(total_score))
     crit_scores = _extract_criteria_scores(data, summary)
 
-    quality_score, security_score = compute_dual_scores(
+    quality_score, security_score = tinh_hai_diem_thanh_phan(
         crit_scores,
         summary.get("quality_score") or data.get("quality_score"),
         summary.get("security_score") or data.get("security_score"),
@@ -96,7 +96,7 @@ def extract_session_metrics(data: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def assemble_html_report(  # pylint: disable=too-many-arguments,too-many-positional-arguments
+def ghep_noi_bao_cao_html(  # pylint: disable=too-many-arguments,too-many-positional-arguments
     project_name: str,
     session_id: int | None,
     data: dict[str, Any],
@@ -106,8 +106,8 @@ def assemble_html_report(  # pylint: disable=too-many-arguments,too-many-positio
     display_stats: tuple[str, str, str],
 ) -> str:
     """Lắp ráp siêu dữ liệu phiên phân tích và sinh mã HTML báo cáo hoàn chỉnh."""
-    summary = parse_summary_dict(data.get("summary"))
-    metrics = extract_session_metrics(data)
+    summary = phan_tich_chuoi_tom_tat(data.get("summary"))
+    metrics = trich_xuat_chi_so_phien(data)
     crit_scores = summary.get("criteria_scores") or metrics["crit_scores"]
     files_str, loc_str, issues_str = display_stats
 
@@ -124,7 +124,7 @@ def assemble_html_report(  # pylint: disable=too-many-arguments,too-many-positio
         "issues_text": issues_str,
         "session_review": metrics["session_review"],
     }
-    return build_html_report_content(
+    return tao_noi_dung_bao_cao_html(
         report_meta=report_meta,
         crit_scores=crit_scores,
         radar_b64=radar_b64,

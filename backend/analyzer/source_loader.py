@@ -12,7 +12,7 @@ from typing import Any
 DEFAULT_WORKSPACE_ROOT = Path(__file__).resolve().parents[1] / "workspace"
 
 
-def extract_zip_safe(zip_path: str | Path, extract_to: str | Path) -> Path:
+def giai_nen_zip_an_toan(zip_path: str | Path, extract_to: str | Path) -> Path:
     """
     Giải nén file zip vào thư mục đích với cơ chế chống tấn công Zip Slip.
 
@@ -48,7 +48,7 @@ def extract_zip_safe(zip_path: str | Path, extract_to: str | Path) -> Path:
     return dest_dir
 
 
-def clone_git_repo(
+def tai_kho_git(
     repo_url: str,
     target_dir: str | Path,
     timeout_seconds: int = 120,
@@ -94,7 +94,7 @@ def clone_git_repo(
     return target_path
 
 
-def cleanup_workspace(target_dir: str | Path) -> None:
+def don_dep_thu_muc_tam(target_dir: str | Path) -> None:
     """
     Xóa thư mục làm việc tạm thời sau khi phân tích xong.
 
@@ -125,7 +125,7 @@ def cleanup_workspace(target_dir: str | Path) -> None:
         pass
 
 
-def _prepare_local_dir(source_path: str) -> dict[str, Any]:
+def _chuan_bi_thu_muc_cuc_bo(source_path: str) -> dict[str, Any]:
     """Xử lý nạp mã nguồn từ thư mục cục bộ có sẵn."""
     local_path = Path(source_path).resolve()
     if not local_path.exists():
@@ -145,7 +145,7 @@ def _prepare_local_dir(source_path: str) -> dict[str, Any]:
     }
 
 
-def _prepare_zip(zip_path: str, ws_root: Path) -> dict[str, Any]:
+def _chuan_bi_ma_nguon_zip(zip_path: str, ws_root: Path) -> dict[str, Any]:
     """Xử lý giải nén file zip vào workspace tạm."""
     zip_file = Path(zip_path).resolve()
     if not zip_file.exists():
@@ -155,33 +155,33 @@ def _prepare_zip(zip_path: str, ws_root: Path) -> dict[str, Any]:
 
     target_ws = ws_root / f"zip_{uuid.uuid4().hex[:10]}"
     try:
-        extracted_dir = extract_zip_safe(zip_file, target_ws)
+        extracted_dir = giai_nen_zip_an_toan(zip_file, target_ws)
         return {
             "status": "ok",
             "working_dir": str(extracted_dir),
             "cleanup_needed": True,
         }
     except Exception as exc:  # pylint: disable=broad-exception-caught
-        cleanup_workspace(target_ws)
+        don_dep_thu_muc_tam(target_ws)
         return {"status": "error", "message": f"Lỗi giải nén file zip: {exc}"}
 
 
-def _prepare_github(repo_url: str, ws_root: Path) -> dict[str, Any]:
+def _chuan_bi_ma_nguon_github(repo_url: str, ws_root: Path) -> dict[str, Any]:
     """Xử lý clone repository GitHub vào workspace tạm."""
     target_ws = ws_root / f"git_{uuid.uuid4().hex[:10]}"
     try:
-        cloned_dir = clone_git_repo(repo_url, target_ws)
+        cloned_dir = tai_kho_git(repo_url, target_ws)
         return {
             "status": "ok",
             "working_dir": str(cloned_dir),
             "cleanup_needed": True,
         }
     except Exception as exc:  # pylint: disable=broad-exception-caught
-        cleanup_workspace(target_ws)
+        don_dep_thu_muc_tam(target_ws)
         return {"status": "error", "message": f"Lỗi clone Git repository: {exc}"}
 
 
-def prepare_source(
+def chuan_bi_ma_nguon(
     source_type: str,
     source_path: str,
     workspace_root: str | Path | None = None,
@@ -203,11 +203,11 @@ def prepare_source(
 
     normalized_type = str(source_type).strip().lower()
     if normalized_type == "local_dir":
-        return _prepare_local_dir(source_path)
+        return _chuan_bi_thu_muc_cuc_bo(source_path)
     if normalized_type == "zip":
-        return _prepare_zip(source_path, ws_root)
+        return _chuan_bi_ma_nguon_zip(source_path, ws_root)
     if normalized_type == "github":
-        return _prepare_github(source_path, ws_root)
+        return _chuan_bi_ma_nguon_github(source_path, ws_root)
 
     return {
         "status": "error",

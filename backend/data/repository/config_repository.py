@@ -2,10 +2,10 @@
 
 from typing import Any, Optional
 
-from backend.data.database.connection import get_connection
+from backend.data.database.connection import lay_ket_noi_mysql
 from backend.data.database.migrations import CANONICAL_CONFIG_MAP
 
-from .base_repository import fetch_all
+from .base_repository import truy_van_nhieu_dong
 
 _UPDATE_WEIGHT_SQL = """
     UPDATE scoring_config
@@ -20,13 +20,13 @@ _INSERT_WEIGHT_SQL = """
 """
 
 
-def _validate_weight(weight: float) -> None:
+def _kiem_tra_gia_tri_trong_so(weight: float) -> None:
     """Kiểm tra trọng số nằm trong khoảng hợp lệ [0, 100]."""
     if weight < 0 or weight > 100:
         raise ValueError(f"Trọng số phải nằm trong khoảng 0 đến 100 (nhận được: {weight})")
 
 
-def _resolve_metric_metadata(metric_key: str) -> tuple[str, str]:
+def _tra_cuu_mo_ta_tieu_chi(metric_key: str) -> tuple[str, str]:
     """Lấy tên hiển thị và mô tả chuẩn cho tiêu chí chấm điểm."""
     if metric_key in CANONICAL_CONFIG_MAP:
         name, _, desc = CANONICAL_CONFIG_MAP[metric_key]
@@ -34,7 +34,7 @@ def _resolve_metric_metadata(metric_key: str) -> tuple[str, str]:
     return metric_key.replace("_", " ").title(), f"Trọng số đánh giá tiêu chí {metric_key}"
 
 
-def _upsert_one(
+def _luu_mot_cau_hinh(
     cursor: Any,
     metric_key: str,
     weight: float,
@@ -48,7 +48,7 @@ def _upsert_one(
     if cursor.rowcount > 0:
         return int(cursor.rowcount)
 
-    metric_name, description = _resolve_metric_metadata(metric_key)
+    metric_name, description = _tra_cuu_mo_ta_tieu_chi(metric_key)
     active_val = True if is_active is None else bool(is_active)
     cursor.execute(
         _INSERT_WEIGHT_SQL,
@@ -57,7 +57,7 @@ def _upsert_one(
     return int(cursor.rowcount) if cursor.rowcount > 0 else 1
 
 
-def get_all_configs(active_only: bool = False) -> list[dict[str, Any]]:
+def lay_tat_ca_cau_hinh(active_only: bool = False) -> list[dict[str, Any]]:
     """Lấy danh sách cấu hình trọng số chấm điểm."""
     sql_active = """
         SELECT id, metric_key, metric_name, weight, description, is_active, updated_at
@@ -70,10 +70,10 @@ def get_all_configs(active_only: bool = False) -> list[dict[str, Any]]:
         FROM scoring_config
         ORDER BY id ASC
     """
-    return fetch_all(sql_active if active_only else sql_all)
+    return truy_van_nhieu_dong(sql_active if active_only else sql_all)
 
 
-def update_weight(
+def cap_nhat_mot_trong_so(
     metric_key: str,
     weight: float,
     is_active: Optional[bool] = None,
@@ -82,12 +82,12 @@ def update_weight(
     clean_key = str(metric_key).strip()
     if not clean_key:
         raise ValueError("metric_key không được để trống")
-    _validate_weight(weight)
+    _kiem_tra_gia_tri_trong_so(weight)
 
-    with get_connection() as conn:
+    with lay_ket_noi_mysql() as conn:
         cursor = conn.cursor()
         try:
-            affected = _upsert_one(cursor, clean_key, weight, is_active)
+            affected = _luu_mot_cau_hinh(cursor, clean_key, weight, is_active)
             conn.commit()
             return affected > 0
         except Exception:
@@ -97,7 +97,7 @@ def update_weight(
             cursor.close()
 
 
-def update_weights_bulk(weights: dict[str, float]) -> int:
+def cap_nhat_nhieu_trong_so(weights: dict[str, float]) -> int:
     """Cập nhật (hoặc chèn mới) hàng loạt trọng số cho nhiều tiêu chí trong cùng transaction."""
     if not weights:
         return 0
@@ -107,15 +107,15 @@ def update_weights_bulk(weights: dict[str, float]) -> int:
         clean_key = str(key).strip()
         if not clean_key:
             raise ValueError("metric_key không được để trống")
-        _validate_weight(value)
+        _kiem_tra_gia_tri_trong_so(value)
         cleaned.append((clean_key, value))
 
     total_affected = 0
-    with get_connection() as conn:
+    with lay_ket_noi_mysql() as conn:
         cursor = conn.cursor()
         try:
             for clean_key, value in cleaned:
-                total_affected += _upsert_one(cursor, clean_key, value)
+                total_affected += _luu_mot_cau_hinh(cursor, clean_key, value)
             conn.commit()
             return total_affected
         except Exception:
@@ -125,10 +125,10 @@ def update_weights_bulk(weights: dict[str, float]) -> int:
             cursor.close()
 
 
-def update_config(
+def cap_nhat_trong_so(
     metric_key: str,
     weight: float,
     is_active: Optional[bool] = None,
 ) -> bool:
     """Bí danh cho update_weight để hỗ trợ các tầng nghiệp vụ."""
-    return update_weight(metric_key, weight, is_active)
+    return cap_nhat_mot_trong_so(metric_key, weight, is_active)

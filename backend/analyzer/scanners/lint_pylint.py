@@ -20,7 +20,7 @@ SEVERITY_TYPE_MAP = {
 }
 
 
-def _format_pylint_issue(item: dict[str, Any], target: Path) -> dict[str, Any]:
+def _dinh_dang_loi_pylint(item: dict[str, Any], target: Path) -> dict[str, Any]:
     """Chuẩn hóa một lỗi từ đầu ra của Pylint sang schema thống nhất."""
     raw_path = item.get("path", "")
     try:
@@ -49,7 +49,7 @@ def _format_pylint_issue(item: dict[str, Any], target: Path) -> dict[str, Any]:
     }
 
 
-def _run_pylint_inprocess(target: Path) -> tuple[float, list[dict[str, Any]]]:
+def _chay_pylint_truc_tiep(target: Path) -> tuple[float, list[dict[str, Any]]]:
     """Thực thi Pylint trực tiếp qua Python API để đạt tốc độ cao."""
     from pylint.lint import Run  # pylint: disable=import-outside-toplevel
     from pylint.reporters.json_reporter import JSONReporter  # pylint: disable=import-outside-toplevel
@@ -73,7 +73,7 @@ def _run_pylint_inprocess(target: Path) -> tuple[float, list[dict[str, Any]]]:
     return score, raw_issues
 
 
-def _run_pylint_subprocess(
+def _chay_pylint_tien_trinh_con(
     target: Path,
     timeout_seconds: int = 120,
 ) -> tuple[float, list[dict[str, Any]]]:
@@ -110,7 +110,7 @@ def _run_pylint_subprocess(
     return score, raw_issues
 
 
-def analyze_pylint(
+def kiem_tra_chuan_pylint(
     target_path: str | Path,
     timeout_seconds: int = 120,
 ) -> dict[str, Any]:
@@ -144,12 +144,12 @@ def analyze_pylint(
 
     try:
         try:
-            score, raw_issues = _run_pylint_inprocess(target)
+            score, raw_issues = _chay_pylint_truc_tiep(target)
         except Exception:  # pylint: disable=broad-exception-caught
-            score, raw_issues = _run_pylint_subprocess(target, timeout_seconds=timeout_seconds)
+            score, raw_issues = _chay_pylint_tien_trinh_con(target, timeout_seconds=timeout_seconds)
 
         score = round(max(0.0, min(10.0, float(score))), 2)
-        formatted_issues = [_format_pylint_issue(item, target) for item in raw_issues]
+        formatted_issues = [_dinh_dang_loi_pylint(item, target) for item in raw_issues]
 
         return {
             "status": "ok",

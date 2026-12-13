@@ -67,16 +67,16 @@ class PageHeader(QWidget):
         """Thuộc tính truy cập nhãn phụ đề."""
         return self._lbl_subtitle
 
-    def set_title(self, title: str) -> None:
+    def dat_tieu_de(self, title: str) -> None:
         """Cập nhật tiêu đề màn hình."""
         self._lbl_title.setText(str(title).strip())
 
-    def set_subtitle(self, subtitle: str) -> None:
+    def dat_phu_de(self, subtitle: str) -> None:
         """Cập nhật phụ đề kỹ thuật."""
         clean_sub = str(subtitle).strip()
         self._lbl_subtitle.setText(clean_sub)
         self._lbl_subtitle.setVisible(bool(clean_sub))
 
-    def add_action(self, button: QPushButton) -> None:
+    def them_nut_hanh_dong(self, button: QPushButton) -> None:
         """Thêm nút hành động vào phía bên phải của tiêu đề trang."""
         self._actions_layout.addWidget(button)

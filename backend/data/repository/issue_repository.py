@@ -2,7 +2,13 @@
 
 from typing import Any, Optional
 
-from .base_repository import execute_insert, execute_many, execute_write, fetch_all, fetch_one
+from .base_repository import (
+    thuc_thi_cap_nhat,
+    thuc_thi_hang_loat,
+    thuc_thi_them_moi,
+    truy_van_mot_dong,
+    truy_van_nhieu_dong,
+)
 
 VALID_ISSUE_STATUSES = frozenset({"open", "in_progress", "fixed", "ignored"})
 VALID_ISSUE_SEVERITIES = frozenset({"info", "low", "medium", "high", "critical"})
@@ -46,7 +52,7 @@ _SELECT_BY_ID_SQL = """
 """
 
 
-def create_issue(session_id: int, **fields: Any) -> int:
+def tao_loi_moi(session_id: int, **fields: Any) -> int:
     """Thêm một lỗi thủ công hoặc đơn lẻ vào bảng issues và trả về ID."""
     severity = str(fields.get("severity", "medium")).lower()
     if severity not in VALID_ISSUE_SEVERITIES:
@@ -79,10 +85,10 @@ def create_issue(session_id: int, **fields: Any) -> int:
         fields.get("ai_triage"),
         fields.get("ai_patch"),
     )
-    return execute_insert(_INSERT_ISSUE_SQL, params)
+    return thuc_thi_them_moi(_INSERT_ISSUE_SQL, params)
 
 
-def add_issues_bulk(session_id: int, issues: list[dict[str, Any]]) -> int:
+def them_nhieu_loi(session_id: int, issues: list[dict[str, Any]]) -> int:
     """Thêm hàng loạt lỗi phát hiện được trong một phiên quét và trả về số bản ghi đã chèn."""
     if not issues:
         return 0
@@ -116,10 +122,10 @@ def add_issues_bulk(session_id: int, issues: list[dict[str, Any]]) -> int:
             item.get("ai_patch"),
         ))
 
-    return execute_many(_INSERT_ISSUE_SQL, rows)
+    return thuc_thi_hang_loat(_INSERT_ISSUE_SQL, rows)
 
 
-def get_issues_by_session(
+def lay_danh_sach_loi_theo_phien(
     session_id: int,
     status: Optional[str] = None,
     severity: Optional[str] = None,
@@ -132,15 +138,15 @@ def get_issues_by_session(
         raise ValueError(f"Mức độ lỗi không hợp lệ: {severity}")
 
     params = (session_id, status, status, severity, severity, tool, tool)
-    return fetch_all(_SELECT_BY_SESSION_SQL, params)
+    return truy_van_nhieu_dong(_SELECT_BY_SESSION_SQL, params)
 
 
-def get_issue_by_id(issue_id: int) -> Optional[dict[str, Any]]:
+def lay_loi_theo_id(issue_id: int) -> Optional[dict[str, Any]]:
     """Lấy thông tin chi tiết một lỗi theo ID."""
-    return fetch_one(_SELECT_BY_ID_SQL, (issue_id,))
+    return truy_van_mot_dong(_SELECT_BY_ID_SQL, (issue_id,))
 
 
-def update_issue_status(
+def cap_nhat_trang_thai_loi(
     issue_id: int,
     status: str,
     note: Optional[str] = None,
@@ -152,20 +158,20 @@ def update_issue_status(
 
     if note is not None:
         sql = "UPDATE issues SET status = %s, note = %s WHERE id = %s"
-        return execute_write(sql, (mapped_status, note, issue_id)) > 0
+        return thuc_thi_cap_nhat(sql, (mapped_status, note, issue_id)) > 0
 
-    return execute_write(
+    return thuc_thi_cap_nhat(
         "UPDATE issues SET status = %s WHERE id = %s",
         (mapped_status, issue_id),
     ) > 0
 
 
-def delete_issue(issue_id: int) -> bool:
+def xoa_loi(issue_id: int) -> bool:
     """Xóa một lỗi theo ID."""
-    return execute_write("DELETE FROM issues WHERE id = %s", (issue_id,)) > 0
+    return thuc_thi_cap_nhat("DELETE FROM issues WHERE id = %s", (issue_id,)) > 0
 
 
-def update_issue_ai(
+def cap_nhat_ket_qua_ai_cho_loi(
     issue_id: int,
     ai_analysis: str,
     ai_triage: str,
@@ -177,8 +183,8 @@ def update_issue_ai(
         SET ai_analysis = %s, ai_triage = %s, ai_patch = %s
         WHERE id = %s
     """
-    return execute_write(sql, (ai_analysis, ai_triage, ai_patch, issue_id)) > 0
+    return thuc_thi_cap_nhat(sql, (ai_analysis, ai_triage, ai_patch, issue_id)) > 0
 
 
 # Bí danh tương thích
-bulk_create_issues = add_issues_bulk
+bulk_create_issues = them_nhieu_loi

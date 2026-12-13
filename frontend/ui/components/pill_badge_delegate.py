@@ -14,7 +14,7 @@ from PyQt6.QtWidgets import (  # pylint: disable=no-name-in-module
     QStyleOptionViewItem,
 )
 
-from frontend.ui.theme import get_code_font
+from frontend.ui.theme import lay_phong_chu_code
 
 _SEV_PILL_CONFIG: dict[str, dict[str, str]] = {
     "Critical": {"bg": "#FEE2E2", "border": "#FCA5A5", "text": "#991B1B"},
@@ -60,7 +60,7 @@ class PillBadgeDelegate(QStyledItemDelegate):  # pylint: disable=too-few-public-
     def __init__(self, mode: str = "severity", parent: object | None = None) -> None:
         super().__init__(parent)  # type: ignore[arg-type]
         self.mode = mode
-        self._font_badge: QFont = get_code_font(10)
+        self._font_badge: QFont = lay_phong_chu_code(10)
         self._font_badge.setBold(True)
 
     def paint(  # pylint: disable=too-many-locals

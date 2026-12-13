@@ -10,10 +10,10 @@ from frontend.data.api import api_service
 class HistoryRepository:
     """Bọc các lời gọi API đọc và xóa lịch sử phiên phân tích."""
 
-    def list_history(self, project_id: int, limit: int = 50) -> dict[str, Any]:
+    def lay_lich_su_quet(self, project_id: int, limit: int = 50) -> dict[str, Any]:
         """Lấy danh sách các phiên phân tích trước đây của dự án."""
-        return api_service.list_history(project_id=project_id, limit=limit)
+        return api_service.lay_lich_su_quet(project_id=project_id, limit=limit)
 
-    def delete_history(self, session_id: int) -> dict[str, Any]:
+    def xoa_lich_su_quet(self, session_id: int) -> dict[str, Any]:
         """Xóa một phiên phân tích khỏi lịch sử lưu trữ."""
-        return api_service.delete_history(session_id)
+        return api_service.xoa_lich_su_quet(session_id)

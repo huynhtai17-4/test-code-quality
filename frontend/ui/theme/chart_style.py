@@ -29,7 +29,7 @@ CHART_GRID: str = "#E4E7EC"
 CHART_TEXT_MUTED: str = "#5B6573"
 
 
-def apply_chart_style() -> None:
+def ap_dung_giao_dien_bieu_do() -> None:
     """
     Áp dụng cấu hình giao diện phẳng cho Matplotlib đồng bộ với ứng dụng Desktop.
 
@@ -76,5 +76,5 @@ __all__ = [
     "CHART_BORDER",
     "CHART_GRID",
     "CHART_TEXT_MUTED",
-    "apply_chart_style",
+    "ap_dung_giao_dien_bieu_do",
 ]

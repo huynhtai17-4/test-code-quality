@@ -23,8 +23,8 @@ from PyQt6.QtWidgets import (  # pylint: disable=no-name-in-module
 
 from frontend.ui.table_models.issue_table_model import (
     TOOL_DISPLAY_MAP,
-    format_location,
-    normalize_severity,
+    dinh_dang_vi_tri_loi,
+    chuan_hoa_muc_do_loi,
 )
 from frontend.ui.components.severity_badge import SeverityBadge
 from frontend.ui.screens.issues.issue_ai_box import IssueAiBox
@@ -35,9 +35,9 @@ from frontend.ui.theme import (
     SURFACE_ALT,
     TEXT_MAIN,
     TEXT_MUTED,
-    get_code_font,
+    lay_phong_chu_code,
 )
-from frontend.utils.snippet_utils import prepare_snippet_lines
+from frontend.utils.snippet_utils import chuan_bi_cac_dong_ma
 
 _STATUS_ITEMS: tuple[tuple[str, str], ...] = (
     ("Chưa sửa", "open"),
@@ -102,7 +102,7 @@ class IssueDetailPanel(QFrame):
 
         header = QHBoxLayout()
         header.setSpacing(10)
-        self.lbl_detail_location.setFont(get_code_font(12))
+        self.lbl_detail_location.setFont(lay_phong_chu_code(12))
         self.lbl_detail_location.setStyleSheet("font-weight: 600; border: none;")
         self.lbl_detail_rule.setStyleSheet(f"color: {TEXT_MUTED}; font-size: 13px; border: none;")
         for widget in (self.lbl_detail_location, self.badge_severity, self.lbl_detail_rule):
@@ -123,7 +123,7 @@ class IssueDetailPanel(QFrame):
         top_layout.addWidget(self.txt_detail_desc, 1)
 
         self.txt_code_snippet.setReadOnly(True)
-        self.txt_code_snippet.setFont(get_code_font(11))
+        self.txt_code_snippet.setFont(lay_phong_chu_code(11))
         self.txt_code_snippet.setLineWrapMode(QPlainTextEdit.LineWrapMode.NoWrap)
         self.txt_code_snippet.setStyleSheet(
             f"QPlainTextEdit {{ background-color: {SURFACE_ALT}; border: 1px solid {BORDER_SOFT}; "
@@ -171,20 +171,20 @@ class IssueDetailPanel(QFrame):
         note = self.edit_detail_note.text().strip() or None
         self.save_note_requested.emit(issue_id, status, note)
 
-    def set_save_enabled(self, enabled: bool) -> None:
+    def bat_tat_nut_luu(self, enabled: bool) -> None:
         """Bật/tắt trạng thái nút lưu ghi chú."""
         self.btn_save_note.setEnabled(enabled)
 
-    def get_selected_issue(self) -> dict[str, Any] | None:
+    def lay_loi_dang_chon(self) -> dict[str, Any] | None:
         """Lấy thông tin lỗi hiện đang được chọn hiển thị."""
         return self._selected_issue
 
-    def display_issue(self, issue: dict[str, Any]) -> None:
+    def hien_thi_chi_tiet_loi(self, issue: dict[str, Any]) -> None:
         """Hiển thị thông tin chi tiết một lỗi vào panel dưới."""
         self._detail_stack.setCurrentIndex(1)
         self._selected_issue = issue
-        self.lbl_detail_location.setText(format_location(issue))
-        self.badge_severity.set_severity(normalize_severity(issue.get("severity")))
+        self.lbl_detail_location.setText(dinh_dang_vi_tri_loi(issue))
+        self.badge_severity.dat_muc_do_nghiem_trong(chuan_hoa_muc_do_loi(issue.get("severity")))
 
         raw_tool = str(issue.get("tool") or "")
         tool_name = TOOL_DISPLAY_MAP.get(raw_tool.lower(), raw_tool.capitalize())
@@ -208,13 +208,13 @@ class IssueDetailPanel(QFrame):
         idx = self.combo_detail_status.findData(str(issue.get("status") or "open").lower())
         self.combo_detail_status.setCurrentIndex(idx if idx >= 0 else 0)
         self.edit_detail_note.setText(str(issue.get("note") or ""))
-        self.ai_box.display_issue(issue)
+        self.ai_box.hien_thi_chi_tiet_loi(issue)
 
     def _display_code_snippet(self, snippet_raw: Any, target_line: int) -> None:
         """Hiển thị đoạn trích mã nguồn có số dòng và tô màu đỏ nhạt dòng lỗi."""
         self.txt_code_snippet.clear()
         self.txt_code_snippet.setExtraSelections([])
-        lines = prepare_snippet_lines(snippet_raw, target_line) if snippet_raw else []
+        lines = chuan_bi_cac_dong_ma(snippet_raw, target_line) if snippet_raw else []
         if not lines:
             self.txt_code_snippet.setVisible(False)
             self.txt_detail_desc.setMaximumHeight(16777215)
@@ -241,7 +241,7 @@ class IssueDetailPanel(QFrame):
         """Xóa trắng nội dung panel chi tiết và quay về trang hướng dẫn."""
         self._selected_issue = None
         self.lbl_detail_location.setText("—")
-        self.badge_severity.set_severity("Medium")
+        self.badge_severity.dat_muc_do_nghiem_trong("Medium")
         self.lbl_detail_rule.setText("—")
         self.txt_detail_desc.clear()
         self.txt_code_snippet.clear()

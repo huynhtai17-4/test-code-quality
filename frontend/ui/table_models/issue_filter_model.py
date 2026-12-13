@@ -11,7 +11,7 @@ from PyQt6.QtCore import (  # pylint: disable=no-name-in-module
 )
 
 
-def normalize_status(status: Any) -> str:
+def chuan_hoa_trang_thai_loi(status: Any) -> str:
     """Chuẩn hóa mã trạng thái lỗi về 4 nhóm chuẩn (open, in_progress, fixed, ignored)."""
     raw = str(status or "open").strip().lower()
     if raw == "false_positive":
@@ -35,28 +35,28 @@ class IssueFilterProxyModel(QSortFilterProxyModel):
         self._filter_tool: str = "all"
         self._filter_text: str = ""
 
-    def set_severity_filter(self, severity: str) -> None:
+    def loc_theo_muc_do(self, severity: str) -> None:
         """Thiết lập bộ lọc mức độ ('all', 'critical', 'high', 'medium', 'low')."""
         norm = str(severity or "all").strip().lower()
         if self._filter_severity != norm:
             self._filter_severity = norm
             self.invalidateFilter()
 
-    def set_status_filter(self, status: str) -> None:
+    def loc_theo_trang_thai(self, status: str) -> None:
         """Thiết lập bộ lọc trạng thái ('all', 'open', 'in_progress', 'fixed', 'ignored')."""
-        norm = normalize_status(status) if status != "all" else "all"
+        norm = chuan_hoa_trang_thai_loi(status) if status != "all" else "all"
         if self._filter_status != norm:
             self._filter_status = norm
             self.invalidateFilter()
 
-    def set_tool_filter(self, tool: str) -> None:
+    def loc_theo_cong_cu(self, tool: str) -> None:
         """Thiết lập bộ lọc công cụ ('all', 'bandit', 'pylint', 'radon', 'pip-audit', 'malware-ast', 'manual')."""
         norm = str(tool or "all").strip().lower().replace("_", "-")
         if self._filter_tool != norm:
             self._filter_tool = norm
             self.invalidateFilter()
 
-    def set_search_text(self, text: str) -> None:
+    def loc_theo_tu_khoa(self, text: str) -> None:
         """Thiết lập từ khóa tìm kiếm (lọc theo file, mã lỗi hoặc mô tả)."""
         norm = str(text or "").strip().lower()
         if self._filter_text != norm:
@@ -96,7 +96,7 @@ class IssueFilterProxyModel(QSortFilterProxyModel):
         """Kiểm tra điều kiện lọc trạng thái."""
         if self._filter_status == "all":
             return True
-        return normalize_status(issue.get("status")) == self._filter_status
+        return chuan_hoa_trang_thai_loi(issue.get("status")) == self._filter_status
 
     def _matches_tool(self, issue: dict[str, Any]) -> bool:
         """Kiểm tra điều kiện lọc công cụ phát hiện."""

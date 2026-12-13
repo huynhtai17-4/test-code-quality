@@ -91,15 +91,15 @@ _INSERT_CANONICAL_MYSQL = (
 )
 
 
-def _get_existing_issue_columns(cursor: Any) -> set[str]:
+def _lay_danh_sach_cot_bang_issues(cursor: Any) -> set[str]:
     """Lấy tập tên cột hiện có của bảng issues trong MySQL."""
     cursor.execute("SHOW COLUMNS FROM issues;")
     return {str(row[0]) for row in cursor.fetchall()}
 
 
-def _ensure_issue_columns(cursor: Any) -> None:
+def _bo_sung_cot_thieu_bang_issues(cursor: Any) -> None:
     """Đảm bảo bảng issues có đủ các cột trích đoạn mã, hướng dẫn sửa và AI."""
-    existing_cols = _get_existing_issue_columns(cursor)
+    existing_cols = _lay_danh_sach_cot_bang_issues(cursor)
     if not existing_cols:
         return
 
@@ -109,7 +109,7 @@ def _ensure_issue_columns(cursor: Any) -> None:
             cursor.execute(alter_sql)
 
 
-def _normalize_weights(weights: dict[str, float]) -> dict[str, float]:
+def _chuan_hoa_trong_so_csdl(weights: dict[str, float]) -> dict[str, float]:
     """Chuẩn hóa bộ 6 trọng số về tổng bằng đúng 1.00."""
     total = sum(max(0.0, float(weights.get(k, 0.0))) for k in CANONICAL_KEYS)
     if total <= 0.0:
@@ -126,7 +126,7 @@ def _normalize_weights(weights: dict[str, float]) -> dict[str, float]:
     return normalized
 
 
-def _upsert_canonical_config(
+def _cap_nhat_cau_hinh_chuan(
     cursor: Any,
     metric_key: str,
     weight: float,
@@ -146,7 +146,7 @@ def _upsert_canonical_config(
         )
 
 
-def _migrate_scoring_config(cursor: Any) -> None:
+def _cap_nhat_bang_cau_hinh_diem(cursor: Any) -> None:
     """Đồng bộ hóa bảng scoring_config về đúng 6 tiêu chí chuẩn có tổng trọng số = 1.00."""
     cursor.execute("SELECT metric_key, weight FROM scoring_config;")
     rows = cursor.fetchall()
@@ -160,7 +160,7 @@ def _migrate_scoring_config(cursor: Any) -> None:
     if not existing:
         logger.info("Khởi tạo 6 tiêu chí chấm điểm chuẩn trong scoring_config.")
         for key, _, default_w, _ in CANONICAL_SCORING_CONFIGS:
-            _upsert_canonical_config(cursor, key, default_w)
+            _cap_nhat_cau_hinh_chuan(cursor, key, default_w)
         return
 
     if not has_legacy and not missing_keys and not needs_normalize:
@@ -180,13 +180,13 @@ def _migrate_scoring_config(cursor: Any) -> None:
             key: existing.get(key, CANONICAL_CONFIG_MAP[key][1])
             for key in CANONICAL_KEYS
         }
-        target_weights = _normalize_weights(raw_weights)
+        target_weights = _chuan_hoa_trong_so_csdl(raw_weights)
 
     for key in CANONICAL_KEYS:
-        _upsert_canonical_config(cursor, key, target_weights[key])
+        _cap_nhat_cau_hinh_chuan(cursor, key, target_weights[key])
 
 
-def run_migrations(conn: Any = None) -> None:
+def chay_cap_nhat_csdl(conn: Any = None) -> None:
     """Thực thi an toàn toàn bộ bước di trú lược đồ MySQL (idempotent).
 
     Có thể truyền kết nối MySQL sẵn có hoặc gọi không tham số
@@ -195,8 +195,8 @@ def run_migrations(conn: Any = None) -> None:
     if conn is not None:
         cursor = conn.cursor()
         try:
-            _ensure_issue_columns(cursor)
-            _migrate_scoring_config(cursor)
+            _bo_sung_cot_thieu_bang_issues(cursor)
+            _cap_nhat_bang_cau_hinh_diem(cursor)
             conn.commit()
         except Exception:
             conn.rollback()
@@ -207,5 +207,5 @@ def run_migrations(conn: Any = None) -> None:
 
     # Nạp động connection để tránh vòng lặp import giữa database.connection và migrations
     conn_module = importlib.import_module("backend.data.database.connection")
-    with conn_module.get_connection() as active_conn:
-        run_migrations(conn=active_conn)
+    with conn_module.lay_ket_noi_mysql() as active_conn:
+        chay_cap_nhat_csdl(conn=active_conn)

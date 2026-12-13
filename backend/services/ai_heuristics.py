@@ -6,7 +6,7 @@ import json
 from typing import Any
 
 
-def build_batch_prompt(
+def tao_prompt_tong_hop_phien(
     session_summary: dict[str, Any],
     issues: list[dict[str, Any]],
 ) -> str:
@@ -58,7 +58,7 @@ def build_batch_prompt(
     )
 
 
-def build_single_issue_prompt(issue: dict[str, Any]) -> str:
+def tao_prompt_mot_loi(issue: dict[str, Any]) -> str:
     """Tạo prompt chuyên sâu để AI giải thích và đề xuất bản vá cho một lỗi đơn lẻ."""
     return (
         "Phân tích chuyên sâu lỗi mã nguồn Python dưới đây và trả về DUY NHẤT một chuỗi JSON hợp lệ:\n"
@@ -76,7 +76,7 @@ def build_single_issue_prompt(issue: dict[str, Any]) -> str:
     )
 
 
-def heuristic_issue_fix(issue: dict[str, Any]) -> dict[str, str]:
+def goi_y_sua_loi_du_phong(issue: dict[str, Any]) -> dict[str, str]:
     """Tạo phân tích và gợi ý bản vá heuristic nội bộ cho lỗi cụ thể."""
     msg = str(issue.get("message", "")).lower()
     tool = str(issue.get("tool", "")).lower()
@@ -138,7 +138,7 @@ def heuristic_issue_fix(issue: dict[str, Any]) -> dict[str, str]:
     return {"analysis": analysis, "triage": "confirmed_risk", "fixed_code": patch}
 
 
-def heuristic_enrichment(
+def danh_gia_du_phong_khi_tat_ai(
     session_summary: dict[str, Any],
     issues: list[dict[str, Any]],
 ) -> tuple[dict[str, Any], list[dict[str, Any]]]:
@@ -174,7 +174,7 @@ def heuristic_enrichment(
     for iss in issues:
         sev = str(iss.get("severity", "")).lower()
         if sev in ("critical", "high") and not iss.get("ai_analysis"):
-            fix_data = heuristic_issue_fix(iss)
+            fix_data = goi_y_sua_loi_du_phong(iss)
             iss["ai_analysis"] = fix_data["analysis"]
             iss["ai_triage"] = fix_data["triage"]
             iss["ai_patch"] = fix_data["fixed_code"]

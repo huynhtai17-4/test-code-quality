@@ -23,13 +23,13 @@ from PyQt6.QtWidgets import (  # pylint: disable=no-name-in-module
     QWidget,
 )
 
-from frontend.ui.table_models.history_table_model import get_criteria_scores
+from frontend.ui.table_models.history_table_model import lay_diem_6_tieu_chi
 from frontend.ui.theme import (
     CRITERIA_LABELS,
     GRADE_A,
     GRADE_F,
     TEXT_MUTED,
-    format_datetime,
+    dinh_dang_ngay_gio,
 )
 
 _CRITERIA_KEYS = (
@@ -70,7 +70,7 @@ class ComparisonDialog(QDialog):  # pylint: disable=too-few-public-methods
         self.resize(680, 460)
 
         self.old_sess, self.new_sess = self._order_sessions(session_a, session_b)
-        self._init_ui()
+        self._khoi_tao_giao_dien()
 
     @staticmethod
     def _order_sessions(
@@ -86,7 +86,7 @@ class ComparisonDialog(QDialog):  # pylint: disable=too-few-public-methods
             return s1, s2
         return s2, s1
 
-    def _init_ui(self) -> None:
+    def _khoi_tao_giao_dien(self) -> None:
         """Xây dựng bảng đối chiếu và nút đóng."""
         main_layout = QVBoxLayout(self)
         main_layout.setContentsMargins(20, 18, 20, 18)
@@ -121,10 +121,10 @@ class ComparisonDialog(QDialog):  # pylint: disable=too-few-public-methods
         """Tạo danh sách tiêu đề 4 cột cho bảng so sánh."""
         old_id = self.old_sess.get("id", "—")
         new_id = self.new_sess.get("id", "—")
-        old_dt = format_datetime(
+        old_dt = dinh_dang_ngay_gio(
             self.old_sess.get("started_at") or self.old_sess.get("completed_at")
         )
-        new_dt = format_datetime(
+        new_dt = dinh_dang_ngay_gio(
             self.new_sess.get("started_at") or self.new_sess.get("completed_at")
         )
         return [
@@ -150,8 +150,8 @@ class ComparisonDialog(QDialog):  # pylint: disable=too-few-public-methods
         for i in range(1, 4):
             header_view.setSectionResizeMode(i, QHeaderView.ResizeMode.ResizeToContents)
 
-        old_scores = get_criteria_scores(self.old_sess)
-        new_scores = get_criteria_scores(self.new_sess)
+        old_scores = lay_diem_6_tieu_chi(self.old_sess)
+        new_scores = lay_diem_6_tieu_chi(self.new_sess)
 
         for row, key in enumerate(_CRITERIA_KEYS):
             v_old = old_scores.get(key, 0.0)

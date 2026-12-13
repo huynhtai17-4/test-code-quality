@@ -103,9 +103,9 @@ class SidebarWidget(QFrame):
         self._btn_group.setExclusive(True)
         self._lbl_server_status: QLabel | None = None
 
-        self._init_ui()
+        self._khoi_tao_giao_dien()
 
-    def _init_ui(self) -> None:
+    def _khoi_tao_giao_dien(self) -> None:
         """Khởi tạo logo, nhóm nút điều hướng và thẻ trạng thái kết nối."""
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 12)

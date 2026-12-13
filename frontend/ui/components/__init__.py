@@ -10,7 +10,7 @@ from frontend.ui.components.pill_badge_delegate import PillBadgeDelegate
 from frontend.ui.components.score_bar import ScoreBar
 from frontend.ui.components.severity_badge import SeverityBadge
 from frontend.ui.components.status_dot import StatusDot
-from frontend.ui.components.table_utils import style_table
+from frontend.ui.components.table_utils import chuan_hoa_giao_dien_bang
 
 __all__ = [
     "AnalysisChartCanvas",
@@ -23,5 +23,5 @@ __all__ = [
     "ScoreBar",
     "SeverityBadge",
     "StatusDot",
-    "style_table",
+    "chuan_hoa_giao_dien_bang",
 ]

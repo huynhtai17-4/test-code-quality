@@ -13,7 +13,7 @@ if str(ROOT_DIR) not in sys.path:
 
 # pylint: disable=wrong-import-position
 from backend.config import DB_DATABASE, DB_HOST, DB_PORT, SERVER_HOST, SERVER_PORT
-from backend.data.database.migrations import run_migrations
+from backend.data.database.migrations import chay_cap_nhat_csdl
 from backend.network.socket_server import SocketServer
 
 logging.basicConfig(
@@ -24,7 +24,7 @@ logging.basicConfig(
 logger = logging.getLogger("run_server")
 
 
-def _print_banner() -> None:
+def _in_thong_tin_khoi_dong() -> None:
     """In giao diện banner thông tin khởi động hệ thống trực quan."""
     line = "=" * 70
     sub_line = "-" * 70
@@ -45,10 +45,10 @@ def _print_banner() -> None:
 
 def main() -> None:
     """Khởi tạo CSDL (migrations) và vận hành Socket Server."""
-    _print_banner()
+    _in_thong_tin_khoi_dong()
 
     try:
-        run_migrations()
+        chay_cap_nhat_csdl()
     except Exception as exc:  # pylint: disable=broad-exception-caught
         logger.warning("Cảnh báo di trú CSDL khi khởi động: %s", exc)
 

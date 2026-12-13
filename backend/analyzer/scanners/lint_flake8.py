@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Any
 
 
-def _map_flake8_severity(code: str) -> str:
+def _anh_xa_muc_do_flake8(code: str) -> str:
     """Ánh xạ mã lỗi Flake8 sang mức độ nghiêm trọng chuẩn (High, Medium, Low)."""
     code_upper = str(code).upper()
     if code_upper.startswith(("E9", "F82", "F7")):
@@ -20,7 +20,7 @@ def _map_flake8_severity(code: str) -> str:
     return "Low"
 
 
-def _format_flake8_issue(line: str, target: Path) -> dict[str, Any] | None:
+def _dinh_dang_loi_flake8(line: str, target: Path) -> dict[str, Any] | None:
     """Phân tách một dòng định dạng path:::row:::col:::code:::text."""
     parts = line.strip().split(":::")
     if len(parts) < 5:
@@ -47,7 +47,7 @@ def _format_flake8_issue(line: str, target: Path) -> dict[str, Any] | None:
     except ValueError:
         col_no = 1
 
-    severity = _map_flake8_severity(code)
+    severity = _anh_xa_muc_do_flake8(code)
 
     return {
         "tool": "flake8",
@@ -62,7 +62,7 @@ def _format_flake8_issue(line: str, target: Path) -> dict[str, Any] | None:
     }
 
 
-def analyze_flake8(
+def kiem_tra_chuan_flake8(
     target_path: str | Path,
     timeout_seconds: int = 60,
 ) -> dict[str, Any]:
@@ -112,7 +112,7 @@ def analyze_flake8(
 
         if stdout_text:
             for line in stdout_text.splitlines():
-                parsed = _format_flake8_issue(line, target)
+                parsed = _dinh_dang_loi_flake8(line, target)
                 if parsed:
                     issues.append(parsed)
 

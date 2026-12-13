@@ -8,17 +8,17 @@ from frontend import config as frontend_config
 from frontend.data.api.socket_client import SocketClient
 
 
-def _call_api(
+def _goi_api_socket(
     action: str,
     data: dict[str, Any] | None = None,
     timeout: float | None = None,
 ) -> dict[str, Any]:
     """Hàm phụ trợ: Mở kết nối -> Gửi yêu cầu -> Nhận phản hồi -> Đóng kết nối."""
     with SocketClient(timeout=timeout) as client:
-        return client.send_request(action=action, data=data)
+        return client.gui_yeu_cau_socket(action=action, data=data)
 
 
-def ping_server(
+def kiem_tra_ket_noi_server(
     host: str | None = None,
     port: int | None = None,
     timeout: float = 3.0,
@@ -41,17 +41,17 @@ def ping_server(
         return False
 
 
-def list_projects() -> dict[str, Any]:
+def lay_danh_sach_du_an() -> dict[str, Any]:
     """Lấy danh sách tất cả các dự án trong hệ thống."""
-    return _call_api("project.list", {})
+    return _goi_api_socket("project.list", {})
 
 
-def get_project(project_id: int) -> dict[str, Any]:
+def lay_chi_tiet_du_an(project_id: int) -> dict[str, Any]:
     """Lấy thông tin chi tiết một dự án theo ID."""
-    return _call_api("project.get", {"project_id": project_id})
+    return _goi_api_socket("project.get", {"project_id": project_id})
 
 
-def create_project(
+def tao_du_an(
     name: str,
     path: str,
     desc: str = "",
@@ -74,10 +74,10 @@ def create_project(
         "description": desc,
         "source_type": source_type,
     }
-    return _call_api("project.create", payload, timeout=timeout)
+    return _goi_api_socket("project.create", payload, timeout=timeout)
 
 
-def update_project(
+def cap_nhat_du_an(
     project_id: int,
     name: str | None = None,
     path: str | None = None,
@@ -94,15 +94,15 @@ def update_project(
         payload["description"] = description
     if source_type is not None:
         payload["source_type"] = source_type
-    return _call_api("project.update", payload)
+    return _goi_api_socket("project.update", payload)
 
 
-def delete_project(project_id: int) -> dict[str, Any]:
+def xoa_du_an(project_id: int) -> dict[str, Any]:
     """Xóa một dự án theo ID kèm toàn bộ dữ liệu lịch sử liên quan."""
-    return _call_api("project.delete", {"project_id": project_id})
+    return _goi_api_socket("project.delete", {"project_id": project_id})
 
 
-def run_analysis(
+def chay_phan_tich_ma_nguon(
     project_id: int,
     timeout: float | None = None,
 ) -> dict[str, Any]:
@@ -118,10 +118,10 @@ def run_analysis(
         if timeout is not None
         else float(frontend_config.ANALYSIS_TIMEOUT)
     )
-    return _call_api("analysis.run", {"project_id": project_id}, timeout=effective_timeout)
+    return _goi_api_socket("analysis.run", {"project_id": project_id}, timeout=effective_timeout)
 
 
-def list_issues(
+def lay_danh_sach_loi(
     session_id: int,
     status: str | None = None,
     severity: str | None = None,
@@ -135,10 +135,10 @@ def list_issues(
         payload["severity"] = severity
     if tool:
         payload["tool"] = tool
-    return _call_api("issue.list", payload)
+    return _goi_api_socket("issue.list", payload)
 
 
-def update_issue_status(
+def cap_nhat_trang_thai_loi(
     issue_id: int,
     status: str,
     note: str | None = None,
@@ -147,15 +147,15 @@ def update_issue_status(
     payload: dict[str, Any] = {"issue_id": issue_id, "status": status}
     if note is not None:
         payload["note"] = note
-    return _call_api("issue.update_status", payload)
+    return _goi_api_socket("issue.update_status", payload)
 
 
-def delete_issue(issue_id: int) -> dict[str, Any]:
+def xoa_loi(issue_id: int) -> dict[str, Any]:
     """Xóa một lỗi khỏi cơ sở dữ liệu."""
-    return _call_api("issue.delete", {"issue_id": issue_id})
+    return _goi_api_socket("issue.delete", {"issue_id": issue_id})
 
 
-def create_manual_issue(
+def them_loi_thu_cong(
     session_id: int,
     file: str,
     line: int | None = None,
@@ -173,25 +173,25 @@ def create_manual_issue(
     }
     if note is not None:
         payload["note"] = note
-    return _call_api("issue.create", payload)
+    return _goi_api_socket("issue.create", payload)
 
 
-def list_history(project_id: int, limit: int = 50) -> dict[str, Any]:
+def lay_lich_su_quet(project_id: int, limit: int = 50) -> dict[str, Any]:
     """Xem danh sách các lần quét trước đây của dự án."""
-    return _call_api("history.list", {"project_id": project_id, "limit": limit})
+    return _goi_api_socket("history.list", {"project_id": project_id, "limit": limit})
 
 
-def delete_history(session_id: int) -> dict[str, Any]:
+def xoa_lich_su_quet(session_id: int) -> dict[str, Any]:
     """Xóa một phiên quét trong lịch sử."""
-    return _call_api("history.delete", {"session_id": session_id})
+    return _goi_api_socket("history.delete", {"session_id": session_id})
 
 
-def get_config(active_only: bool = False) -> dict[str, Any]:
+def lay_cau_hinh_trong_so(active_only: bool = False) -> dict[str, Any]:
     """Lấy danh sách các tiêu chí và trọng số tính điểm."""
-    return _call_api("config.get", {"active_only": active_only})
+    return _goi_api_socket("config.get", {"active_only": active_only})
 
 
-def update_config(
+def cap_nhat_trong_so(
     criterion_or_weights: str | dict[str, float],
     weight: float | None = None,
 ) -> dict[str, Any]:
@@ -203,23 +203,23 @@ def update_config(
         weight: Giá trị trọng số (float) nếu cập nhật đơn lẻ.
     """
     if isinstance(criterion_or_weights, dict):
-        return _call_api("config.update", {"weights": criterion_or_weights})
-    return _call_api("config.update", {"criterion": criterion_or_weights, "weight": weight})
+        return _goi_api_socket("config.update", {"weights": criterion_or_weights})
+    return _goi_api_socket("config.update", {"criterion": criterion_or_weights, "weight": weight})
 
 
-def explain_issue(issue_id: int) -> dict[str, Any]:
+def yeu_cau_ai_giai_thich_loi(issue_id: int) -> dict[str, Any]:
     """Yêu cầu AI phân tích chuyên sâu và đề xuất mã sửa cho một lỗi."""
-    return _call_api("ai.explain_issue", {"issue_id": issue_id}, timeout=60.0)
+    return _goi_api_socket("ai.explain_issue", {"issue_id": issue_id}, timeout=60.0)
 
 
-def check_ai_health(endpoint: str | None = None) -> dict[str, Any]:
+def kiem_tra_trang_thai_ai(endpoint: str | None = None) -> dict[str, Any]:
     """Kiểm tra tình trạng hoạt động của máy chủ AI Proxy."""
-    return _call_api("ai.health", {"endpoint": endpoint}, timeout=5.0)
+    return _goi_api_socket("ai.health", {"endpoint": endpoint}, timeout=5.0)
 
 
-def update_ai_config(endpoint: str, model: str) -> dict[str, Any]:
+def cap_nhat_cau_hinh_ai_client(endpoint: str, model: str) -> dict[str, Any]:
     """Cập nhật cấu hình AI endpoint và model đang chạy trên Backend."""
-    return _call_api(
+    return _goi_api_socket(
         "ai.config",
         {"endpoint": endpoint, "model": model},
         timeout=10.0,

@@ -42,7 +42,7 @@ class IssuesView(QWidget):
         super().__init__(parent)
         self._session_id: int | None = None
         self._viewmodel = IssueViewModel(self)
-        self._viewmodel.issues_loaded.connect(lambda items, _sid: self.set_issues(items, self._session_id))
+        self._viewmodel.issues_loaded.connect(lambda items, _sid: self.nap_danh_sach_loi(items, self._session_id))
         self._viewmodel.issue_updated.connect(self._on_issue_updated)
         self._viewmodel.issues_deleted.connect(self._on_issues_deleted)
         self._viewmodel.issue_created.connect(
@@ -64,7 +64,7 @@ class IssuesView(QWidget):
         self.inline_notice = InlineNotice(parent=self)
         self.inline_notice.hide()
 
-        self._init_ui()
+        self._khoi_tao_giao_dien()
         QShortcut(QKeySequence("Ctrl+F"), self).activated.connect(self.toolbar.focus_search)
         QShortcut(QKeySequence("Delete"), self.table_view).activated.connect(self._on_delete_selected_issues)
 
@@ -73,7 +73,7 @@ class IssuesView(QWidget):
         """Trả về mã phiên phân tích hiện đang xem lỗi."""
         return self._session_id
 
-    def _init_ui(self) -> None:
+    def _khoi_tao_giao_dien(self) -> None:
         """Xây dựng bố cục giao diện bảng lỗi và panel chi tiết."""
         main_layout = QVBoxLayout(self)
         main_layout.setContentsMargins(32, 28, 32, 24)
@@ -84,7 +84,7 @@ class IssuesView(QWidget):
         )
         self.btn_add_issue.setProperty("role", "primary")
         self.btn_add_issue.clicked.connect(self._on_add_issue_clicked)
-        header.add_action(self.btn_add_issue)
+        header.them_nut_hanh_dong(self.btn_add_issue)
         main_layout.addWidget(header)
         main_layout.addWidget(self.inline_notice)
 
@@ -100,7 +100,7 @@ class IssuesView(QWidget):
             sel_model.selectionChanged.connect(self._on_selection_changed)
 
         self.detail_panel.save_note_requested.connect(self._on_save_detail_note)
-        self.detail_panel.explain_requested.connect(self._viewmodel.explain_issue)
+        self.detail_panel.explain_requested.connect(self._viewmodel.yeu_cau_ai_giai_thich_loi)
 
         splitter = QSplitter(Qt.Orientation.Vertical, self)
         splitter.setChildrenCollapsible(False)
@@ -113,14 +113,14 @@ class IssuesView(QWidget):
 
     def _on_filters_changed(self, sev: str, status: str, tool: str) -> None:
         """Cập nhật bộ lọc đa tiêu chí trên ProxyModel."""
-        self._proxy_model.set_severity_filter(sev)
-        self._proxy_model.set_status_filter(status)
-        self._proxy_model.set_tool_filter(tool)
+        self._proxy_model.loc_theo_muc_do(sev)
+        self._proxy_model.loc_theo_trang_thai(status)
+        self._proxy_model.loc_theo_cong_cu(tool)
         self._update_table_stack()
 
     def _on_search_changed(self, text: str) -> None:
         """Cập nhật từ khóa tìm kiếm thời gian thực."""
-        self._proxy_model.set_search_text(text)
+        self._proxy_model.loc_theo_tu_khoa(text)
         self._update_table_stack()
 
     def _update_table_stack(self) -> None:
@@ -138,25 +138,25 @@ class IssuesView(QWidget):
         """Cập nhật khung chi tiết khi người dùng chọn dòng trên bảng."""
         selected = self._selected_issue_dicts()
         if selected:
-            self.detail_panel.display_issue(selected[0])
+            self.detail_panel.hien_thi_chi_tiet_loi(selected[0])
         else:
             self.detail_panel.clear()
 
     def _on_save_detail_note(self, issue_id: int, status: str, note: str | None) -> None:
         """Gửi yêu cầu cập nhật trạng thái và ghi chú lỗi qua ViewModel."""
         if self._session_id is not None:
-            self.detail_panel.set_save_enabled(False)
-            self._viewmodel.update_issue(issue_id, status, note)
+            self.detail_panel.bat_tat_nut_luu(False)
+            self._viewmodel.cap_nhat_mot_loi(issue_id, status, note)
             return
-        if selected := self.detail_panel.get_selected_issue():
+        if selected := self.detail_panel.lay_loi_dang_chon():
             selected.update({"status": status, "note": note})
-        self._table_model.update_issue_fields(issue_id, status, note)
+        self._table_model.cap_nhat_o_loi(issue_id, status, note)
         self.status_message.emit("Đã lưu ghi chú lỗi (chế độ độc lập).")
 
     def _on_issue_updated(self, issue_id: int, status: str, note: str | None) -> None:
         """Cập nhật dòng dữ liệu sau khi lưu lỗi thành công."""
-        self.detail_panel.set_save_enabled(True)
-        self._table_model.update_issue_fields(issue_id, status, note)
+        self.detail_panel.bat_tat_nut_luu(True)
+        self._table_model.cap_nhat_o_loi(issue_id, status, note)
         self.issue_updated.emit(issue_id)
 
     def _on_issue_explained(self, updated_issue: dict[str, Any]) -> None:
@@ -165,21 +165,21 @@ class IssuesView(QWidget):
         if not raw_id:
             return
         issue_id = int(raw_id)
-        self._table_model.update_issue_fields(
+        self._table_model.cap_nhat_o_loi(
             issue_id=issue_id,
             ai_analysis=updated_issue.get("ai_analysis"),
             ai_triage=updated_issue.get("ai_triage"),
             ai_patch=updated_issue.get("ai_patch"),
         )
-        selected = self.detail_panel.get_selected_issue()
+        selected = self.detail_panel.lay_loi_dang_chon()
         if selected and issue_id in (selected.get("id"), selected.get("issue_id")):
-            self.detail_panel.display_issue(updated_issue)
+            self.detail_panel.hien_thi_chi_tiet_loi(updated_issue)
         self.issue_updated.emit(issue_id)
 
     def _on_issue_error(self, err_msg: str) -> None:
         """Hiển thị thông báo lỗi trên giao diện qua InlineNotice."""
-        self.detail_panel.set_save_enabled(True)
-        self.inline_notice.show_notice(f"Lỗi thao tác: {err_msg}", notice_type="error")
+        self.detail_panel.bat_tat_nut_luu(True)
+        self.inline_notice.hien_thi_thong_bao(f"Lỗi thao tác: {err_msg}", notice_type="error")
 
     def _on_table_context_menu(self, pos: Any) -> None:
         """Hiển thị menu ngữ cảnh chuột phải trên bảng dữ liệu."""
@@ -200,9 +200,9 @@ class IssuesView(QWidget):
                 api_ids.append(int(issue_id))
             else:
                 issue["status"] = new_status
-                self._table_model.update_issue_fields(int(issue_id or 0), new_status)
+                self._table_model.cap_nhat_o_loi(int(issue_id or 0), new_status)
         if api_ids:
-            self._viewmodel.batch_update_status(api_ids, new_status)
+            self._viewmodel.cap_nhat_hang_loat_trang_thai(api_ids, new_status)
         else:
             self.status_message.emit(f"Đã cập nhật trạng thái cho {len(issues)} lỗi.")
 
@@ -214,14 +214,14 @@ class IssuesView(QWidget):
         target_ids = [int(it.get("id") or it.get("issue_id") or 0) for it in issues]
         self._on_issues_deleted(target_ids)
         if self._session_id is not None and target_ids:
-            self._viewmodel.delete_issues(target_ids)
+            self._viewmodel.xoa_nhieu_loi(target_ids)
         else:
             self.status_message.emit(f"Đã xóa thành công {len(issues)} lỗi khỏi phiên quét.")
 
     def _on_issues_deleted(self, deleted_ids: list[int]) -> None:
         """Cập nhật bảng sau khi xóa lỗi."""
         for did in deleted_ids:
-            self._table_model.remove_issue(did)
+            self._table_model.xoa_dong_loi(did)
         self._update_table_stack()
 
     def _on_add_issue_clicked(self) -> None:
@@ -231,27 +231,27 @@ class IssuesView(QWidget):
             return
         issue_data = dialog.get_issue_data()
         if self._session_id is not None:
-            self._viewmodel.create_manual_issue(self._session_id, issue_data)
+            self._viewmodel.them_loi_thu_cong(self._session_id, issue_data)
             return
         issue_data["id"] = 999
-        self.set_issues([issue_data, *self._table_model.get_issues()], self._session_id)
+        self.nap_danh_sach_loi([issue_data, *self._table_model.lay_toan_bo_loi_bang()], self._session_id)
         self.status_message.emit("Đã thêm lỗi thủ công (chế độ độc lập).")
 
-    def load_session_issues(self, session_id: int) -> None:
+    def tai_danh_sach_loi_phien(self, session_id: int) -> None:
         """Kích hoạt ViewModel nạp danh sách lỗi của phiên phân tích."""
         self._session_id = session_id
         self.inline_notice.hide()
-        self._viewmodel.load_session_issues(session_id)
+        self._viewmodel.tai_danh_sach_loi_phien(session_id)
 
-    def set_issues(self, issues: list[dict[str, Any]], session_id: int | None = None) -> None:
+    def nap_danh_sach_loi(self, issues: list[dict[str, Any]], session_id: int | None = None) -> None:
         """Nạp trực tiếp danh sách lỗi vào màn hình."""
         self._session_id = session_id
-        self._table_model.set_issues(issues)
+        self._table_model.nap_danh_sach_loi(issues)
         self._update_table_stack()
 
-    def filter_by_file(self, file_path: str) -> None:
+    def loc_loi_theo_tep(self, file_path: str) -> None:
         """Thiết lập lọc theo đường dẫn tệp tin cụ thể."""
-        self.toolbar.set_search_text(file_path)
+        self.toolbar.loc_theo_tu_khoa(file_path)
         self._on_search_changed(file_path)
 
 

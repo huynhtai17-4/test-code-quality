@@ -15,7 +15,7 @@ from frontend.ui.theme.chart_style import (
     CHART_SURFACE,
     CHART_TEXT_MUTED,
     CRITERIA_LABELS,
-    apply_chart_style,
+    ap_dung_giao_dien_bieu_do,
 )
 from frontend.ui.theme.colors import (
     ACCENT,
@@ -45,10 +45,10 @@ from frontend.ui.theme.colors import (
     TEXT_MAIN,
     TEXT_MUTED,
 )
-from frontend.ui.theme.fonts import get_code_font, init_app_fonts
+from frontend.ui.theme.fonts import lay_phong_chu_code, khoi_tao_phong_chu_ung_dung
 
 
-def load_stylesheet() -> str:
+def nap_tep_giao_dien_qss() -> str:
     """Nạp nội dung file stylesheet QSS cho toàn bộ ứng dụng."""
     qss_path = Path(__file__).resolve().parent / "style.qss"
     if not qss_path.exists():
@@ -63,7 +63,7 @@ def load_stylesheet() -> str:
         return ""
 
 
-def format_datetime(raw_dt: Any) -> str:
+def dinh_dang_ngay_gio(raw_dt: Any) -> str:
     """Định dạng chuỗi ngày giờ sang dd/MM/yyyy HH:mm hoặc —."""
     if not raw_dt:
         return "—"
@@ -88,6 +88,6 @@ __all__ = [
     *_colors.__all__,
     *_fonts.__all__,
     *_chart_style.__all__,
-    "format_datetime",
-    "load_stylesheet",
+    "dinh_dang_ngay_gio",
+    "nap_tep_giao_dien_qss",
 ]

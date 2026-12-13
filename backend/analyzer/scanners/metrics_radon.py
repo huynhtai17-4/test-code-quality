@@ -23,7 +23,7 @@ _IGNORE_DIRS = frozenset({
 })
 
 
-def _rank_to_severity(rank: str) -> str:
+def _xep_hang_cc_sang_muc_do(rank: str) -> str:
     """Chuyển đổi xếp hạng Radon sang mức độ nghiêm trọng chuẩn."""
     rank_upper = str(rank).upper()
     if rank_upper in ("E", "F"):
@@ -35,7 +35,7 @@ def _rank_to_severity(rank: str) -> str:
     return "Low"
 
 
-def _analyze_cc(source_code: str, rel_path: str) -> tuple[float, list[dict[str, Any]]]:
+def _phan_tich_do_phuc_tap_cc(source_code: str, rel_path: str) -> tuple[float, list[dict[str, Any]]]:
     """Đo Cyclomatic Complexity và phát hiện các khối mã có độ phức tạp cao."""
     issues: list[dict[str, Any]] = []
     try:
@@ -62,7 +62,7 @@ def _analyze_cc(source_code: str, rel_path: str) -> tuple[float, list[dict[str, 
                 "tool": "radon",
                 "file": rel_path,
                 "line": getattr(block, "lineno", 1),
-                "severity": _rank_to_severity(rank),
+                "severity": _xep_hang_cc_sang_muc_do(rank),
                 "message": (
                     f"{type_label} '{block.name}' có độ phức tạp cao "
                     f"(CC = {block.complexity}, Hạng {rank})"
@@ -73,7 +73,7 @@ def _analyze_cc(source_code: str, rel_path: str) -> tuple[float, list[dict[str, 
     return avg_cc, issues
 
 
-def _analyze_mi(source_code: str, rel_path: str) -> tuple[float, list[dict[str, Any]]]:
+def _phan_tich_chi_so_bao_tri_mi(source_code: str, rel_path: str) -> tuple[float, list[dict[str, Any]]]:
     """Đo Maintainability Index (MI) và phát hiện file có chỉ số kém."""
     issues: list[dict[str, Any]] = []
     try:
@@ -106,7 +106,7 @@ def _analyze_mi(source_code: str, rel_path: str) -> tuple[float, list[dict[str, 
     return mi_score, issues
 
 
-def _analyze_file(
+def _phan_tich_mot_tep(
     file_path: Path,
     base_dir: Path,
 ) -> tuple[dict[str, Any], list[dict[str, Any]]]:
@@ -136,8 +136,8 @@ def _analyze_file(
             "test_id": "RADON_READ_ERR",
         }]
 
-    avg_cc, cc_issues = _analyze_cc(source_code, rel_path)
-    mi_score, mi_issues = _analyze_mi(source_code, rel_path)
+    avg_cc, cc_issues = _phan_tich_do_phuc_tap_cc(source_code, rel_path)
+    mi_score, mi_issues = _phan_tich_chi_so_bao_tri_mi(source_code, rel_path)
 
     try:
         loc = radon_raw.analyze(source_code).loc
@@ -156,7 +156,7 @@ def _analyze_file(
     return file_info, cc_issues + mi_issues
 
 
-def _find_py_files(target: Path) -> list[Path]:
+def _tim_cac_tep_python(target: Path) -> list[Path]:
     """Tìm kiếm đệ quy toàn bộ file Python trong đường dẫn mục tiêu."""
     if target.is_file():
         return [target] if target.suffix.lower() == ".py" else []
@@ -170,7 +170,7 @@ def _find_py_files(target: Path) -> list[Path]:
     return py_files
 
 
-def analyze_directory_metrics(target_path: str | Path) -> dict[str, Any]:
+def phan_tich_chi_so_thu_muc(target_path: str | Path) -> dict[str, Any]:
     """
     Phân tích toàn diện chỉ số CC và MI cho toàn bộ file Python trong thư mục.
 
@@ -191,7 +191,7 @@ def analyze_directory_metrics(target_path: str | Path) -> dict[str, Any]:
             "issues": [],
         }
 
-    py_files = _find_py_files(target)
+    py_files = _tim_cac_tep_python(target)
     if not py_files:
         return {
             "status": "ok",
@@ -208,7 +208,7 @@ def analyze_directory_metrics(target_path: str | Path) -> dict[str, Any]:
     all_issues: list[dict[str, Any]] = []
 
     for py_file in py_files:
-        info, issues = _analyze_file(py_file, base_dir)
+        info, issues = _phan_tich_mot_tep(py_file, base_dir)
         files_info.append(info)
         all_issues.extend(issues)
 

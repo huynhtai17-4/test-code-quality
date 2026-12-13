@@ -11,7 +11,7 @@ _GRADE_D = "#D9622B"
 _GRADE_F = "#B42318"
 
 
-def get_score_color(score: float) -> str:
+def lay_mau_theo_diem(score: float) -> str:
     """Trả về mã màu chuẩn theo thang điểm (A-F)."""
     if score >= 90.0:
         return _GRADE_A
@@ -24,7 +24,7 @@ def get_score_color(score: float) -> str:
     return _GRADE_F
 
 
-def get_grade_for_score(score: float) -> str:
+def xep_loai_theo_diem(score: float) -> str:
     """Xếp loại ký tự A, B, C, D, F theo điểm số."""
     if score >= 90.0:
         return "A"
@@ -37,7 +37,7 @@ def get_grade_for_score(score: float) -> str:
     return "F"
 
 
-def compute_dual_scores(
+def tinh_hai_diem_thanh_phan(
     crit_scores: dict[str, float],
     raw_q: Any,
     raw_s: Any,

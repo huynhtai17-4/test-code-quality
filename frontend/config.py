@@ -9,7 +9,7 @@ AI_ENDPOINT: str = "http://127.0.0.1:8001/chat"
 AI_MODEL: str = "deepseek-chat"
 
 
-def update_server_config(host: str, port: int) -> None:
+def cap_nhat_cau_hinh_server(host: str, port: int) -> None:
     """
     Cập nhật động địa chỉ IP/host và cổng kết nối máy chủ Backend.
 
@@ -24,7 +24,7 @@ def update_server_config(host: str, port: int) -> None:
     SERVER_PORT = int(port)
 
 
-def update_ai_config(endpoint: str, model: str) -> None:
+def cap_nhat_cau_hinh_ai_client(endpoint: str, model: str) -> None:
     """
     Cập nhật động endpoint và tên mô hình AI DeepSeek.
 

@@ -7,7 +7,7 @@ from typing import Any
 
 import pandas as pd
 
-from backend.analyzer.scanners.malware_ast import extract_code_snippet
+from backend.analyzer.scanners.malware_ast import trich_xuat_doan_ma
 
 _VALID_SEVERITIES = ("Critical", "High", "Medium", "Low")
 _SEVERITY_MAPPING = {
@@ -19,7 +19,7 @@ _SEVERITY_MAPPING = {
 }
 
 
-def _normalize_issues(
+def _chuan_hoa_danh_sach_loi(
     *issue_lists: list[dict[str, Any]],
     working_dir: Path | str | None = None,
 ) -> pd.DataFrame:
@@ -44,7 +44,7 @@ def _normalize_issues(
             snippet = str(item.get("code_snippet") or "")
             if not snippet and line_no > 0 and working_dir:
                 file_target = Path(working_dir) / raw_file
-                snippet = extract_code_snippet(file_target, line_no)
+                snippet = trich_xuat_doan_ma(file_target, line_no)
 
             flat_rows.append({
                 "file": raw_file,
@@ -63,7 +63,7 @@ def _normalize_issues(
     return pd.DataFrame(flat_rows, columns=columns)
 
 
-def _build_severity_distribution(df_issues: pd.DataFrame) -> dict[str, int]:
+def _thong_ke_phan_bo_muc_do(df_issues: pd.DataFrame) -> dict[str, int]:
     """Sử dụng Pandas tính phân bố số lượng lỗi theo 4 mức độ nghiêm trọng."""
     counts: dict[str, int] = {sev: 0 for sev in _VALID_SEVERITIES}
     if not df_issues.empty and "severity" in df_issues.columns:
@@ -73,7 +73,7 @@ def _build_severity_distribution(df_issues: pd.DataFrame) -> dict[str, int]:
     return counts
 
 
-def _extract_radon_df(radon_data: dict[str, Any]) -> pd.DataFrame:
+def _trich_xuat_bang_chi_so_radon(radon_data: dict[str, Any]) -> pd.DataFrame:
     """Trích xuất thông tin chỉ số cc và mi từ kết quả Radon thành DataFrame."""
     rows: list[dict[str, Any]] = []
     files_info = radon_data.get("files")
@@ -100,7 +100,7 @@ def _extract_radon_df(radon_data: dict[str, Any]) -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
-def _clean_records(df: pd.DataFrame) -> list[dict[str, Any]]:
+def _lam_sach_ban_ghi_pandas(df: pd.DataFrame) -> list[dict[str, Any]]:
     """Chuyển đổi DataFrame sang list[dict], thay thế các giá trị NaN bằng None."""
     return [
         {k: (None if pd.isna(v) else v) for k, v in row.items()}
@@ -108,7 +108,7 @@ def _clean_records(df: pd.DataFrame) -> list[dict[str, Any]]:
     ]
 
 
-def _build_file_summary(
+def _tong_hop_loi_theo_tep(
     df_issues: pd.DataFrame,
     df_radon: pd.DataFrame,
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
@@ -154,10 +154,10 @@ def _build_file_summary(
     )
     top_5 = sorted_df.head(5).copy()
 
-    return _clean_records(sorted_df), _clean_records(top_5)
+    return _lam_sach_ban_ghi_pandas(sorted_df), _lam_sach_ban_ghi_pandas(top_5)
 
 
-def aggregate_analysis_results(
+def tong_hop_ket_qua_phan_tich(
     radon_data: dict[str, Any],
     pylint_data: dict[str, Any],
     bandit_data: dict[str, Any],
@@ -194,11 +194,11 @@ def aggregate_analysis_results(
     if malware_data and isinstance(malware_data, dict):
         issue_lists.append(malware_data.get("issues", []))
 
-    df_issues = _normalize_issues(*issue_lists, working_dir=working_dir)
+    df_issues = _chuan_hoa_danh_sach_loi(*issue_lists, working_dir=working_dir)
 
-    df_radon = _extract_radon_df(radon_data)
-    severity_dist = _build_severity_distribution(df_issues)
-    file_summary, top_risk_files = _build_file_summary(df_issues, df_radon)
+    df_radon = _trich_xuat_bang_chi_so_radon(radon_data)
+    severity_dist = _thong_ke_phan_bo_muc_do(df_issues)
+    file_summary, top_risk_files = _tong_hop_loi_theo_tep(df_issues, df_radon)
 
     all_issues = df_issues.to_dict(orient="records") if not df_issues.empty else []
 

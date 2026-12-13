@@ -12,7 +12,7 @@ from PyQt6.QtCore import (  # pylint: disable=no-name-in-module
 )
 from PyQt6.QtGui import QColor  # pylint: disable=no-name-in-module
 
-from frontend.ui.theme import get_code_font
+from frontend.ui.theme import lay_phong_chu_code
 
 _FILE_HEADERS = (
     "Tên tệp tin",
@@ -63,9 +63,9 @@ class FileSummaryTableModel(QAbstractTableModel):
     def __init__(self, files: list[dict[str, Any]] | None = None, parent: QObject | None = None):
         super().__init__(parent)
         self._files: list[dict[str, Any]] = []
-        self._font_code = get_code_font(11)
+        self._font_code = lay_phong_chu_code(11)
         if files:
-            self.set_files(files)
+            self.nap_danh_sach_tep(files)
 
     def rowCount(self, _parent: QModelIndex = QModelIndex()) -> int:  # pylint: disable=invalid-name
         """Trả về số lượng dòng trong bảng."""
@@ -158,7 +158,7 @@ class FileSummaryTableModel(QAbstractTableModel):
                 return _FILE_HEADERS[section]
         return None
 
-    def set_files(self, files: list[dict[str, Any]]) -> None:
+    def nap_danh_sach_tep(self, files: list[dict[str, Any]]) -> None:
         """Cập nhật dữ liệu danh sách tệp và sắp xếp ưu tiên lỗi Critical/High lên đầu."""
         self.beginResetModel()
         sorted_files = sorted(
@@ -173,7 +173,7 @@ class FileSummaryTableModel(QAbstractTableModel):
         self._files = sorted_files
         self.endResetModel()
 
-    def get_file(self, row: int) -> dict[str, Any] | None:
+    def lay_thong_tin_tep(self, row: int) -> dict[str, Any] | None:
         """Lấy thông tin tệp tin tại dòng chỉ định."""
         if 0 <= row < len(self._files):
             return self._files[row]

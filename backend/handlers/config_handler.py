@@ -3,24 +3,24 @@
 from typing import Any
 
 from backend.data.repository import config_repository
-from backend.handlers._base import error_response, success_response
+from backend.handlers._base import phan_hoi_loi, phan_hoi_thanh_cong
 from backend.services import ai_service
 
 
-def handle_get_config(data: dict[str, Any]) -> dict[str, Any]:
+def xu_ly_lay_cau_hinh(data: dict[str, Any]) -> dict[str, Any]:
     """Lấy danh sách các tiêu chí và trọng số chấm điểm.
 
     Tùy chọn: active_only (bool, mặc định False).
     """
     try:
         active_only = bool(data.get("active_only", False))
-        configs = config_repository.get_all_configs(active_only=active_only)
-        return success_response(configs)
+        configs = config_repository.lay_tat_ca_cau_hinh(active_only=active_only)
+        return phan_hoi_thanh_cong(configs)
     except Exception as exc:  # pylint: disable=broad-exception-caught
-        return error_response(f"Lỗi khi đọc cấu hình trọng số: {exc}")
+        return phan_hoi_loi(f"Lỗi khi đọc cấu hình trọng số: {exc}")
 
 
-def _parse_weights_payload(data: dict[str, Any]) -> dict[str, float]:
+def _doc_bang_trong_so(data: dict[str, Any]) -> dict[str, float]:
     """Trích xuất và kiểm tra tính hợp lệ của dữ liệu trọng số từ yêu cầu."""
     weights_dict: dict[str, float] = {}
 
@@ -56,7 +56,7 @@ def _parse_weights_payload(data: dict[str, Any]) -> dict[str, float]:
     return weights_dict
 
 
-def handle_update_config(data: dict[str, Any]) -> dict[str, Any]:
+def xu_ly_cap_nhat_cau_hinh(data: dict[str, Any]) -> dict[str, Any]:
     """Cập nhật trọng số chấm điểm cho một hoặc nhiều tiêu chí.
 
     Hỗ trợ:
@@ -64,22 +64,22 @@ def handle_update_config(data: dict[str, Any]) -> dict[str, Any]:
     - Cập nhật nhiều: {'weights': {key: weight, ...}} hoặc list các dict.
     """
     try:
-        weights_dict = _parse_weights_payload(data)
+        weights_dict = _doc_bang_trong_so(data)
         if not weights_dict:
-            return error_response("Không tìm thấy dữ liệu trọng số hợp lệ cần cập nhật")
+            return phan_hoi_loi("Không tìm thấy dữ liệu trọng số hợp lệ cần cập nhật")
 
         if len(weights_dict) == 1:
             key, val = next(iter(weights_dict.items()))
-            updated = config_repository.update_config(key, val)
-            return success_response({"updated": updated, "updated_count": 1 if updated else 0})
+            updated = config_repository.cap_nhat_trong_so(key, val)
+            return phan_hoi_thanh_cong({"updated": updated, "updated_count": 1 if updated else 0})
 
-        updated_count = config_repository.update_weights_bulk(weights_dict)
-        return success_response({"updated": updated_count > 0, "updated_count": updated_count})
+        updated_count = config_repository.cap_nhat_nhieu_trong_so(weights_dict)
+        return phan_hoi_thanh_cong({"updated": updated_count > 0, "updated_count": updated_count})
     except Exception as exc:  # pylint: disable=broad-exception-caught
-        return error_response(f"Lỗi khi cập nhật trọng số: {exc}")
+        return phan_hoi_loi(f"Lỗi khi cập nhật trọng số: {exc}")
 
 
-def handle_update_ai_config(data: dict[str, Any]) -> dict[str, Any]:
+def xu_ly_cap_nhat_cau_hinh_ai(data: dict[str, Any]) -> dict[str, Any]:
     """Cập nhật cấu hình runtime cho dịch vụ AI (endpoint và model)."""
     try:
         raw_endpoint = data.get("endpoint")
@@ -89,11 +89,11 @@ def handle_update_ai_config(data: dict[str, Any]) -> dict[str, Any]:
         model = str(raw_model).strip() if raw_model is not None else None
 
         if not endpoint and not model:
-            return error_response("Cần cung cấp ít nhất một trường 'endpoint' hoặc 'model'")
+            return phan_hoi_loi("Cần cung cấp ít nhất một trường 'endpoint' hoặc 'model'")
 
-        updated_cfg = ai_service.set_ai_config(endpoint=endpoint, model=model)
-        return success_response(updated_cfg)
+        updated_cfg = ai_service.cap_nhat_cau_hinh_ai(endpoint=endpoint, model=model)
+        return phan_hoi_thanh_cong(updated_cfg)
     except ValueError as exc:
-        return error_response(str(exc))
+        return phan_hoi_loi(str(exc))
     except Exception as exc:  # pylint: disable=broad-exception-caught
-        return error_response(f"Lỗi khi cập nhật cấu hình AI: {exc}")
+        return phan_hoi_loi(f"Lỗi khi cập nhật cấu hình AI: {exc}")

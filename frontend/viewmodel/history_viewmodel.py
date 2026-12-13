@@ -24,10 +24,10 @@ class HistoryViewModel(BaseViewModel):
         super().__init__(parent)
         self._repository = repository or HistoryRepository()
 
-    def load_project_history(self, project_id: int) -> None:
+    def tai_lich_su_du_an(self, project_id: int) -> None:
         """Tải danh sách các phiên kiểm định của dự án qua Repository."""
         def _do_load() -> dict[str, Any]:
-            return self._repository.list_history(project_id)
+            return self._repository.lay_lich_su_quet(project_id)
 
         def _on_success(response: dict[str, Any]) -> None:
             raw_sessions = response.get("history") or response.get("data") or []
@@ -39,23 +39,23 @@ class HistoryViewModel(BaseViewModel):
             self.error_occurred.emit(error_msg)
             self.status_message.emit(f"Lỗi tải lịch sử quét: {error_msg}")
 
-        self._execute_async(
+        self._chay_tac_vu_bat_dong_bo(
             task_fn=_do_load,
             on_success=_on_success,
             on_error=_on_error,
             loading_status=f"Đang tải lịch sử phiên quét dự án #{project_id}...",
         )
 
-    def delete_session(self, session_id: int) -> None:
+    def xoa_phien_quet(self, session_id: int) -> None:
         """Xóa một phiên kiểm định khỏi lịch sử qua Repository."""
         def _do_delete() -> dict[str, Any]:
-            return self._repository.delete_history(session_id)
+            return self._repository.xoa_lich_su_quet(session_id)
 
         def _on_success(_response: dict[str, Any]) -> None:
             self.session_deleted.emit(session_id)
             self.status_message.emit(f"Đã xóa phiên #{session_id} khỏi lịch sử.")
 
-        self._execute_async(
+        self._chay_tac_vu_bat_dong_bo(
             task_fn=_do_delete,
             on_success=_on_success,
             loading_status=f"Đang xóa phiên #{session_id}...",

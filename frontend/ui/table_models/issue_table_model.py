@@ -11,7 +11,7 @@ from PyQt6.QtCore import (  # pylint: disable=no-name-in-module
 )
 from PyQt6.QtGui import QColor, QFont  # pylint: disable=no-name-in-module
 
-from frontend.ui.table_models.issue_filter_model import IssueFilterProxyModel, normalize_status
+from frontend.ui.table_models.issue_filter_model import IssueFilterProxyModel, chuan_hoa_trang_thai_loi
 from frontend.ui.theme import (
     SEVERITY_COLORS,
     STATUS_FIXED,
@@ -19,7 +19,7 @@ from frontend.ui.theme import (
     STATUS_IN_PROGRESS,
     STATUS_OPEN,
     TEXT_MAIN,
-    get_code_font,
+    lay_phong_chu_code,
 )
 
 _HEADERS = (
@@ -58,13 +58,13 @@ TOOL_DISPLAY_MAP: dict[str, str] = {
 }
 
 
-def normalize_severity(sev: Any) -> str:
+def chuan_hoa_muc_do_loi(sev: Any) -> str:
     """Chuẩn hóa chuỗi mức độ nghiêm trọng."""
     raw = str(sev or "medium").strip().lower()
     return _SEVERITY_TITLES.get(raw, "Medium")
 
 
-def format_location(issue: dict[str, Any]) -> str:
+def dinh_dang_vi_tri_loi(issue: dict[str, Any]) -> str:
     """Định dạng vị trí tệp và dòng dạng filename.py:42."""
     file_path = str(issue.get("file_path") or issue.get("file") or "").strip()
     line_no = issue.get("line_number")
@@ -86,7 +86,7 @@ class IssueTableModel(QAbstractTableModel):
     def __init__(self, issues: list[dict[str, Any]] | None = None) -> None:
         super().__init__()
         self._issues: list[dict[str, Any]] = list(issues or [])
-        self._font_code: QFont = get_code_font(11)
+        self._font_code: QFont = lay_phong_chu_code(11)
 
     def rowCount(self, parent: QModelIndex = QModelIndex()) -> int:  # pylint: disable=invalid-name
         """Số dòng dữ liệu trong bảng."""
@@ -134,9 +134,9 @@ class IssueTableModel(QAbstractTableModel):
     def _get_display_data(issue: dict[str, Any], col: int) -> str:
         """Trích xuất chuỗi hiển thị theo cột."""
         extractors = (
-            format_location,
-            lambda it: normalize_severity(it.get("severity")),
-            lambda it: _STATUS_DISPLAY_MAP.get(normalize_status(it.get("status")), "● Chưa sửa"),
+            dinh_dang_vi_tri_loi,
+            lambda it: chuan_hoa_muc_do_loi(it.get("severity")),
+            lambda it: _STATUS_DISPLAY_MAP.get(chuan_hoa_trang_thai_loi(it.get("status")), "● Chưa sửa"),
             lambda it: TOOL_DISPLAY_MAP.get(
                 str(it.get("tool") or "").strip().lower(),
                 str(it.get("tool") or "").capitalize(),
@@ -151,10 +151,10 @@ class IssueTableModel(QAbstractTableModel):
     def _get_foreground_color(issue: dict[str, Any], col: int) -> QColor | None:
         """Lấy màu chữ theo mức độ hoặc trạng thái lỗi."""
         if col == 1:
-            sev_title = normalize_severity(issue.get("severity"))
+            sev_title = chuan_hoa_muc_do_loi(issue.get("severity"))
             return QColor(SEVERITY_COLORS.get(sev_title, TEXT_MAIN))
         if col == 2:
-            st_key = normalize_status(issue.get("status"))
+            st_key = chuan_hoa_trang_thai_loi(issue.get("status"))
             color_map = {
                 "open": STATUS_OPEN,
                 "in_progress": STATUS_IN_PROGRESS,
@@ -164,23 +164,23 @@ class IssueTableModel(QAbstractTableModel):
             return QColor(color_map.get(st_key, TEXT_MAIN))
         return None
 
-    def set_issues(self, issues: list[dict[str, Any]]) -> None:
+    def nap_danh_sach_loi(self, issues: list[dict[str, Any]]) -> None:
         """Cập nhật toàn bộ danh sách lỗi và vẽ lại bảng."""
         self.beginResetModel()
         self._issues = list(issues)
         self.endResetModel()
 
-    def get_issues(self) -> list[dict[str, Any]]:
+    def lay_toan_bo_loi_bang(self) -> list[dict[str, Any]]:
         """Lấy danh sách lỗi hiện tại."""
         return list(self._issues)
 
-    def get_issue(self, row: int) -> dict[str, Any] | None:
+    def lay_loi_tai_dong(self, row: int) -> dict[str, Any] | None:
         """Lấy bản ghi lỗi tại vị trí dòng chỉ định."""
         if 0 <= row < len(self._issues):
             return self._issues[row]
         return None
 
-    def update_issue_fields(  # pylint: disable=too-many-arguments,too-many-positional-arguments
+    def cap_nhat_o_loi(  # pylint: disable=too-many-arguments,too-many-positional-arguments
         self,
         issue_id: int,
         status: str | None = None,
@@ -194,7 +194,7 @@ class IssueTableModel(QAbstractTableModel):
             curr_id = item.get("id") if item.get("id") is not None else item.get("issue_id")
             if curr_id == issue_id:
                 if status is not None:
-                    item["status"] = normalize_status(status)
+                    item["status"] = chuan_hoa_trang_thai_loi(status)
                 if note is not None:
                     item["note"] = note
                 if ai_analysis is not None:
@@ -209,7 +209,7 @@ class IssueTableModel(QAbstractTableModel):
                 return True
         return False
 
-    def remove_issue(self, issue_id: int) -> bool:
+    def xoa_dong_loi(self, issue_id: int) -> bool:
         """Xóa một lỗi khỏi danh sách dữ liệu."""
         for row_idx, item in enumerate(self._issues):
             curr_id = item.get("id") if item.get("id") is not None else item.get("issue_id")
@@ -223,9 +223,9 @@ class IssueTableModel(QAbstractTableModel):
 
 __all__ = [
     "TOOL_DISPLAY_MAP",
-    "format_location",
-    "normalize_severity",
-    "normalize_status",
+    "dinh_dang_vi_tri_loi",
+    "chuan_hoa_muc_do_loi",
+    "chuan_hoa_trang_thai_loi",
     "IssueTableModel",
     "IssueFilterProxyModel",
 ]

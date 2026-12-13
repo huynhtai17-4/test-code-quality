@@ -8,16 +8,16 @@ import sys
 import httpx
 
 try:
-    from .client import chat_completion
-    from .config import load_config
+    from .client import gui_tin_nhan_deepseek
+    from .config import nap_cau_hinh_deepseek
 except ImportError:
-    from client import chat_completion  # pylint: disable=import-error
-    from config import load_config  # pylint: disable=import-error
+    from client import gui_tin_nhan_deepseek  # pylint: disable=import-error
+    from config import nap_cau_hinh_deepseek  # pylint: disable=import-error
 
 
 async def main() -> None:
     """Đọc câu hỏi từ tham số dòng lệnh hoặc bàn phím rồi in phản hồi từ DeepSeek."""
-    cfg = load_config()
+    cfg = nap_cau_hinh_deepseek()
 
     if len(sys.argv) > 1:
         question = " ".join(sys.argv[1:])
@@ -34,7 +34,7 @@ async def main() -> None:
     print(f'\n[*] Đang gửi câu hỏi tới DeepSeek: "{question}"...')
     async with httpx.AsyncClient(timeout=60.0) as client:
         try:
-            answer = await chat_completion(client, cfg, question, thinking_enabled=True)
+            answer = await gui_tin_nhan_deepseek(client, cfg, question, thinking_enabled=True)
             print("\n" + "=" * 55)
             print("🤖 PHẢN HỒI TỪ DEEPSEEK:")
             print("=" * 55)

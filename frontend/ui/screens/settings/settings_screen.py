@@ -71,9 +71,9 @@ class SettingsView(QWidget):
         self._viewmodel.status_message.connect(self.status_message.emit)
 
         self._server_panel = ServerConfigPanel(self)
-        self._server_panel.ping_requested.connect(self._viewmodel.ping_server)
+        self._server_panel.ping_requested.connect(self._viewmodel.kiem_tra_ket_noi_server)
         self._ai_panel = AiConfigPanel(self)
-        self._ai_panel.health_check_requested.connect(self._viewmodel.check_ai_health)
+        self._ai_panel.health_check_requested.connect(self._viewmodel.kiem_tra_trang_thai_ai)
 
         self.weight_spins: dict[str, QDoubleSpinBox] = {}
         self.lbl_total_value = QLabel("Tổng hiện tại: 1.00", self)
@@ -81,10 +81,10 @@ class SettingsView(QWidget):
         self.btn_reset = QPushButton("Khôi phục mặc định", self)
         self.btn_save = QPushButton("Lưu thay đổi", self)
 
-        self._init_ui()
+        self._khoi_tao_giao_dien()
         self._on_weight_changed()
 
-    def _init_ui(self) -> None:
+    def _khoi_tao_giao_dien(self) -> None:
         """Xây dựng bố cục cài đặt trong QScrollArea phẳng căn lề trái."""
         self.setObjectName("SettingsView")
         root_layout = QVBoxLayout(self)
@@ -206,18 +206,18 @@ class SettingsView(QWidget):
     def _on_save_clicked(self) -> None:
         """Lưu cấu hình máy chủ, AI và 6 trọng số qua ViewModel."""
         host, port = self._server_panel.get_host_port()
-        ai_endpoint, ai_model = self._ai_panel.get_ai_config()
+        ai_endpoint, ai_model = self._ai_panel.lay_cau_hinh_ai()
         self.btn_save.setEnabled(False)
-        self._viewmodel.save_all_settings(host, port, ai_endpoint, ai_model, self.get_weights())
+        self._viewmodel.luu_toan_bo_cai_dat(host, port, ai_endpoint, ai_model, self.lay_bang_trong_so())
         self.server_config_changed.emit(host, port)
 
     def _on_configs_saved(self, _success: bool, _message: str) -> None:
         """Khôi phục trạng thái nút lưu sau khi ViewModel hoàn tất."""
         self.btn_save.setEnabled(True)
 
-    def load_current_configs(self) -> None:
+    def tai_cau_hinh_hien_tai(self) -> None:
         """Kích hoạt ViewModel tải cấu hình trọng số từ backend."""
-        self._viewmodel.load_current_configs()
+        self._viewmodel.tai_cau_hinh_hien_tai()
 
     def _on_configs_loaded(self, configs: list[dict[str, Any]]) -> None:
         """Cập nhật giá trị các ô trọng số từ dữ liệu backend."""
@@ -229,11 +229,11 @@ class SettingsView(QWidget):
                 val = float(raw_val)
                 self.weight_spins[target_key].setValue(val / 100.0 if val > 1.0 else val)
 
-    def get_weights(self) -> dict[str, float]:
+    def lay_bang_trong_so(self) -> dict[str, float]:
         """Lấy từ điển trọng số hiện tại của 6 tiêu chí."""
         return {key: spin.value() for key, spin in self.weight_spins.items()}
 
-    def set_weights(self, weights: dict[str, float]) -> None:
+    def dat_bang_trong_so(self, weights: dict[str, float]) -> None:
         """Thiết lập trọng số thủ công cho các tiêu chí."""
         for key, val in weights.items():
             if key in self.weight_spins:

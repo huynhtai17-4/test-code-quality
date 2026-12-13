@@ -2,7 +2,7 @@
 
 from typing import Any, Optional
 
-from .base_repository import execute_insert, execute_write, fetch_all
+from .base_repository import thuc_thi_them_moi, thuc_thi_cap_nhat, truy_van_nhieu_dong
 
 VALID_SESSION_STATUSES = frozenset({"pending", "running", "completed", "failed"})
 _ALLOWED_METRIC_FIELDS = frozenset({
@@ -17,7 +17,7 @@ _ALLOWED_METRIC_FIELDS = frozenset({
 })
 
 
-def create_session(
+def tao_phien_quet(
     project_id: int,
     total_score: Optional[float] = None,
     grade: Optional[str] = None,
@@ -46,10 +46,10 @@ def create_session(
         summary,
         resolved_status,
     )
-    return execute_insert(sql, params)
+    return thuc_thi_them_moi(sql, params)
 
 
-def update_session_results(
+def cap_nhat_ket_qua_phien(
     session_id: int,
     total_score: Optional[float] = None,
     grade: Optional[str] = None,
@@ -106,10 +106,10 @@ def update_session_results(
         status,
         session_id,
     )
-    return execute_write(sql, params) > 0
+    return thuc_thi_cap_nhat(sql, params) > 0
 
 
-def get_sessions_by_project(project_id: int, limit: int = 50) -> list[dict[str, Any]]:
+def lay_lich_su_phien_theo_du_an(project_id: int, limit: int = 50) -> list[dict[str, Any]]:
     """Truy vấn lịch sử các phiên quét của một dự án theo thứ tự mới nhất."""
     sql = """
         SELECT id, project_id, status, total_files, total_loc, total_issues,
@@ -121,9 +121,9 @@ def get_sessions_by_project(project_id: int, limit: int = 50) -> list[dict[str, 
         ORDER BY started_at DESC, id DESC
         LIMIT %s
     """
-    return fetch_all(sql, (project_id, limit))
+    return truy_van_nhieu_dong(sql, (project_id, limit))
 
 
-def delete_session(session_id: int) -> bool:
+def xoa_phien_quet(session_id: int) -> bool:
     """Xóa một phiên quét theo ID."""
-    return execute_write("DELETE FROM analysis_sessions WHERE id = %s", (session_id,)) > 0
+    return thuc_thi_cap_nhat("DELETE FROM analysis_sessions WHERE id = %s", (session_id,)) > 0

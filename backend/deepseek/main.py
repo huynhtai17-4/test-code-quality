@@ -17,11 +17,11 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
 try:
-    from .client import chat_completion
-    from .config import load_config
+    from .client import gui_tin_nhan_deepseek
+    from .config import nap_cau_hinh_deepseek
 except ImportError:
-    from client import chat_completion  # pylint: disable=import-error
-    from config import load_config  # pylint: disable=import-error
+    from client import gui_tin_nhan_deepseek  # pylint: disable=import-error
+    from config import nap_cau_hinh_deepseek  # pylint: disable=import-error
 
 logging.basicConfig(
     level=logging.INFO,
@@ -60,13 +60,13 @@ class ChatResponse(BaseModel):
 async def chat_endpoint(req: ChatRequest) -> ChatResponse:
     """Xử lý yêu cầu chat và chuyển tiếp tới DeepSeek Web."""
     try:
-        cfg = load_config()
+        cfg = nap_cau_hinh_deepseek()
         prompt = req.message
         if req.system_prompt:
             prompt = f"{req.system_prompt}\n\n{req.message}"
 
         async with httpx.AsyncClient(follow_redirects=True, timeout=60.0) as client:
-            answer = await chat_completion(
+            answer = await gui_tin_nhan_deepseek(
                 client=client,
                 cfg=cfg,
                 prompt=prompt,

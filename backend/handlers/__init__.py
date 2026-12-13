@@ -1,49 +1,49 @@
 """Handlers package initialization."""
 
-from .analysis_handler import handle_run_analysis
+from .analysis_handler import xu_ly_chay_phan_tich
 from .config_handler import (
-    handle_get_config,
-    handle_update_ai_config,
-    handle_update_config,
+    xu_ly_lay_cau_hinh,
+    xu_ly_cap_nhat_cau_hinh_ai,
+    xu_ly_cap_nhat_cau_hinh,
 )
-from .history_handler import handle_delete_history, handle_list_history
+from .history_handler import xu_ly_xoa_phien_quet, xu_ly_lich_su_quet
 from .issue_handler import (
-    handle_check_ai_health,
-    handle_create_issue,
-    handle_delete_issue,
-    handle_explain_issue,
-    handle_list_issues,
-    handle_update_issue_status,
+    xu_ly_kiem_tra_ai,
+    xu_ly_them_loi,
+    xu_ly_xoa_loi,
+    xu_ly_giai_thich_loi_ai,
+    xu_ly_danh_sach_loi,
+    xu_ly_cap_nhat_trang_thai_loi,
 )
 from .project_handler import (
-    handle_create_project,
-    handle_delete_project,
-    handle_get_project,
-    handle_list_projects,
-    handle_update_project,
+    xu_ly_tao_du_an,
+    xu_ly_xoa_du_an,
+    xu_ly_chi_tiet_du_an,
+    xu_ly_danh_sach_du_an,
+    xu_ly_cap_nhat_du_an,
 )
 
 __all__ = [
     # Analysis Handler
-    "handle_run_analysis",
+    "xu_ly_chay_phan_tich",
     # Project Handlers
-    "handle_create_project",
-    "handle_list_projects",
-    "handle_get_project",
-    "handle_update_project",
-    "handle_delete_project",
+    "xu_ly_tao_du_an",
+    "xu_ly_danh_sach_du_an",
+    "xu_ly_chi_tiet_du_an",
+    "xu_ly_cap_nhat_du_an",
+    "xu_ly_xoa_du_an",
     # Issue Handlers
-    "handle_list_issues",
-    "handle_update_issue_status",
-    "handle_delete_issue",
-    "handle_create_issue",
-    "handle_explain_issue",
-    "handle_check_ai_health",
+    "xu_ly_danh_sach_loi",
+    "xu_ly_cap_nhat_trang_thai_loi",
+    "xu_ly_xoa_loi",
+    "xu_ly_them_loi",
+    "xu_ly_giai_thich_loi_ai",
+    "xu_ly_kiem_tra_ai",
     # History Handlers
-    "handle_list_history",
-    "handle_delete_history",
+    "xu_ly_lich_su_quet",
+    "xu_ly_xoa_phien_quet",
     # Config Handlers
-    "handle_get_config",
-    "handle_update_config",
-    "handle_update_ai_config",
+    "xu_ly_lay_cau_hinh",
+    "xu_ly_cap_nhat_cau_hinh",
+    "xu_ly_cap_nhat_cau_hinh_ai",
 ]

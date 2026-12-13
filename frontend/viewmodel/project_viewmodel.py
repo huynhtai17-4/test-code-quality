@@ -26,10 +26,10 @@ class ProjectViewModel(BaseViewModel):
         super().__init__(parent)
         self._repository = repository or ProjectRepository()
 
-    def load_projects(self) -> None:
+    def tai_danh_sach_du_an(self) -> None:
         """Tải danh sách dự án từ máy chủ qua Repository."""
-        self._execute_async(
-            task_fn=self._repository.list_projects,
+        self._chay_tac_vu_bat_dong_bo(
+            task_fn=self._repository.lay_danh_sach_du_an,
             on_success=self._on_load_success,
             on_error=self._on_load_failed,
             loading_status="Đang tải danh sách dự án...",
@@ -50,7 +50,7 @@ class ProjectViewModel(BaseViewModel):
         self.error_occurred.emit(error_msg)
         self.status_message.emit(f"Lỗi kết nối: {error_msg}")
 
-    def create_project(self, data: dict[str, str]) -> None:
+    def tao_du_an(self, data: dict[str, str]) -> None:
         """Thêm mới một dự án vào cơ sở dữ liệu qua Repository."""
         name = data.get("name", "")
         path = data.get("path", "")
@@ -58,7 +58,7 @@ class ProjectViewModel(BaseViewModel):
         source_type = data.get("source_type", "local")
 
         def _do_create() -> dict[str, Any]:
-            return self._repository.create_project(
+            return self._repository.tao_du_an(
                 name=name,
                 path=path,
                 desc=desc,
@@ -69,15 +69,15 @@ class ProjectViewModel(BaseViewModel):
             created = response.get("project") or response.get("data") or {}
             self.project_created.emit(created)
             self.status_message.emit(f"Đã thêm dự án '{name}' thành công.")
-            self.load_projects()
+            self.tai_danh_sach_du_an()
 
-        self._execute_async(
+        self._chay_tac_vu_bat_dong_bo(
             task_fn=_do_create,
             on_success=_on_success,
             loading_status=f"Đang thêm dự án '{name}'...",
         )
 
-    def update_project(self, project_id: int, data: dict[str, str]) -> None:
+    def cap_nhat_du_an(self, project_id: int, data: dict[str, str]) -> None:
         """Cập nhật thông tin dự án qua Repository."""
         name = data.get("name", "")
         path = data.get("path", "")
@@ -85,7 +85,7 @@ class ProjectViewModel(BaseViewModel):
         source_type = data.get("source_type", "local")
 
         def _do_update() -> dict[str, Any]:
-            return self._repository.update_project(
+            return self._repository.cap_nhat_du_an(
                 project_id,
                 name=name,
                 path=path,
@@ -97,25 +97,25 @@ class ProjectViewModel(BaseViewModel):
             updated = response.get("project") or response.get("data") or {}
             self.project_updated.emit(updated)
             self.status_message.emit(f"Cập nhật dự án '{name}' thành công.")
-            self.load_projects()
+            self.tai_danh_sach_du_an()
 
-        self._execute_async(
+        self._chay_tac_vu_bat_dong_bo(
             task_fn=_do_update,
             on_success=_on_success,
             loading_status=f"Đang cập nhật dự án '{name}'...",
         )
 
-    def delete_project(self, project_id: int, project_name: str) -> None:
+    def xoa_du_an(self, project_id: int, project_name: str) -> None:
         """Xóa dự án khỏi hệ thống qua Repository."""
         def _do_delete() -> dict[str, Any]:
-            return self._repository.delete_project(project_id)
+            return self._repository.xoa_du_an(project_id)
 
         def _on_success(_response: dict[str, Any]) -> None:
             self.project_deleted.emit(project_id, project_name)
             self.status_message.emit(f"Đã xóa dự án '{project_name}' thành công.")
-            self.load_projects()
+            self.tai_danh_sach_du_an()
 
-        self._execute_async(
+        self._chay_tac_vu_bat_dong_bo(
             task_fn=_do_delete,
             on_success=_on_success,
             loading_status=f"Đang xóa dự án '{project_name}'...",

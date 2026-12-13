@@ -5,8 +5,8 @@ from __future__ import annotations
 import html
 from typing import Any
 
-from frontend.utils.score_utils import get_grade_for_score, get_score_color
-from frontend.utils.snippet_utils import prepare_snippet_lines
+from frontend.utils.score_utils import xep_loai_theo_diem, lay_mau_theo_diem
+from frontend.utils.snippet_utils import chuan_bi_cac_dong_ma
 
 CRITERIA_SPECS = (
     (
@@ -42,13 +42,13 @@ CRITERIA_SPECS = (
 )
 
 
-def render_criteria_table(crit_scores: dict[str, float]) -> str:
+def tao_bang_6_tieu_chi_html(crit_scores: dict[str, float]) -> str:
     """Tạo các hàng HTML cho bảng 6 tiêu chí kiểm định."""
     crit_rows = []
     for key, name, desc in CRITERIA_SPECS:
         val = float(crit_scores.get(key, 0.0))
-        clr = get_score_color(val)
-        grd = get_grade_for_score(val)
+        clr = lay_mau_theo_diem(val)
+        grd = xep_loai_theo_diem(val)
         width_pct = min(100.0, max(0.0, val))
         crit_rows.append(
             f'<tr><td style="font-weight: 600; color: #0F172A;">{html.escape(name)}</td>'
@@ -62,7 +62,7 @@ def render_criteria_table(crit_scores: dict[str, float]) -> str:
     return "\n".join(crit_rows)
 
 
-def render_charts_section(radar_b64: str, risk_b64: str) -> str:
+def tao_khoi_bieu_do_html(radar_b64: str, risk_b64: str) -> str:
     """Tạo khối HTML nhúng biểu đồ radar đa giác và top tệp tin rủi ro."""
     if not (radar_b64 or risk_b64):
         return ""
@@ -86,7 +86,7 @@ def render_charts_section(radar_b64: str, risk_b64: str) -> str:
     return "".join(parts)
 
 
-def render_snippet_html(snippet_raw: Any, line_val: Any) -> str:
+def tao_doan_ma_html(snippet_raw: Any, line_val: Any) -> str:
     """Tạo khối HTML cho trích đoạn code snippet với đánh số dòng."""
     if not snippet_raw:
         return ""
@@ -95,7 +95,7 @@ def render_snippet_html(snippet_raw: Any, line_val: Any) -> str:
     except (ValueError, TypeError):
         target_line = 0
 
-    lines = prepare_snippet_lines(snippet_raw, target_line)
+    lines = chuan_bi_cac_dong_ma(snippet_raw, target_line)
     rendered: list[str] = []
     for line_no, line_text in lines:
         escaped = html.escape(line_text)
@@ -107,7 +107,7 @@ def render_snippet_html(snippet_raw: Any, line_val: Any) -> str:
     return f'<pre class="code-snippet"><code>{joined}</code></pre>'
 
 
-def _render_issue_ai_box(issue: dict[str, Any]) -> str:
+def _tao_khung_ai_html(issue: dict[str, Any]) -> str:
     """Tạo khối HTML hiển thị đề xuất xử lý từ AI cho một sự cố cụ thể."""
     ai_analysis = str(issue.get("ai_analysis") or "").strip()
     ai_triage = str(issue.get("ai_triage") or "").strip()
@@ -133,7 +133,7 @@ def _render_issue_ai_box(issue: dict[str, Any]) -> str:
     )
 
 
-def _render_single_issue_card(issue: dict[str, Any]) -> str:
+def _tao_the_loi_html(issue: dict[str, Any]) -> str:
     """Tạo thẻ HTML hoàn chỉnh cho một lỗi mức Critical hoặc High."""
     is_crit = str(issue.get("severity") or "Critical").capitalize() == "Critical"
     sev_class = "" if is_crit else "high-sev"
@@ -157,8 +157,8 @@ def _render_single_issue_card(issue: dict[str, Any]) -> str:
         if remed
         else ""
     )
-    snippet_html = render_snippet_html(issue.get("code_snippet"), line_val)
-    ai_box_html = _render_issue_ai_box(issue)
+    snippet_html = tao_doan_ma_html(issue.get("code_snippet"), line_val)
+    ai_box_html = _tao_khung_ai_html(issue)
 
     return (
         f'<div class="issue-card {sev_class}">'
@@ -173,7 +173,7 @@ def _render_single_issue_card(issue: dict[str, Any]) -> str:
     )
 
 
-def render_issues_section(crit_high_issues: list[dict[str, Any]]) -> str:
+def tao_danh_sach_loi_html(crit_high_issues: list[dict[str, Any]]) -> str:
     """Tạo HTML danh sách sự cố Critical/High kèm code snippet & remediation."""
     if not crit_high_issues:
         return (
@@ -182,10 +182,10 @@ def render_issues_section(crit_high_issues: list[dict[str, Any]]) -> str:
             "✓ Tuyệt vời! Không ghi nhận lỗ hổng nghiêm trọng (Critical) hoặc mức cao (High) nào."
             "</div>"
         )
-    return "\n".join(_render_single_issue_card(issue) for issue in crit_high_issues)
+    return "\n".join(_tao_the_loi_html(issue) for issue in crit_high_issues)
 
 
-def render_ai_review_section(session_review: dict[str, Any]) -> str:
+def tao_nhan_xet_ai_html(session_review: dict[str, Any]) -> str:
     """Tạo khối HTML đánh giá tổng hợp và lộ trình khắc phục của DeepSeek AI."""
     if not session_review or not isinstance(session_review, dict):
         return ""

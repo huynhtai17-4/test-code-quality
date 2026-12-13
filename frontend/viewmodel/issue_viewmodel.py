@@ -27,10 +27,10 @@ class IssueViewModel(BaseViewModel):
         super().__init__(parent)
         self._repository = repository or IssueRepository()
 
-    def load_session_issues(self, session_id: int) -> None:
+    def tai_danh_sach_loi_phien(self, session_id: int) -> None:
         """Tải danh sách lỗi của phiên phân tích từ máy chủ qua Repository."""
         def _do_load() -> dict[str, Any]:
-            return self._repository.list_issues(session_id)
+            return self._repository.lay_danh_sach_loi(session_id)
 
         def _on_success(response: dict[str, Any]) -> None:
             raw_issues = response.get("issues") or response.get("data") or []
@@ -42,35 +42,35 @@ class IssueViewModel(BaseViewModel):
             self.error_occurred.emit(error_msg)
             self.status_message.emit(f"Lỗi tải danh sách lỗi: {error_msg}")
 
-        self._execute_async(
+        self._chay_tac_vu_bat_dong_bo(
             task_fn=_do_load,
             on_success=_on_success,
             on_error=_on_error,
             loading_status=f"Đang tải danh sách lỗi phiên #{session_id}...",
         )
 
-    def update_issue(self, issue_id: int, status: str, note: str | None = None) -> None:
+    def cap_nhat_mot_loi(self, issue_id: int, status: str, note: str | None = None) -> None:
         """Cập nhật trạng thái hoặc ghi chú của lỗi qua Repository."""
         def _do_update() -> dict[str, Any]:
-            return self._repository.update_issue_status(issue_id, status, note)
+            return self._repository.cap_nhat_trang_thai_loi(issue_id, status, note)
 
         def _on_success(_response: dict[str, Any]) -> None:
             self.issue_updated.emit(issue_id, status, note)
             self.status_message.emit(f"Đã cập nhật lỗi #{issue_id}.")
 
-        self._execute_async(
+        self._chay_tac_vu_bat_dong_bo(
             task_fn=_do_update,
             on_success=_on_success,
             loading_status=f"Đang cập nhật lỗi #{issue_id}...",
         )
 
-    def batch_update_status(self, issue_ids: list[int], new_status: str) -> None:
+    def cap_nhat_hang_loat_trang_thai(self, issue_ids: list[int], new_status: str) -> None:
         """Cập nhật trạng thái hàng loạt cho nhiều lỗi."""
         if not issue_ids:
             return
 
         def _do_batch() -> list[int]:
-            return self._repository.batch_update_status(issue_ids, new_status)
+            return self._repository.cap_nhat_hang_loat_trang_thai(issue_ids, new_status)
 
         def _on_success(response: Any) -> None:
             raw = response.get("data", []) if isinstance(response, dict) else response
@@ -81,19 +81,19 @@ class IssueViewModel(BaseViewModel):
                 f"Đã đổi trạng thái {len(succeeded_ids)} lỗi thành công."
             )
 
-        self._execute_async(
+        self._chay_tac_vu_bat_dong_bo(
             task_fn=_do_batch,
             on_success=_on_success,
             loading_status=f"Đang đổi trạng thái {len(issue_ids)} lỗi...",
         )
 
-    def delete_issues(self, issue_ids: list[int]) -> None:
+    def xoa_nhieu_loi(self, issue_ids: list[int]) -> None:
         """Xóa một hoặc nhiều lỗi khỏi hệ thống."""
         if not issue_ids:
             return
 
         def _do_delete() -> list[int]:
-            return self._repository.delete_issues(issue_ids)
+            return self._repository.xoa_nhieu_loi(issue_ids)
 
         def _on_success(response: Any) -> None:
             raw = response.get("data", []) if isinstance(response, dict) else response
@@ -101,13 +101,13 @@ class IssueViewModel(BaseViewModel):
             self.issues_deleted.emit(deleted_ids)
             self.status_message.emit(f"Đã xóa thành công {len(deleted_ids)} lỗi.")
 
-        self._execute_async(
+        self._chay_tac_vu_bat_dong_bo(
             task_fn=_do_delete,
             on_success=_on_success,
             loading_status=f"Đang xóa {len(issue_ids)} lỗi...",
         )
 
-    def create_manual_issue(self, session_id: int, issue_data: dict[str, Any]) -> None:
+    def them_loi_thu_cong(self, session_id: int, issue_data: dict[str, Any]) -> None:
         """Thêm mới một lỗi ghi nhận thủ công vào phiên phân tích."""
         fpath = str(issue_data.get("file_path", "")).strip()
         line = issue_data.get("line_number")
@@ -116,7 +116,7 @@ class IssueViewModel(BaseViewModel):
         note = issue_data.get("note")
 
         def _do_create() -> dict[str, Any]:
-            return self._repository.create_manual_issue(
+            return self._repository.them_loi_thu_cong(
                 session_id=session_id,
                 file_path=fpath,
                 line_number=line,
@@ -129,18 +129,18 @@ class IssueViewModel(BaseViewModel):
             created = response.get("issue") or response.get("data") or {}
             self.issue_created.emit(created)
             self.status_message.emit("Thêm lỗi thủ công thành công.")
-            self.load_session_issues(session_id)
+            self.tai_danh_sach_loi_phien(session_id)
 
-        self._execute_async(
+        self._chay_tac_vu_bat_dong_bo(
             task_fn=_do_create,
             on_success=_on_success,
             loading_status="Đang lưu lỗi thủ công...",
         )
 
-    def explain_issue(self, issue_id: int) -> None:
+    def yeu_cau_ai_giai_thich_loi(self, issue_id: int) -> None:
         """Yêu cầu AI phân tích chuyên sâu và đề xuất sửa lỗi qua Repository."""
         def _do_explain() -> dict[str, Any]:
-            return self._repository.explain_issue(issue_id)
+            return self._repository.yeu_cau_ai_giai_thich_loi(issue_id)
 
         def _on_success(response: dict[str, Any]) -> None:
             updated_issue = response.get("data") or response
@@ -151,7 +151,7 @@ class IssueViewModel(BaseViewModel):
             self.error_occurred.emit(error_msg)
             self.status_message.emit(f"Phân tích AI thất bại: {error_msg}")
 
-        self._execute_async(
+        self._chay_tac_vu_bat_dong_bo(
             task_fn=_do_explain,
             on_success=_on_success,
             on_error=_on_error,

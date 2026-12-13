@@ -23,7 +23,7 @@ class BaseViewModel(QObject):  # pylint: disable=too-few-public-methods
         super().__init__(parent)
         self._active_worker: RequestWorker | None = None
 
-    def cancel_active_worker(self) -> None:
+    def huy_tien_trinh_nen_dang_chay(self) -> None:
         """Ngắt kết nối tín hiệu an toàn và hủy bỏ tác vụ nền đang thực thi nếu có."""
         worker = self._active_worker
         if worker is None:
@@ -37,7 +37,7 @@ class BaseViewModel(QObject):  # pylint: disable=too-few-public-methods
         worker.cancel()
         self.loading_changed.emit(False)
 
-    def _execute_async(
+    def _chay_tac_vu_bat_dong_bo(
         self,
         task_fn: Callable[[], Any],
         on_success: Callable[[Any], None],
@@ -45,7 +45,7 @@ class BaseViewModel(QObject):  # pylint: disable=too-few-public-methods
         loading_status: str | None = None,
     ) -> None:
         """Thực thi một hàm đồng bộ bất đồng bộ qua RequestWorker."""
-        self.cancel_active_worker()
+        self.huy_tien_trinh_nen_dang_chay()
 
         if loading_status:
             self.status_message.emit(loading_status)

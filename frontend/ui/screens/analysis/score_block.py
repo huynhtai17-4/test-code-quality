@@ -18,11 +18,11 @@ from frontend.ui.theme import (
     SURFACE,
     TEXT_MAIN,
     TEXT_MUTED,
-    get_code_font,
+    lay_phong_chu_code,
 )
 from frontend.utils.score_utils import (
-    get_grade_for_score,
-    get_score_color,
+    xep_loai_theo_diem,
+    lay_mau_theo_diem,
 )
 
 _CRITERIA_KEYS = (
@@ -51,9 +51,9 @@ class AnalysisScoreBlock(QFrame):
         self._lbl_security_val: QLabel | None = None
         self._score_bars: dict[str, ScoreBar] = {}
 
-        self._init_ui()
+        self._khoi_tao_giao_dien()
 
-    def _init_ui(self) -> None:
+    def _khoi_tao_giao_dien(self) -> None:
         """Khởi tạo bố cục 3 cột: Xếp loại, 2 Thẻ chỉ số và 6 Thanh tiêu chí."""
         h_layout = QHBoxLayout(self)
         h_layout.setContentsMargins(20, 16, 20, 16)
@@ -127,7 +127,7 @@ class AnalysisScoreBlock(QFrame):
         lbl_title.setStyleSheet(f"color: {TEXT_MUTED}; font-size: 11px; font-weight: 600;")
 
         lbl_score = QLabel("— / 100", card)
-        lbl_score.setFont(get_code_font(14))
+        lbl_score.setFont(lay_phong_chu_code(14))
         lbl_score.setStyleSheet(f"color: {TEXT_MAIN}; font-weight: bold;")
 
         lbl_sub = QLabel(subtitle, card)
@@ -144,12 +144,12 @@ class AnalysisScoreBlock(QFrame):
         if not label:
             return
         clamped = max(0.0, min(100.0, score))
-        color = get_score_color(clamped)
-        grade = get_grade_for_score(clamped)
+        color = lay_mau_theo_diem(clamped)
+        grade = xep_loai_theo_diem(clamped)
         label.setText(f"{clamped:.1f} / 100  ({grade})")
         label.setStyleSheet(f"color: {color}; font-weight: bold;")
 
-    def update_scores(
+    def cap_nhat_khoi_diem_so(
         self,
         total_score: float,
         grade: str,
@@ -158,9 +158,9 @@ class AnalysisScoreBlock(QFrame):
         crit_scores: dict[str, float],
     ) -> None:
         """Cập nhật toàn bộ điểm tổng kết, xếp loại và các tiêu chí chi tiết."""
-        self._grade_label.set_grade_and_score(grade, total_score)
+        self._grade_label.dat_xep_loai_va_diem(grade, total_score)
         self._set_metric_label(self._lbl_quality_val, quality_score)
         self._set_metric_label(self._lbl_security_val, security_score)
 
         for key, score_bar in self._score_bars.items():
-            score_bar.set_score(float(crit_scores.get(key, 0.0)))
+            score_bar.dat_diem_thanh_tieu_chi(float(crit_scores.get(key, 0.0)))

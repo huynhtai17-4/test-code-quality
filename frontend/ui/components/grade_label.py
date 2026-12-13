@@ -30,10 +30,10 @@ class GradeLabel(QWidget):  # pylint: disable=too-few-public-methods
         self.grade = str(grade).strip().upper()
         self.total_score = float(total_score)
 
-        self._setup_ui()
-        self.set_grade_and_score(self.grade, self.total_score)
+        self._thiet_lap_giao_dien()
+        self.dat_xep_loai_va_diem(self.grade, self.total_score)
 
-    def _setup_ui(self) -> None:
+    def _thiet_lap_giao_dien(self) -> None:
         """Thiết lập bố cục chữ cái và điểm số."""
         layout = QVBoxLayout(self)
         layout.setContentsMargins(8, 8, 8, 8)
@@ -60,12 +60,12 @@ class GradeLabel(QWidget):  # pylint: disable=too-few-public-methods
         layout.addWidget(self._lbl_score)
         layout.addWidget(self._lbl_sub)
 
-    def set_grade(self, grade: str, total_score: float | None = None) -> None:
+    def dat_xep_loai(self, grade: str, total_score: float | None = None) -> None:
         """Cập nhật xếp loại và điểm số (tương thích ngược cho các lời gọi set_grade)."""
         score = self.total_score if total_score is None else float(total_score)
-        self.set_grade_and_score(grade, score)
+        self.dat_xep_loai_va_diem(grade, score)
 
-    def set_grade_and_score(self, grade: str, total_score: float) -> None:
+    def dat_xep_loai_va_diem(self, grade: str, total_score: float) -> None:
         """Cập nhật xếp loại và điểm tổng kết."""
         self.grade = str(grade).strip().upper()
         self.total_score = float(total_score)

@@ -14,7 +14,7 @@ from PyQt6.QtCore import (  # pylint: disable=no-name-in-module
 from PyQt6.QtGui import QColor  # pylint: disable=no-name-in-module
 
 from frontend.ui import theme
-from frontend.ui.theme import format_datetime, get_code_font
+from frontend.ui.theme import dinh_dang_ngay_gio, lay_phong_chu_code
 
 _HEADERS = (
     "Tên dự án",
@@ -86,7 +86,7 @@ def _get_display_data(project: dict[str, Any], col: int) -> str:
             or project.get("completed_at")
             or project.get("started_at")
         )
-        return format_datetime(raw_time)
+        return dinh_dang_ngay_gio(raw_time)
     if col == 4:
         return _format_score(project)
     return "—"
@@ -98,7 +98,7 @@ class ProjectTableModel(QAbstractTableModel):
     def __init__(self, projects: list[dict[str, Any]] | None = None, parent: QObject | None = None):
         super().__init__(parent)
         self._projects: list[dict[str, Any]] = list(projects) if projects else []
-        self._font_code = get_code_font(11)
+        self._font_code = lay_phong_chu_code(11)
 
     def rowCount(self, _parent: QModelIndex = QModelIndex()) -> int:  # pylint: disable=invalid-name
         """Trả về tổng số dòng trong bảng dữ liệu."""
@@ -144,13 +144,13 @@ class ProjectTableModel(QAbstractTableModel):
                 return Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter
         return None
 
-    def set_projects(self, projects: list[dict[str, Any]]) -> None:
+    def nap_danh_sach_du_an(self, projects: list[dict[str, Any]]) -> None:
         """Cập nhật dữ liệu danh sách dự án và làm mới bảng."""
         self.beginResetModel()
         self._projects = list(projects)
         self.endResetModel()
 
-    def get_project(self, row: int) -> dict[str, Any] | None:
+    def lay_chi_tiet_du_an(self, row: int) -> dict[str, Any] | None:
         """Lấy thông tin dự án tại chỉ số dòng xác định."""
         if 0 <= row < len(self._projects):
             return self._projects[row]
@@ -165,12 +165,12 @@ class ProjectFilterProxyModel(QSortFilterProxyModel):
         self._search_keyword: str = ""
         self._source_filter: str = "Tất cả"
 
-    def set_search_keyword(self, keyword: str) -> None:
+    def loc_du_an_theo_tu_khoa(self, keyword: str) -> None:
         """Cập nhật từ khóa tìm kiếm."""
         self._search_keyword = str(keyword).strip().lower()
         self.invalidateFilter()
 
-    def set_source_filter(self, source: str) -> None:
+    def loc_du_an_theo_nguon(self, source: str) -> None:
         """Cập nhật bộ lọc loại nguồn (Tất cả, Thư mục, GitHub)."""
         self._source_filter = str(source).strip()
         self.invalidateFilter()
@@ -185,7 +185,7 @@ class ProjectFilterProxyModel(QSortFilterProxyModel):
         if not isinstance(model, ProjectTableModel):
             return True
 
-        project = model.get_project(source_row)
+        project = model.lay_chi_tiet_du_an(source_row)
         if not project:
             return False
 

@@ -69,9 +69,9 @@ class StatusDot(QWidget):  # pylint: disable=too-few-public-methods
         self.layout.addWidget(self._label)
         self.layout.addStretch()
 
-        self.set_status(status)
+        self.dat_trang_thai_cham_tron(status)
 
-    def set_status(self, status: str) -> None:
+    def dat_trang_thai_cham_tron(self, status: str) -> None:
         """Cập nhật trạng thái xử lý và màu sắc tương ứng."""
         clean_status = str(status).strip().lower()
         color = STATUS_COLORS.get(clean_status, STATUS_COLORS["open"])

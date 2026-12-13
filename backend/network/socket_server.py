@@ -27,7 +27,7 @@ class SocketServer:
         self.server_sock: socket.socket | None = None
         self._lock = threading.Lock()
 
-    def handle_client(
+    def xu_ly_ket_noi_client(
         self,
         client_sock: socket.socket,
         client_addr: tuple[str, int],
@@ -42,7 +42,8 @@ class SocketServer:
         logger.info("[+] Client kết nối từ %s:%s", client_addr[0], client_addr[1])
         try:
             while self.is_running:
-                request = protocol.recv_json(client_sock)
+                # Đọc trọn vẹn gói tin JSON từ TCP socket theo giao thức 4-byte độ dài
+                request = protocol.nhan_goi_tin_json(client_sock)
                 if request is None:
                     logger.info(
                         "[-] Client %s:%s đã ngắt kết nối",
@@ -51,8 +52,9 @@ class SocketServer:
                     )
                     break
 
-                response = router.dispatch_request(request)
-                send_ok = protocol.send_json(client_sock, response)
+                # Điều phối yêu cầu sang handler tương ứng rồi gửi phản hồi JSON về client
+                response = router.dieu_phoi_yeu_cau(request)
+                send_ok = protocol.gui_goi_tin_json(client_sock, response)
                 if not send_ok:
                     logger.warning(
                         "Không thể gửi phản hồi tới client %s:%s",
@@ -101,8 +103,9 @@ class SocketServer:
                 except OSError:
                     break
 
+                # Mỗi client kết nối được xử lý trên một luồng daemon độc lập để không chặn client khác
                 thread = threading.Thread(
-                    target=self.handle_client,
+                    target=self.xu_ly_ket_noi_client,
                     args=(client_sock, client_addr),
                     daemon=True,
                 )

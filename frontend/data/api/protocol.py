@@ -18,7 +18,7 @@ MAX_PAYLOAD_SIZE: int = 100 * 1024 * 1024  # 100 MB giới hạn an toàn chốn
 logger = logging.getLogger(__name__)
 
 
-def _json_default(obj: Any) -> Any:
+def _chuyen_doi_kieu_json(obj: Any) -> Any:
     """Chuyển đổi an toàn các kiểu dữ liệu CSDL (Decimal, datetime, date) sang JSON."""
     if isinstance(obj, Decimal):
         return float(obj)
@@ -27,7 +27,7 @@ def _json_default(obj: Any) -> Any:
     return str(obj)
 
 
-def recv_exact(sock: socket.socket, num_bytes: int) -> bytes | None:
+def nhan_du_so_byte(sock: socket.socket, num_bytes: int) -> bytes | None:
     """
     Đọc chính xác num_bytes từ TCP socket để tránh cắt dính hoặc phân mảnh gói tin.
 
@@ -60,7 +60,7 @@ def recv_exact(sock: socket.socket, num_bytes: int) -> bytes | None:
     return b"".join(chunks)
 
 
-def send_bytes(sock: socket.socket, raw_data: bytes) -> bool:
+def gui_byte_kem_do_dai(sock: socket.socket, raw_data: bytes) -> bool:
     """
     Gửi dữ liệu nhị phân kèm tiền tố 4 byte độ dài (big-endian).
 
@@ -80,7 +80,7 @@ def send_bytes(sock: socket.socket, raw_data: bytes) -> bool:
         return False
 
 
-def recv_bytes(
+def nhan_byte_theo_do_dai(
     sock: socket.socket,
     max_payload_size: int = MAX_PAYLOAD_SIZE,
 ) -> bytes | None:
@@ -94,7 +94,7 @@ def recv_bytes(
     Returns:
         bytes | None: Dữ liệu nhị phân nhận được hoặc None nếu ngắt kết nối/vượt giới hạn.
     """
-    length_bytes = recv_exact(sock, HEADER_SIZE)
+    length_bytes = nhan_du_so_byte(sock, HEADER_SIZE)
     if length_bytes is None:
         return None
 
@@ -112,10 +112,10 @@ def recv_bytes(
         )
         return None
 
-    return recv_exact(sock, payload_length)
+    return nhan_du_so_byte(sock, payload_length)
 
 
-def send_json(sock: socket.socket, data: Any) -> bool:
+def gui_goi_tin_json(sock: socket.socket, data: Any) -> bool:
     """
     Tuần tự hóa dữ liệu sang JSON UTF-8 (hỗ trợ Decimal/datetime) và gửi kèm 4 byte độ dài.
 
@@ -130,16 +130,16 @@ def send_json(sock: socket.socket, data: Any) -> bool:
         json_bytes = json.dumps(
             data,
             ensure_ascii=False,
-            default=_json_default,
+            default=_chuyen_doi_kieu_json,
         ).encode("utf-8")
     except (TypeError, ValueError) as exc:
         logger.error("Lỗi tuần tự hóa JSON: %s", exc)
         return False
 
-    return send_bytes(sock, json_bytes)
+    return gui_byte_kem_do_dai(sock, json_bytes)
 
 
-def recv_json(
+def nhan_goi_tin_json(
     sock: socket.socket,
     max_payload_size: int = MAX_PAYLOAD_SIZE,
 ) -> dict[str, Any] | None:
@@ -153,7 +153,7 @@ def recv_json(
     Returns:
         dict[str, Any] | None: Dữ liệu JSON hợp lệ hoặc None nếu lỗi/ngắt kết nối.
     """
-    raw_payload = recv_bytes(sock, max_payload_size=max_payload_size)
+    raw_payload = nhan_byte_theo_do_dai(sock, max_payload_size=max_payload_size)
     if raw_payload is None:
         return None
 
@@ -172,9 +172,9 @@ __all__ = [
     "HEADER_FORMAT",
     "HEADER_SIZE",
     "MAX_PAYLOAD_SIZE",
-    "recv_exact",
-    "send_bytes",
-    "recv_bytes",
-    "send_json",
-    "recv_json",
+    "nhan_du_so_byte",
+    "gui_byte_kem_do_dai",
+    "nhan_byte_theo_do_dai",
+    "gui_goi_tin_json",
+    "nhan_goi_tin_json",
 ]

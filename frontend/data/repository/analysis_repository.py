@@ -13,15 +13,15 @@ logger = logging.getLogger(__name__)
 class AnalysisRepository:
     """Bọc các lời gọi API phân tích mã nguồn và thao tác lưu tệp báo cáo HTML."""
 
-    def run_analysis(
+    def chay_phan_tich_ma_nguon(
         self,
         project_id: int,
         timeout: float | None = None,
     ) -> dict[str, Any]:
         """Khởi động phiên phân tích chất lượng mã nguồn cho dự án."""
-        return api_service.run_analysis(project_id=project_id, timeout=timeout)
+        return api_service.chay_phan_tich_ma_nguon(project_id=project_id, timeout=timeout)
 
-    def list_issues(
+    def lay_danh_sach_loi(
         self,
         session_id: int,
         status: str | None = None,
@@ -29,20 +29,20 @@ class AnalysisRepository:
         tool: str | None = None,
     ) -> dict[str, Any]:
         """Lấy danh sách lỗi phát hiện được trong một phiên phân tích."""
-        return api_service.list_issues(
+        return api_service.lay_danh_sach_loi(
             session_id=session_id,
             status=status,
             severity=severity,
             tool=tool,
         )
 
-    def save_report_file(self, file_path: str, html_content: str) -> None:
+    def luu_tep_bao_cao_html(self, file_path: str, html_content: str) -> None:
         """Ghi nội dung báo cáo HTML xuống đường dẫn tệp tin chỉ định."""
         with open(file_path, "w", encoding="utf-8") as report_file:
             report_file.write(html_content)
 
     @staticmethod
-    def collect_critical_high_issues(
+    def gom_loi_nghiem_trong_va_cao(
         session_id: int | None,
         data: dict[str, Any],
     ) -> list[dict[str, Any]]:
@@ -50,7 +50,7 @@ class AnalysisRepository:
         raw_issues = data.get("issues")
         if not raw_issues and session_id:
             try:
-                res = api_service.list_issues(int(session_id))
+                res = api_service.lay_danh_sach_loi(int(session_id))
                 if isinstance(res, dict) and res.get("status") == "ok":
                     raw_issues = res.get("data", [])
             except Exception as exc:  # pylint: disable=broad-exception-caught

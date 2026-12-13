@@ -12,15 +12,15 @@ from deepseek_pow.models.challenge import Challenge
 from deepseek_pow.solvers.deepseek_hash_v1_solver import DeepSeekHashV1Solver
 
 try:
-    from .config import build_cookies, build_headers
+    from .config import lay_cookies_http, tao_headers_http
 except ImportError:
-    from config import build_cookies, build_headers  # pylint: disable=import-error
+    from config import lay_cookies_http, tao_headers_http  # pylint: disable=import-error
 
 log = logging.getLogger("deepseek")
 solver = DeepSeekHashV1Solver()
 
 
-async def get_pow_token(
+async def giai_ma_xac_thuc_pow(
     client: httpx.AsyncClient,
     cfg: dict[str, Any],
     target_path: str = "/api/v0/chat/completion",
@@ -29,8 +29,8 @@ async def get_pow_token(
     res = await client.post(
         "https://chat.deepseek.com/api/v0/chat/create_pow_challenge",
         json={"target_path": target_path},
-        headers=build_headers(cfg),
-        cookies=build_cookies(cfg),
+        headers=tao_headers_http(cfg),
+        cookies=lay_cookies_http(cfg),
     )
     res.raise_for_status()
     data = res.json()

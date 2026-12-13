@@ -65,7 +65,7 @@ class SocketClient:
             self.close()
             return False
 
-    def send_request(
+    def gui_yeu_cau_socket(
         self,
         action: str,
         data: dict[str, Any] | None = None,
@@ -97,14 +97,14 @@ class SocketClient:
             "data": data if isinstance(data, dict) else {},
         }
 
-        if not protocol.send_json(self.sock, request_payload):
+        if not protocol.gui_goi_tin_json(self.sock, request_payload):
             self.close()
             return {
                 "status": "error",
                 "message": "Lỗi đường truyền khi gửi yêu cầu tới máy chủ",
             }
 
-        response = protocol.recv_json(self.sock)
+        response = protocol.nhan_goi_tin_json(self.sock)
         if response is None:
             self.close()
             return {

@@ -8,7 +8,7 @@ from PyQt6.QtWidgets import (  # pylint: disable=no-name-in-module
 )
 
 
-def style_table(
+def chuan_hoa_giao_dien_bang(
     table: QTableView,
     stretch_col: int,
     numeric_cols: tuple[int, ...] = (),

@@ -9,7 +9,7 @@ from frontend.ui.theme.chart_style import (
     CHART_SURFACE,
     CHART_TEXT_MUTED,
     CRITERIA_LABELS,
-    apply_chart_style,
+    ap_dung_giao_dien_bieu_do,
 )
 from frontend.ui.theme.colors import (
     ACCENT,
@@ -39,8 +39,8 @@ from frontend.ui.theme.colors import (
     TEXT_MAIN,
     TEXT_MUTED,
 )
-from frontend.ui.theme.fonts import get_code_font, init_app_fonts
-from frontend.ui.theme.theme import format_datetime, load_stylesheet
+from frontend.ui.theme.fonts import lay_phong_chu_code, khoi_tao_phong_chu_ung_dung
+from frontend.ui.theme.theme import dinh_dang_ngay_gio, nap_tep_giao_dien_qss
 
 __all__ = [
     "chart_style",

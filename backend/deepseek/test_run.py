@@ -8,16 +8,16 @@ import time
 import httpx
 
 try:
-    from .client import chat_completion
-    from .config import load_config
+    from .client import gui_tin_nhan_deepseek
+    from .config import nap_cau_hinh_deepseek
 except ImportError:
-    from client import chat_completion  # pylint: disable=import-error
-    from config import load_config  # pylint: disable=import-error
+    from client import gui_tin_nhan_deepseek  # pylint: disable=import-error
+    from config import nap_cau_hinh_deepseek  # pylint: disable=import-error
 
 
 async def run_test() -> None:
     """Chạy một câu hỏi mẫu để kiểm thử toàn bộ luồng DeepSeek Client."""
-    cfg = load_config()
+    cfg = nap_cau_hinh_deepseek()
     print("=" * 60)
     print("🧪 BẮT ĐẦU TEST TOÀN DIỆN HỆ THỐNG DEEPSEEK CLIENT")
     print("=" * 60)
@@ -33,7 +33,7 @@ async def run_test() -> None:
 
     start_time = time.time()
     async with httpx.AsyncClient() as client:
-        answer = await chat_completion(client, cfg, question, thinking_enabled=True)
+        answer = await gui_tin_nhan_deepseek(client, cfg, question, thinking_enabled=True)
     elapsed = time.time() - start_time
 
     print("=" * 60)

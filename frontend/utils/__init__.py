@@ -1,15 +1,15 @@
 """Package tiện ích dùng chung cho tầng giao diện và báo cáo Frontend."""
 
 from frontend.utils.score_utils import (
-    compute_dual_scores,
-    get_grade_for_score,
-    get_score_color,
+    tinh_hai_diem_thanh_phan,
+    xep_loai_theo_diem,
+    lay_mau_theo_diem,
 )
-from frontend.utils.snippet_utils import prepare_snippet_lines
+from frontend.utils.snippet_utils import chuan_bi_cac_dong_ma
 
 __all__ = [
-    "compute_dual_scores",
-    "get_grade_for_score",
-    "get_score_color",
-    "prepare_snippet_lines",
+    "tinh_hai_diem_thanh_phan",
+    "xep_loai_theo_diem",
+    "lay_mau_theo_diem",
+    "chuan_bi_cac_dong_ma",
 ]

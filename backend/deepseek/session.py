@@ -8,18 +8,18 @@ from typing import Any
 import httpx
 
 try:
-    from .config import build_cookies, build_headers, save_config
+    from .config import lay_cookies_http, tao_headers_http, luu_cau_hinh_deepseek
 except ImportError:
-    from config import build_cookies, build_headers, save_config  # pylint: disable=import-error
+    from config import lay_cookies_http, tao_headers_http, luu_cau_hinh_deepseek  # pylint: disable=import-error
 
 log = logging.getLogger("deepseek")
 
 
-async def create_session(client: httpx.AsyncClient, cfg: dict[str, Any]) -> str:
+async def tao_phien_chat_moi(client: httpx.AsyncClient, cfg: dict[str, Any]) -> str:
     """Tạo một phiên trò chuyện mới trên chat.deepseek.com và lưu lại session_id."""
     url = "https://chat.deepseek.com/api/v0/chat_session/create"
-    headers = build_headers(cfg)
-    cookies = build_cookies(cfg)
+    headers = tao_headers_http(cfg)
+    cookies = lay_cookies_http(cfg)
 
     res = await client.post(
         url,
@@ -37,11 +37,11 @@ async def create_session(client: httpx.AsyncClient, cfg: dict[str, Any]) -> str:
 
     log.info("Đã tạo phiên chat mới: %s", session_id)
     cfg["chat_session_id"] = session_id
-    save_config(cfg)
+    luu_cau_hinh_deepseek(cfg)
     return str(session_id)
 
 
-async def get_or_create_session(
+async def lay_hoac_tao_phien_chat(
     client: httpx.AsyncClient,
     cfg: dict[str, Any],
     force_new: bool = False,
@@ -49,4 +49,4 @@ async def get_or_create_session(
     """Lấy phiên chat hiện tại hoặc tạo phiên mới nếu chưa có / force_new=True."""
     if not force_new and cfg.get("chat_session_id"):
         return str(cfg["chat_session_id"])
-    return await create_session(client, cfg)
+    return await tao_phien_chat_moi(client, cfg)

@@ -32,7 +32,7 @@ qInstallMessageHandler(_qt_message_handler)
 
 from frontend.ui import theme
 from frontend.ui.navigation.main_window import MainWindow
-from frontend.ui.theme.chart_style import apply_chart_style
+from frontend.ui.theme.chart_style import ap_dung_giao_dien_bieu_do
 
 
 def main() -> None:
@@ -42,15 +42,15 @@ def main() -> None:
     app.setApplicationName("DesktopClient")
 
     # Nạp và kích hoạt phông chữ kỹ thuật Geist Mono toàn cục
-    theme.init_app_fonts(app)
+    theme.khoi_tao_phong_chu_ung_dung(app)
 
     # Nạp stylesheet hệ thống phẳng
-    stylesheet = theme.load_stylesheet()
+    stylesheet = theme.nap_tep_giao_dien_qss()
     if stylesheet:
         app.setStyleSheet(stylesheet)
 
     # Nạp cấu hình đồ thị phẳng của Matplotlib
-    apply_chart_style()
+    ap_dung_giao_dien_bieu_do()
 
     # Khởi tạo và hiển thị cửa sổ chính
     window = MainWindow()

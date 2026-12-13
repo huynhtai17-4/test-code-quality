@@ -8,12 +8,12 @@ from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg
 from matplotlib.figure import Figure
 from PyQt6.QtWidgets import QVBoxLayout, QWidget  # pylint: disable=no-name-in-module
 
-from frontend.ui.table_models.history_table_model import format_short_date
+from frontend.ui.table_models.history_table_model import dinh_dang_ngay_ngan
 from frontend.ui.theme import SURFACE
 from frontend.ui.theme.chart_style import (
     CHART_ACCENT,
     CHART_TEXT_MUTED,
-    apply_chart_style,
+    ap_dung_giao_dien_bieu_do,
 )
 
 
@@ -29,7 +29,7 @@ def _extract_trend_data(
         ),
     )
     labels = [
-        f"#{s.get('id', '')}\n{format_short_date(s.get('started_at') or s.get('completed_at'))}"
+        f"#{s.get('id', '')}\n{dinh_dang_ngay_ngan(s.get('started_at') or s.get('completed_at'))}"
         for s in chrono
     ]
     scores = [float(s.get("total_score") or 0.0) for s in chrono]
@@ -41,7 +41,7 @@ class HistoryTrendCanvas(QWidget):
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
-        apply_chart_style()
+        ap_dung_giao_dien_bieu_do()
 
         self.fig = Figure(figsize=(7.5, 2.0), dpi=100)
         self.fig.patch.set_facecolor(SURFACE)
@@ -53,7 +53,7 @@ class HistoryTrendCanvas(QWidget):
         layout.addWidget(self.canvas)
         self.setFixedHeight(190)
 
-    def draw_empty(self, message: str) -> None:
+    def ve_trang_thai_trong(self, message: str) -> None:
         """Hiển thị thông điệp nhẹ nhàng ở giữa khi chưa đủ số phiên để vẽ đường."""
         self.ax.clear()
         self.ax.set_facecolor(SURFACE)
@@ -71,10 +71,10 @@ class HistoryTrendCanvas(QWidget):
         self.ax.set_yticks([])
         self.canvas.draw()
 
-    def draw_trend(self, sessions: list[dict[str, Any]]) -> None:
+    def ve_bieu_do_xu_huong(self, sessions: list[dict[str, Any]]) -> None:
         """Vẽ biểu đồ đường xu hướng từ danh sách các phiên quét."""
         if len(sessions) < 2:
-            self.draw_empty("Cần ít nhất 2 phiên phân tích để vẽ biểu đồ xu hướng")
+            self.ve_trang_thai_trong("Cần ít nhất 2 phiên phân tích để vẽ biểu đồ xu hướng")
             return
 
         x_coords, scores, labels = _extract_trend_data(sessions)

@@ -67,10 +67,10 @@ class EmptyState(QWidget):
     ) -> None:
         super().__init__(parent)
 
-        self._setup_ui()
-        self.set_content(title, description, action_text)
+        self._thiet_lap_giao_dien()
+        self.dat_noi_dung_trong(title, description, action_text)
 
-    def _setup_ui(self) -> None:
+    def _thiet_lap_giao_dien(self) -> None:
         """Thiết lập cấu trúc bố cục căn giữa."""
         layout = QVBoxLayout(self)
         layout.setContentsMargins(32, 48, 32, 48)
@@ -133,7 +133,7 @@ class EmptyState(QWidget):
         self._btn_action.clicked.connect(self.action_clicked.emit)
         layout.addWidget(self._btn_action, alignment=Qt.AlignmentFlag.AlignCenter)
 
-    def set_content(
+    def dat_noi_dung_trong(
         self,
         title: str,
         description: str = "",
@@ -155,7 +155,7 @@ class EmptyState(QWidget):
         else:
             self._btn_action.setVisible(False)
 
-    def set_title(self, title: str) -> None:
+    def dat_tieu_de(self, title: str) -> None:
         """Cập nhật riêng tiêu đề chính."""
         self._lbl_title.setText(str(title).strip())
 

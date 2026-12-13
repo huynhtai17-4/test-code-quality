@@ -72,9 +72,9 @@ class SeverityBadge(QLabel):  # pylint: disable=too-few-public-methods
         self.show_vietnamese = show_vietnamese
         self.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.setFixedHeight(22)
-        self.set_severity(severity)
+        self.dat_muc_do_nghiem_trong(severity)
 
-    def set_severity(self, severity: str) -> None:
+    def dat_muc_do_nghiem_trong(self, severity: str) -> None:
         """Cập nhật mức độ nghiêm trọng và định dạng giao diện tương ứng."""
         clean_key = str(severity).strip().lower()
         canonical_key = _NORMALIZED_KEYS.get(clean_key, "Low")

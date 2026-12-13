@@ -1,20 +1,20 @@
 """Package chứa 7 bộ quét mã nguồn tĩnh và bảo mật."""
 
-from .dependency_audit import audit_dependencies
-from .lint_flake8 import analyze_flake8
-from .lint_pylint import analyze_pylint
-from .malware_ast import analyze_malware, extract_code_snippet
-from .metrics_radon import analyze_directory_metrics
-from .project_health import analyze_project_health
-from .security_bandit import analyze_bandit
+from .dependency_audit import kiem_tra_lo_hong_thu_vien
+from .lint_flake8 import kiem_tra_chuan_flake8
+from .lint_pylint import kiem_tra_chuan_pylint
+from .malware_ast import phan_tich_ma_doc, trich_xuat_doan_ma
+from .metrics_radon import phan_tich_chi_so_thu_muc
+from .project_health import phan_tich_suc_khoe_du_an
+from .security_bandit import quet_bao_mat_bandit
 
 __all__ = [
-    "analyze_bandit",
-    "analyze_directory_metrics",
-    "analyze_flake8",
-    "analyze_malware",
-    "analyze_project_health",
-    "analyze_pylint",
-    "audit_dependencies",
-    "extract_code_snippet",
+    "quet_bao_mat_bandit",
+    "phan_tich_chi_so_thu_muc",
+    "kiem_tra_chuan_flake8",
+    "phan_tich_ma_doc",
+    "phan_tich_suc_khoe_du_an",
+    "kiem_tra_chuan_pylint",
+    "kiem_tra_lo_hong_thu_vien",
+    "trich_xuat_doan_ma",
 ]

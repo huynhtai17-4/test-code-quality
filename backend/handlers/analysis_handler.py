@@ -2,11 +2,11 @@
 
 from typing import Any
 
-from backend.handlers._base import error_response, success_response
-from backend.services import run_project_analysis
+from backend.handlers._base import phan_hoi_loi, phan_hoi_thanh_cong
+from backend.services import chay_phan_tich_du_an
 
 
-def handle_run_analysis(data: dict[str, Any]) -> dict[str, Any]:
+def xu_ly_chay_phan_tich(data: dict[str, Any]) -> dict[str, Any]:
     """Xử lý yêu cầu chạy phân tích mã nguồn dự án qua analysis_service.
 
     Args:
@@ -18,23 +18,23 @@ def handle_run_analysis(data: dict[str, Any]) -> dict[str, Any]:
     try:
         raw_id = data.get("project_id")
         if raw_id is None:
-            return error_response("project_id không hợp lệ hoặc bị thiếu")
+            return phan_hoi_loi("project_id không hợp lệ hoặc bị thiếu")
 
         try:
             project_id = int(raw_id)
             if project_id <= 0:
-                return error_response("project_id không hợp lệ hoặc bị thiếu")
+                return phan_hoi_loi("project_id không hợp lệ hoặc bị thiếu")
         except (ValueError, TypeError):
-            return error_response("project_id không hợp lệ hoặc bị thiếu")
+            return phan_hoi_loi("project_id không hợp lệ hoặc bị thiếu")
 
         workspace_root = data.get("workspace_root")
-        result = run_project_analysis(project_id=project_id, workspace_root=workspace_root)
+        result = chay_phan_tich_du_an(project_id=project_id, workspace_root=workspace_root)
 
         if result.get("status") == "ok":
-            return success_response(result)
+            return phan_hoi_thanh_cong(result)
 
         error_msg = result.get("message") or "Lỗi phân tích mã nguồn"
-        return error_response(error_msg)
+        return phan_hoi_loi(error_msg)
 
     except Exception as exc:  # pylint: disable=broad-exception-caught
-        return error_response(f"Lỗi không mong muốn khi phân tích: {exc}")
+        return phan_hoi_loi(f"Lỗi không mong muốn khi phân tích: {exc}")

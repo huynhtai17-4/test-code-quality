@@ -10,7 +10,7 @@ from PyQt6.QtWidgets import (  # pylint: disable=no-name-in-module
 )
 
 from frontend.ui.components.panel import Panel
-from frontend.ui.components.table_utils import style_table
+from frontend.ui.components.table_utils import chuan_hoa_giao_dien_bang
 
 
 # pylint: disable=too-few-public-methods
@@ -20,9 +20,9 @@ class AnalysisFilesTab(QWidget):
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self.table = QTableView(self)
-        self._init_ui()
+        self._khoi_tao_giao_dien()
 
-    def _init_ui(self) -> None:
+    def _khoi_tao_giao_dien(self) -> None:
         """Khởi tạo bố cục bảng tệp tin trong Panel."""
         v_layout = QVBoxLayout(self)
         v_layout.setContentsMargins(16, 16, 16, 16)
@@ -32,7 +32,7 @@ class AnalysisFilesTab(QWidget):
         p_layout = QVBoxLayout(panel)
         p_layout.setContentsMargins(0, 0, 0, 0)
 
-        style_table(self.table, stretch_col=0, numeric_cols=(1, 2, 3, 4, 5, 6, 7))
+        chuan_hoa_giao_dien_bang(self.table, stretch_col=0, numeric_cols=(1, 2, 3, 4, 5, 6, 7))
         self.table.setSelectionMode(QTableView.SelectionMode.SingleSelection)
         self.table.setSelectionBehavior(QTableView.SelectionBehavior.SelectRows)
         self.table.setSortingEnabled(True)

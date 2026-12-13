@@ -26,9 +26,9 @@ class AnalysisChartsTab(QWidget):
         self._canvas_radar: AnalysisChartCanvas | None = None
         self._canvas_severity: AnalysisChartCanvas | None = None
         self._canvas_top_risk: AnalysisChartCanvas | None = None
-        self._init_ui()
+        self._khoi_tao_giao_dien()
 
-    def _init_ui(self) -> None:
+    def _khoi_tao_giao_dien(self) -> None:
         """Khởi tạo bố cục nhúng 3 canvas biểu đồ."""
         v_layout = QVBoxLayout(self)
         v_layout.setContentsMargins(16, 16, 16, 16)
@@ -71,7 +71,7 @@ class AnalysisChartsTab(QWidget):
         action_row.addWidget(btn_save)
         v_layout.addLayout(action_row)
 
-    def draw_charts(
+    def ve_tat_ca_bieu_do(
         self,
         crit_scores: dict[str, float],
         top_files: list[dict[str, Any]],
@@ -79,20 +79,20 @@ class AnalysisChartsTab(QWidget):
     ) -> None:
         """Vẽ biểu đồ đa giác, phân bố mức độ lỗi và top tệp tin rủi ro."""
         if self._canvas_radar:
-            self._canvas_radar.draw_criteria_radar(crit_scores)
+            self._canvas_radar.ve_bieu_do_radar_tieu_chi(crit_scores)
         if self._canvas_severity:
-            self._canvas_severity.draw_severity_pie(sev_dist or {})
+            self._canvas_severity.ve_bieu_do_tron_muc_do_loi(sev_dist or {})
         if self._canvas_top_risk:
-            self._canvas_top_risk.draw_top_risk_bar(top_files)
+            self._canvas_top_risk.ve_bieu_do_top_tep_rui_ro(top_files)
 
-    def get_radar_canvas(self) -> AnalysisChartCanvas | None:
+    def lay_khung_bieu_do_radar(self) -> AnalysisChartCanvas | None:
         """Lấy tham chiếu tới canvas đa giác tiêu chí."""
         return self._canvas_radar
 
-    def get_severity_canvas(self) -> AnalysisChartCanvas | None:
+    def lay_khung_bieu_do_tron(self) -> AnalysisChartCanvas | None:
         """Lấy tham chiếu tới canvas phân bố mức độ lỗi."""
         return self._canvas_severity
 
-    def get_top_risk_canvas(self) -> AnalysisChartCanvas | None:
+    def lay_khung_bieu_do_top_tep(self) -> AnalysisChartCanvas | None:
         """Lấy tham chiếu tới canvas top tệp tin rủi ro."""
         return self._canvas_top_risk

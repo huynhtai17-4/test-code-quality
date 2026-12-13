@@ -48,10 +48,10 @@ class ScoreBar(QWidget):  # pylint: disable=too-few-public-methods
         self.score = float(score)
 
         self._anim: QPropertyAnimation | None = None
-        self._setup_ui()
-        self.set_score(self.score, self.weight, animate=False)
+        self._thiet_lap_giao_dien()
+        self.dat_diem_thanh_tieu_chi(self.score, self.weight, animate=False)
 
-    def _setup_ui(self) -> None:
+    def _thiet_lap_giao_dien(self) -> None:
         """Khởi tạo giao diện thanh điểm."""
         main_layout = QVBoxLayout(self)
         main_layout.setContentsMargins(0, 4, 0, 4)
@@ -95,7 +95,7 @@ class ScoreBar(QWidget):  # pylint: disable=too-few-public-methods
         main_layout.addLayout(header_layout)
         main_layout.addWidget(self._bar)
 
-    def set_score(
+    def dat_diem_thanh_tieu_chi(
         self,
         score: float,
         weight: float | None = None,

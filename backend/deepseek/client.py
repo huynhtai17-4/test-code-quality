@@ -10,19 +10,19 @@ from typing import Any
 import httpx
 
 try:
-    from .config import build_cookies, build_headers
-    from .pow_solver import get_pow_token
-    from .session import get_or_create_session
+    from .config import lay_cookies_http, tao_headers_http
+    from .pow_solver import giai_ma_xac_thuc_pow
+    from .session import lay_hoac_tao_phien_chat
 except ImportError:
-    from config import build_cookies, build_headers  # pylint: disable=import-error
-    from pow_solver import get_pow_token  # pylint: disable=import-error
-    from session import get_or_create_session  # pylint: disable=import-error
+    from config import lay_cookies_http, tao_headers_http  # pylint: disable=import-error
+    from pow_solver import giai_ma_xac_thuc_pow  # pylint: disable=import-error
+    from session import lay_hoac_tao_phien_chat  # pylint: disable=import-error
 
 log = logging.getLogger("deepseek")
 COMPLETION_URL = "https://chat.deepseek.com/api/v0/chat/completion"
 
 
-def _is_busy_payload(msg: dict[str, Any]) -> bool:
+def _kiem_tra_server_ban(msg: dict[str, Any]) -> bool:
     """Kiểm tra gói tin JSON trong luồng SSE có báo máy chủ bận hoặc lỗi giới hạn không."""
     code = msg.get("code")
     if isinstance(code, int) and code != 0:
@@ -35,12 +35,12 @@ def _is_busy_payload(msg: dict[str, Any]) -> bool:
     return False
 
 
-def _extract_chunk_text(
+def _tach_chuoi_phan_hoi_sse(
     msg: dict[str, Any],
     is_in_response: bool,
 ) -> tuple[bool, list[str], bool]:
     """Bóc tách nội dung văn bản từ một chunk JSON SSE và phát hiện trạng thái bận."""
-    if _is_busy_payload(msg):
+    if _kiem_tra_server_ban(msg):
         return is_in_response, [], True
 
     parts: list[str] = []
@@ -70,7 +70,7 @@ def _extract_chunk_text(
     return is_in_response, parts, False
 
 
-async def _consume_sse_stream(resp: httpx.Response) -> tuple[str, bool]:
+async def _doc_luong_sse(resp: httpx.Response) -> tuple[str, bool]:
     """Đọc luồng SSE theo từng dòng và trả về (nội_dung_phản_hồi, máy_chủ_bận)."""
     full_response: list[str] = []
     is_in_response = False
@@ -95,7 +95,7 @@ async def _consume_sse_stream(resp: httpx.Response) -> tuple[str, bool]:
         if not isinstance(msg, dict):
             continue
 
-        is_in_response, parts, is_busy = _extract_chunk_text(msg, is_in_response)
+        is_in_response, parts, is_busy = _tach_chuoi_phan_hoi_sse(msg, is_in_response)
         if is_busy:
             return "", True
         if parts:
@@ -104,7 +104,7 @@ async def _consume_sse_stream(resp: httpx.Response) -> tuple[str, bool]:
     return "".join(full_response).strip(), False
 
 
-async def _retry_with_new_session(
+async def _thu_lai_voi_phien_moi(
     client: httpx.AsyncClient,
     cfg: dict[str, Any],
     wait_seconds: float,
@@ -113,10 +113,10 @@ async def _retry_with_new_session(
     """Ghi log cảnh báo, chờ backoff và tạo phiên hội thoại mới trước khi thử lại."""
     log.warning("%s – thử lại sau %.1fs...", reason, wait_seconds)
     await asyncio.sleep(wait_seconds)
-    return await get_or_create_session(client, cfg, force_new=True)
+    return await lay_hoac_tao_phien_chat(client, cfg, force_new=True)
 
 
-async def chat_completion(
+async def gui_tin_nhan_deepseek(
     client: httpx.AsyncClient,
     cfg: dict[str, Any],
     prompt: str,
@@ -125,11 +125,11 @@ async def chat_completion(
     max_retries: int = 3,
 ) -> str:
     """Gửi câu hỏi tới DeepSeek Web và đọc câu trả lời trực tiếp từ luồng SSE."""
-    session_id = await get_or_create_session(client, cfg, force_new=force_new_session)
+    session_id = await lay_hoac_tao_phien_chat(client, cfg, force_new=force_new_session)
 
     for attempt in range(max_retries):
         try:
-            pow_token = await get_pow_token(client, cfg)
+            pow_token = await giai_ma_xac_thuc_pow(client, cfg)
             payload = {
                 "chat_session_id": session_id,
                 "parent_message_id": None,
@@ -143,12 +143,12 @@ async def chat_completion(
                 "POST",
                 COMPLETION_URL,
                 json=payload,
-                headers=build_headers(cfg, pow_token),
-                cookies=build_cookies(cfg),
+                headers=tao_headers_http(cfg, pow_token),
+                cookies=lay_cookies_http(cfg),
                 timeout=120.0,
             ) as resp:
                 if resp.status_code in (429, 503):
-                    session_id = await _retry_with_new_session(
+                    session_id = await _thu_lai_voi_phien_moi(
                         client,
                         cfg,
                         float(2 ** attempt + 1),
@@ -159,7 +159,7 @@ async def chat_completion(
                 if resp.status_code != 200:
                     err_body = (await resp.aread()).decode("utf-8", errors="ignore")
                     if "busy" in err_body.lower():
-                        session_id = await _retry_with_new_session(
+                        session_id = await _thu_lai_voi_phien_moi(
                             client,
                             cfg,
                             float(2 ** attempt + 1),
@@ -168,9 +168,9 @@ async def chat_completion(
                         continue
                     resp.raise_for_status()
 
-                result_text, is_busy = await _consume_sse_stream(resp)
+                result_text, is_busy = await _doc_luong_sse(resp)
                 if is_busy:
-                    session_id = await _retry_with_new_session(
+                    session_id = await _thu_lai_voi_phien_moi(
                         client,
                         cfg,
                         float(2 ** attempt + 1),
@@ -181,7 +181,7 @@ async def chat_completion(
                 if result_text:
                     return result_text
 
-                session_id = await _retry_with_new_session(
+                session_id = await _thu_lai_voi_phien_moi(
                     client,
                     cfg,
                     2.0,

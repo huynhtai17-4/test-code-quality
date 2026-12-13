@@ -23,7 +23,7 @@ from frontend.ui.theme import (
     SURFACE_ALT,
     TEXT_MAIN,
     TEXT_MUTED,
-    get_code_font,
+    lay_phong_chu_code,
 )
 
 
@@ -48,9 +48,9 @@ class IssueAiBox(QFrame):
         self.btn_copy_patch = QPushButton("Sao chép mã sửa", self)
         self.btn_explain_ai = QPushButton("Phân tích bằng AI", self)
 
-        self._init_ui()
+        self._khoi_tao_giao_dien()
 
-    def _init_ui(self) -> None:
+    def _khoi_tao_giao_dien(self) -> None:
         """Khởi tạo bố cục tiêu đề, phân tích AI và khung mã đề xuất sửa."""
         ai_layout = QVBoxLayout(self)
         ai_layout.setContentsMargins(8, 6, 8, 6)
@@ -85,7 +85,7 @@ class IssueAiBox(QFrame):
         ai_layout.addWidget(self.txt_ai_analysis, 1)
 
         self.txt_ai_patch.setReadOnly(True)
-        self.txt_ai_patch.setFont(get_code_font(11))
+        self.txt_ai_patch.setFont(lay_phong_chu_code(11))
         self.txt_ai_patch.setMinimumHeight(56)
         self.txt_ai_patch.setStyleSheet(
             f"QPlainTextEdit {{ background-color: {SURFACE}; "
@@ -106,7 +106,7 @@ class IssueAiBox(QFrame):
         if self._issue_id:
             self.explain_requested.emit(self._issue_id)
 
-    def display_issue(self, issue: dict[str, Any]) -> None:
+    def hien_thi_chi_tiet_loi(self, issue: dict[str, Any]) -> None:
         """Cập nhật giao diện thẩm định và bản vá theo bản ghi lỗi hiện tại."""
         raw_id = issue.get("id") or issue.get("issue_id")
         self._issue_id = int(raw_id) if raw_id else None

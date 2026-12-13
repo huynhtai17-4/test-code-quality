@@ -18,8 +18,8 @@ from frontend.ui.theme import (
     SEV_HIGH,
     TEXT_MAIN,
     TEXT_MUTED,
-    format_datetime,
-    get_code_font,
+    dinh_dang_ngay_gio,
+    lay_phong_chu_code,
 )
 
 _HEADERS = (
@@ -33,17 +33,17 @@ _HEADERS = (
 )
 
 
-def format_short_date(raw_dt: Any) -> str:
+def dinh_dang_ngay_ngan(raw_dt: Any) -> str:
     """Định dạng ngày ngắn dd/MM cho biểu đồ xu hướng."""
     if not raw_dt:
         return ""
-    full_str = format_datetime(raw_dt)
+    full_str = dinh_dang_ngay_gio(raw_dt)
     if " " in full_str:
         return full_str.split(" ")[0]
     return full_str
 
 
-def parse_summary(summary_data: Any) -> dict[str, Any]:
+def doc_json_tom_tat(summary_data: Any) -> dict[str, Any]:
     """Phân tích trường summary sang dictionary an toàn."""
     if isinstance(summary_data, dict):
         return summary_data
@@ -57,9 +57,9 @@ def parse_summary(summary_data: Any) -> dict[str, Any]:
     return {}
 
 
-def get_severity_counts(session: dict[str, Any]) -> tuple[int, int, int, int]:
+def lay_so_luong_theo_muc_do(session: dict[str, Any]) -> tuple[int, int, int, int]:
     """Trích xuất bộ (Critical, High, Medium, Low) từ session."""
-    summary = parse_summary(session.get("summary"))
+    summary = doc_json_tom_tat(session.get("summary"))
     dist = summary.get("severity_distribution", {})
     if not isinstance(dist, dict):
         dist = {}
@@ -75,9 +75,9 @@ def get_severity_counts(session: dict[str, Any]) -> tuple[int, int, int, int]:
     return crit, high, med, low
 
 
-def get_criteria_scores(session: dict[str, Any]) -> dict[str, float]:
+def lay_diem_6_tieu_chi(session: dict[str, Any]) -> dict[str, float]:
     """Trích xuất điểm số đầy đủ 6 tiêu chí từ session summary hoặc chỉ số trực tiếp."""
-    summary = parse_summary(session.get("summary"))
+    summary = doc_json_tom_tat(session.get("summary"))
     scores = summary.get("criteria_scores", {})
     if not isinstance(scores, dict):
         scores = {}
@@ -111,9 +111,9 @@ class HistoryTableModel(QAbstractTableModel):
     def __init__(self, sessions: list[dict[str, Any]] | None = None) -> None:
         super().__init__()
         self._sessions: list[dict[str, Any]] = []
-        self._font_code: QFont = get_code_font(11)
+        self._font_code: QFont = lay_phong_chu_code(11)
         if sessions:
-            self.set_sessions(sessions)
+            self.nap_lich_su_phien(sessions)
 
     def rowCount(self, parent: QModelIndex = QModelIndex()) -> int:  # pylint: disable=invalid-name
         """Số dòng trong bảng dữ liệu."""
@@ -163,11 +163,11 @@ class HistoryTableModel(QAbstractTableModel):
     @staticmethod
     def _get_display_data(session: dict[str, Any], col: int) -> str:
         """Trích xuất nội dung văn bản hiển thị theo cột."""
-        crit, high, med, low = get_severity_counts(session)
+        crit, high, med, low = lay_so_luong_theo_muc_do(session)
 
         extractors = (
             lambda s: f"#{s.get('id', '—')}",
-            lambda s: format_datetime(s.get("started_at") or s.get("completed_at")),
+            lambda s: dinh_dang_ngay_gio(s.get("started_at") or s.get("completed_at")),
             lambda s: (
                 f"{float(s['total_score']):.1f} / 100" if s.get("total_score") is not None else "—"
             ),
@@ -187,7 +187,7 @@ class HistoryTableModel(QAbstractTableModel):
             grade = str(session.get("grade") or "").upper()
             return QColor(GRADE_COLORS.get(grade, TEXT_MAIN))
         if col == 5:
-            crit, high, _, _ = get_severity_counts(session)
+            crit, high, _, _ = lay_so_luong_theo_muc_do(session)
             if crit > 0:
                 return QColor(SEV_CRITICAL)
             if high > 0:
@@ -195,7 +195,7 @@ class HistoryTableModel(QAbstractTableModel):
             return QColor(TEXT_MUTED)
         return None
 
-    def set_sessions(self, sessions: list[dict[str, Any]]) -> None:
+    def nap_lich_su_phien(self, sessions: list[dict[str, Any]]) -> None:
         """Nạp danh sách phiên quét mới và tự động sắp xếp mới nhất lên đầu."""
         self.beginResetModel()
         self._sessions = list(sessions)
@@ -208,17 +208,17 @@ class HistoryTableModel(QAbstractTableModel):
         )
         self.endResetModel()
 
-    def get_sessions(self) -> list[dict[str, Any]]:
+    def lay_tat_ca_phien(self) -> list[dict[str, Any]]:
         """Lấy danh sách phiên quét hiện tại."""
         return list(self._sessions)
 
-    def get_session(self, row: int) -> dict[str, Any] | None:
+    def lay_phien_tai_dong(self, row: int) -> dict[str, Any] | None:
         """Lấy bản ghi phiên quét tại vị trí chỉ định."""
         if 0 <= row < len(self._sessions):
             return self._sessions[row]
         return None
 
-    def remove_session(self, session_id: int) -> bool:
+    def xoa_dong_phien(self, session_id: int) -> bool:
         """Xóa một phiên quét khỏi model theo session_id."""
         for row_idx, item in enumerate(self._sessions):
             if item.get("id") == session_id:

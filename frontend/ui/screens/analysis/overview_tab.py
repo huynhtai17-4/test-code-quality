@@ -46,9 +46,9 @@ class AnalysisOverviewTab(QWidget):
         self._lbl_ai_actions = QLabel("", self)
         self.ai_review_card: QFrame | None = None
 
-        self._init_ui()
+        self._khoi_tao_giao_dien()
 
-    def _init_ui(self) -> None:
+    def _khoi_tao_giao_dien(self) -> None:
         """Khởi tạo bố cục các thẻ mức độ lỗi và hàng thống kê."""
         v_layout = QVBoxLayout(self)
         v_layout.setContentsMargins(16, 16, 16, 16)
@@ -141,7 +141,7 @@ class AnalysisOverviewTab(QWidget):
             info_row.addWidget(item_box)
         return info_row
 
-    def update_severity_labels(self, sev_dist: dict[str, int]) -> None:
+    def cap_nhat_nhan_muc_do_loi(self, sev_dist: dict[str, int]) -> None:
         """Cập nhật số lượng lỗi cho 4 mức độ Critical, High, Medium, Low."""
         crit = int(sev_dist.get("Critical") or sev_dist.get("critical") or 0)
         high = int(sev_dist.get("High") or sev_dist.get("high") or 0)
@@ -152,7 +152,7 @@ class AnalysisOverviewTab(QWidget):
         self._lbl_med_cnt.setText(str(med))
         self._lbl_low_cnt.setText(str(low))
 
-    def update_overview_counts(
+    def cap_nhat_so_luong_tong_quan(
         self,
         files_count: Any,
         total_loc: Any,
@@ -163,7 +163,7 @@ class AnalysisOverviewTab(QWidget):
         self._lbl_loc.setText(str(total_loc) if total_loc is not None else "—")
         self._lbl_issues.setText(str(total_issues) if total_issues is not None else "0")
 
-    def get_display_stats(self) -> tuple[str, str, str]:
+    def lay_thong_ke_hien_thi(self) -> tuple[str, str, str]:
         """Lấy giá trị chuỗi hiển thị tệp tin, LOC và tổng lỗi."""
         return self._lbl_files.text(), self._lbl_loc.text(), self._lbl_issues.text()
 
@@ -199,7 +199,7 @@ class AnalysisOverviewTab(QWidget):
         self.ai_review_card = card
         return card
 
-    def update_ai_review(self, review: dict[str, Any] | None) -> None:
+    def cap_nhat_nhan_xet_ai(self, review: dict[str, Any] | None) -> None:
         """Cập nhật nội dung nhận xét và đề xuất hành động từ AI."""
         if not review or not isinstance(review, dict):
             self._lbl_ai_overview.setText("Chưa có nhận xét từ AI.")

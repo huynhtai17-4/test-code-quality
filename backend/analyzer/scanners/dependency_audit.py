@@ -30,7 +30,7 @@ _NETWORK_KEYWORDS = (
 )
 
 
-def _determine_severity(description: str, vuln_id: str) -> str:
+def _xac_dinh_muc_do_cve(description: str, vuln_id: str) -> str:
     """Xác định mức độ nghiêm trọng (Critical hoặc High) dựa trên mã và mô tả lỗi."""
     text_to_check = f"{vuln_id} {description}".lower()
     if any(keyword in text_to_check for keyword in _CRITICAL_KEYWORDS):
@@ -38,7 +38,7 @@ def _determine_severity(description: str, vuln_id: str) -> str:
     return "High"
 
 
-def _format_vuln_issue(
+def _dinh_dang_lo_hong_thu_vien(
     package: str,
     installed_version: str,
     vuln: dict[str, Any],
@@ -49,7 +49,7 @@ def _format_vuln_issue(
     fix_versions = vuln.get("fix_versions") or []
     description = vuln.get("description", "")
 
-    severity = _determine_severity(description, vuln_id)
+    severity = _xac_dinh_muc_do_cve(description, vuln_id)
     fix_str = ", ".join(fix_versions) if fix_versions else "Chưa có bản vá chính thức"
     message = (
         f"Thư viện {package}=={installed_version} dính lỗ hổng {vuln_id}. "
@@ -71,7 +71,7 @@ def _format_vuln_issue(
     }
 
 
-def _locate_requirements(target_path: str | Path) -> tuple[Path, Path]:
+def _tim_tep_requirements(target_path: str | Path) -> tuple[Path, Path]:
     """Tìm kiếm file requirements.txt và thư mục gốc của target."""
     target = Path(target_path).resolve()
     if target.is_file() and target.name == "requirements.txt":
@@ -81,7 +81,7 @@ def _locate_requirements(target_path: str | Path) -> tuple[Path, Path]:
     return target / "requirements.txt", target.parent
 
 
-def _parse_audit_output(
+def _phan_tich_ket_qua_pip_audit(
     stdout_content: str,
     req_file: Path,
     root_dir: Path,
@@ -101,11 +101,11 @@ def _parse_audit_output(
         pkg = dep.get("name", "")
         ver = dep.get("version", "")
         for vuln in dep.get("vulns") or []:
-            issues.append(_format_vuln_issue(pkg, ver, vuln, rel_file))
+            issues.append(_dinh_dang_lo_hong_thu_vien(pkg, ver, vuln, rel_file))
     return issues
 
 
-def _build_failure_response(stderr_content: str) -> dict[str, Any]:
+def _tao_ket_qua_khi_loi_audit(stderr_content: str) -> dict[str, Any]:
     """Tạo response khi tiến trình pip-audit gặp sự cố mạng hoặc lỗi runtime."""
     err_lower = stderr_content.lower()
     if any(k in err_lower for k in _NETWORK_KEYWORDS):
@@ -124,7 +124,7 @@ def _build_failure_response(stderr_content: str) -> dict[str, Any]:
     }
 
 
-def audit_dependencies(
+def kiem_tra_lo_hong_thu_vien(
     target_path: str | Path,
     timeout_seconds: int = 60,
 ) -> dict[str, Any]:
@@ -144,7 +144,7 @@ def audit_dependencies(
             "message": str (tùy chọn)
         }
     """
-    req_file, root_dir = _locate_requirements(target_path)
+    req_file, root_dir = _tim_tep_requirements(target_path)
 
     # 1. Nếu không tìm thấy file requirements.txt, bỏ qua an toàn
     if not req_file.exists():
@@ -175,9 +175,9 @@ def audit_dependencies(
 
         # Kiểm tra lỗi mạng hoặc mất kết nối máy chủ CVE
         if process.returncode != 0 and not stdout_content:
-            return _build_failure_response(stderr_content)
+            return _tao_ket_qua_khi_loi_audit(stderr_content)
 
-        issues = _parse_audit_output(stdout_content, req_file, root_dir)
+        issues = _phan_tich_ket_qua_pip_audit(stdout_content, req_file, root_dir)
         return {
             "status": "ok",
             "total_issues": len(issues),

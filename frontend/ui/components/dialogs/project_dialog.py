@@ -50,11 +50,11 @@ class ProjectDialog(QDialog):
         self._lbl_error = QLabel("", self)
         self._btn_save = QPushButton("Lưu dự án", self)
 
-        self._setup_ui()
+        self._thiet_lap_giao_dien()
         if self._project:
             self._fill_data(self._project)
 
-    def _setup_ui(self) -> None:
+    def _thiet_lap_giao_dien(self) -> None:
         """Khởi tạo bố cục form nhập liệu."""
         layout = QVBoxLayout(self)
         layout.setContentsMargins(24, 20, 24, 20)

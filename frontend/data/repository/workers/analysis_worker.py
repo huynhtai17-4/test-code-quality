@@ -50,7 +50,7 @@ class AnalysisWorker(QThread):
 
         executor = concurrent.futures.ThreadPoolExecutor(max_workers=1)
         try:
-            future = executor.submit(api_service.run_analysis, self.project_id)
+            future = executor.submit(api_service.chay_phan_tich_ma_nguon, self.project_id)
             current_stage_idx = 0
             ticks_in_stage = 0
             ticks_per_stage = 12  # ~3.6s mỗi giai đoạn giúp thanh tiến trình tiến triển tự nhiên

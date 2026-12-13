@@ -31,9 +31,9 @@ class AnalysisViewModel(BaseViewModel):
         self._repository = repository or AnalysisRepository()
         self._analysis_worker: AnalysisWorker | None = None
 
-    def start_analysis(self, project_id: int) -> None:
+    def bat_dau_phan_tich(self, project_id: int) -> None:
         """Khởi động luồng chạy phân tích mã nguồn thời gian thực."""
-        self.cancel_analysis()
+        self.huy_phan_tich()
 
         self.status_message.emit("Đang khởi tạo phiên phân tích...")
         self.loading_changed.emit(True)
@@ -46,7 +46,7 @@ class AnalysisViewModel(BaseViewModel):
         self._analysis_worker = worker
         worker.start()
 
-    def cancel_analysis(self) -> None:
+    def huy_phan_tich(self) -> None:
         """Hủy bỏ phiên phân tích đang chạy."""
         if self._analysis_worker and self._analysis_worker.isRunning():
             self._analysis_worker.cancel()
@@ -73,10 +73,10 @@ class AnalysisViewModel(BaseViewModel):
         self.analysis_failed.emit(error_msg)
         self.status_message.emit(f"Phân tích thất bại: {error_msg}")
 
-    def save_report_file(self, file_path: str, html_content: str) -> None:
+    def luu_tep_bao_cao_html(self, file_path: str, html_content: str) -> None:
         """Lưu nội dung báo cáo HTML vào tệp tin chỉ định qua Repository."""
         try:
-            self._repository.save_report_file(file_path, html_content)
+            self._repository.luu_tep_bao_cao_html(file_path, html_content)
             self.report_exported.emit(file_path)
             self.status_message.emit(f"Đã xuất báo cáo thành công: {file_path}")
         except OSError as err:
@@ -84,9 +84,9 @@ class AnalysisViewModel(BaseViewModel):
             self.error_occurred.emit(f"Không thể ghi tệp báo cáo: {err}")
 
     @staticmethod
-    def collect_critical_high_issues(
+    def gom_loi_nghiem_trong_va_cao(
         session_id: int | None,
         data: dict[str, Any],
     ) -> list[dict[str, Any]]:
         """Lọc và trả về danh sách lỗi Critical / High từ dữ liệu hoặc Repository."""
-        return AnalysisRepository.collect_critical_high_issues(session_id, data)
+        return AnalysisRepository.gom_loi_nghiem_trong_va_cao(session_id, data)

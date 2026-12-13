@@ -2,12 +2,12 @@
 
 from typing import Any, Optional
 
-from .base_repository import execute_insert, execute_write, fetch_all, fetch_one
+from .base_repository import thuc_thi_them_moi, thuc_thi_cap_nhat, truy_van_nhieu_dong, truy_van_mot_dong
 
 _ALLOWED_UPDATE_FIELDS = frozenset({"name", "path", "description", "language"})
 
 
-def create_project(
+def tao_du_an(
     name: str,
     path: str,
     description: Optional[str] = None,
@@ -18,30 +18,30 @@ def create_project(
         INSERT INTO projects (name, path, description, language)
         VALUES (%s, %s, %s, %s)
     """
-    return execute_insert(sql, (name, path, description, language))
+    return thuc_thi_them_moi(sql, (name, path, description, language))
 
 
-def get_all_projects() -> list[dict[str, Any]]:
+def lay_tat_ca_du_an() -> list[dict[str, Any]]:
     """Lấy danh sách toàn bộ dự án, sắp xếp theo thời gian cập nhật mới nhất."""
     sql = """
         SELECT id, name, path, description, language, created_at, updated_at
         FROM projects
         ORDER BY updated_at DESC, id DESC
     """
-    return fetch_all(sql)
+    return truy_van_nhieu_dong(sql)
 
 
-def get_project_by_id(project_id: int) -> Optional[dict[str, Any]]:
+def lay_du_an_theo_id(project_id: int) -> Optional[dict[str, Any]]:
     """Lấy thông tin chi tiết của một dự án theo ID."""
     sql = """
         SELECT id, name, path, description, language, created_at, updated_at
         FROM projects
         WHERE id = %s
     """
-    return fetch_one(sql, (project_id,))
+    return truy_van_mot_dong(sql, (project_id,))
 
 
-def update_project(project_id: int, **fields: Any) -> bool:
+def cap_nhat_du_an(project_id: int, **fields: Any) -> bool:
     """
     Cập nhật thông tin dự án theo ID.
 
@@ -74,9 +74,9 @@ def update_project(project_id: int, **fields: Any) -> bool:
         fields.get("language"),
         project_id,
     )
-    return execute_write(sql, params) > 0
+    return thuc_thi_cap_nhat(sql, params) > 0
 
 
-def delete_project(project_id: int) -> bool:
+def xoa_du_an(project_id: int) -> bool:
     """Xóa dự án theo ID (tự động xóa kèm các phiên quét và lỗi liên quan)."""
-    return execute_write("DELETE FROM projects WHERE id = %s", (project_id,)) > 0
+    return thuc_thi_cap_nhat("DELETE FROM projects WHERE id = %s", (project_id,)) > 0

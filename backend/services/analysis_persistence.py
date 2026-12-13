@@ -45,11 +45,11 @@ TOOL_CATEGORY_MAP: dict[str, str] = {
 _VALID_SEVERITIES = frozenset({"info", "low", "medium", "high", "critical"})
 
 
-def load_weights_from_db() -> dict[str, float]:
+def nap_trong_so_tu_csdl() -> dict[str, float]:
     """Nạp bảng trọng số từ cơ sở dữ liệu và ánh xạ cả khóa chuẩn lẫn khóa cũ."""
     weights: dict[str, float] = {}
     try:
-        configs = config_repository.get_all_configs(active_only=True)
+        configs = config_repository.lay_tat_ca_cau_hinh(active_only=True)
         for item in configs:
             raw_key = str(item.get("metric_key", "")).strip().lower()
             target_key = WEIGHT_KEY_MAPPING.get(raw_key, raw_key)
@@ -60,7 +60,7 @@ def load_weights_from_db() -> dict[str, float]:
     return weights
 
 
-def convert_issues_for_db(raw_issues: list[dict[str, Any]]) -> list[dict[str, Any]]:
+def chuyen_doi_loi_sang_csdl(raw_issues: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """Chuyển đổi danh sách lỗi sang cấu trúc bảng issues (bao gồm code_snippet, remediation)."""
     db_issues: list[dict[str, Any]] = []
 
@@ -99,7 +99,7 @@ def convert_issues_for_db(raw_issues: list[dict[str, Any]]) -> list[dict[str, An
     return db_issues
 
 
-def persist_results(
+def luu_ket_qua_phan_tich(
     project_id: int,
     aggregated: dict[str, Any],
     score_res: dict[str, Any],
@@ -129,7 +129,7 @@ def persist_results(
     }
     summary_json = json.dumps(summary_payload, ensure_ascii=False)
 
-    session_id = session_repository.create_session(
+    session_id = session_repository.tao_phien_quet(
         project_id=project_id,
         total_score=total_score,
         grade=grade,
@@ -149,7 +149,7 @@ def persist_results(
         "summary": summary_json,
     }
     valid_metrics = {k: v for k, v in metric_update.items() if v is not None}
-    session_repository.update_session_results(
+    session_repository.cap_nhat_ket_qua_phien(
         session_id=session_id,
         total_score=total_score,
         grade=grade,
@@ -157,7 +157,7 @@ def persist_results(
         metrics=valid_metrics,
     )
 
-    db_issues = convert_issues_for_db(aggregated.get("all_issues", []))
+    db_issues = chuyen_doi_loi_sang_csdl(aggregated.get("all_issues", []))
     if db_issues:
         issue_repository.bulk_create_issues(session_id, db_issues)
 

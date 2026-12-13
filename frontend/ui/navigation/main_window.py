@@ -47,20 +47,20 @@ class MainWindow(QMainWindow):  # pylint: disable=too-many-instance-attributes
         self.lbl_current_project = QLabel("Dự án: [Chưa chọn]", self)
         self._ping_timer = QTimer(self)
 
-        theme.init_app_fonts()
+        theme.khoi_tao_phong_chu_ung_dung()
         self.setWindowTitle("Hệ thống phân tích và đánh giá chất lượng mã nguồn mở")
         self.resize(1200, 750)
         self.setMinimumSize(1100, 680)
-        self._init_ui()
+        self._khoi_tao_giao_dien()
         self._setup_shortcuts()
         self._connect_signals()
         self._restore_window_state()
 
-        self._ping_timer.timeout.connect(self.check_server_connection)
+        self._ping_timer.timeout.connect(self.kiem_tra_ket_noi_may_chu)
         self._ping_timer.start(30000)
-        self.check_server_connection()
+        self.kiem_tra_ket_noi_may_chu()
 
-    def _init_ui(self) -> None:
+    def _khoi_tao_giao_dien(self) -> None:
         """Khởi tạo Sidebar, QStackedWidget và thanh trạng thái đáy."""
         central_widget = QWidget(self)
         central_widget.setObjectName("CentralWidget")
@@ -92,19 +92,19 @@ class MainWindow(QMainWindow):  # pylint: disable=too-many-instance-attributes
         """Đăng ký hệ thống phím tắt toàn cục (Ctrl+1..5, Ctrl+N, F5)."""
         for idx in range(5):
             QShortcut(QKeySequence(f"Ctrl+{idx + 1}"), self).activated.connect(
-                lambda i=idx: self.switch_tab(i)
+                lambda i=idx: self.chuyen_man_hinh(i)
             )
         QShortcut(QKeySequence("Ctrl+N"), self).activated.connect(self._on_shortcut_new_project)
-        QShortcut(QKeySequence("F5"), self).activated.connect(self.refresh_current_view)
+        QShortcut(QKeySequence("F5"), self).activated.connect(self.lam_moi_man_hinh_hien_tai)
 
     def _connect_signals(self) -> None:
         """Liên kết luồng tín hiệu công khai giữa Sidebar và 5 màn hình."""
-        self.sidebar.tab_selected.connect(self.switch_tab)
-        self.projects_view.open_analysis.connect(self.on_open_analysis)
-        self.projects_view.project_selected.connect(self.set_current_project)
-        self.analysis_view.switch_to_issues.connect(self.on_switch_to_issues)
+        self.sidebar.tab_selected.connect(self.chuyen_man_hinh)
+        self.projects_view.open_analysis.connect(self.mo_man_hinh_phan_tich)
+        self.projects_view.project_selected.connect(self.dat_du_an_hien_tai)
+        self.analysis_view.switch_to_issues.connect(self.mo_man_hinh_loi)
         self.analysis_view.analysis_completed.connect(self._on_analysis_completed)
-        self.history_view.open_session_issues.connect(self.on_switch_to_issues)
+        self.history_view.open_session_issues.connect(self.mo_man_hinh_loi)
         self.settings_view.server_config_changed.connect(self._on_server_config_changed)
         for view in (
             self.projects_view,
@@ -125,21 +125,22 @@ class MainWindow(QMainWindow):  # pylint: disable=too-many-instance-attributes
             return int(raw_id) if raw_id is not None else None
         return int(latest) if isinstance(latest, (int, str)) and str(latest).isdigit() else None
 
-    def switch_tab(self, index: int) -> None:
+    def chuyen_man_hinh(self, index: int) -> None:
         """Chuyển màn hình trong QStackedWidget và đồng bộ trạng thái Sidebar."""
         if not 0 <= index < self.stack.count():
             return
         self.stack.setCurrentIndex(index)
         self.sidebar.set_active_tab(index)
 
+        # Tự động nạp danh sách lỗi (tab 2) hoặc lịch sử quét (tab 3) khi chuyển màn hình
         if index == 2:
             target_sid = self._resolve_target_session_id()
             if target_sid and self.issues_view.session_id != target_sid:
-                self.issues_view.load_session_issues(target_sid)
+                self.issues_view.tai_danh_sach_loi_phien(target_sid)
         elif index == 3 and self.current_project and "id" in self.current_project:
             proj_id = int(self.current_project["id"])
             if self.history_view.project_id != proj_id:
-                self.history_view.load_project_history(proj_id)
+                self.history_view.tai_lich_su_du_an(proj_id)
 
     def _on_analysis_completed(self, data: dict[str, Any]) -> None:
         """Cập nhật latest_session cho dự án hiện tại khi phân tích hoàn tất."""
@@ -151,41 +152,41 @@ class MainWindow(QMainWindow):  # pylint: disable=too-many-instance-attributes
         self.lbl_connection.setText(f"● Đang kết nối {host}:{port}...")
         self.lbl_connection.setStyleSheet(f"color: {theme.TEXT_MUTED}; padding-left: 14px;")
         self.sidebar.update_server_status(False, host, port)
-        self.check_server_connection()
+        self.kiem_tra_ket_noi_may_chu()
 
-    def set_current_project(self, project: dict[str, Any] | None) -> None:
+    def dat_du_an_hien_tai(self, project: dict[str, Any] | None) -> None:
         """Cập nhật dự án đang hoạt động và hiển thị trên thanh trạng thái."""
         self.current_project = project
         name = project.get("name") if project else None
         self.lbl_current_project.setText(f"Dự án: {name}" if name else "Dự án: [Chưa chọn]")
 
-    def on_open_analysis(self, project: dict[str, Any]) -> None:
+    def mo_man_hinh_phan_tich(self, project: dict[str, Any]) -> None:
         """Chuyển sang tab Phân tích và nạp dự án được chọn."""
-        self.set_current_project(project)
-        self.switch_tab(1)
-        self.analysis_view.set_project(project)
+        self.dat_du_an_hien_tai(project)
+        self.chuyen_man_hinh(1)
+        self.analysis_view.dat_du_an_phan_tich(project)
 
-    def on_switch_to_issues(self, session_id: int) -> None:
+    def mo_man_hinh_loi(self, session_id: int) -> None:
         """Chuyển sang tab Lỗi phát hiện và nạp danh sách lỗi của phiên."""
-        self.switch_tab(2)
-        self.issues_view.load_session_issues(session_id)
+        self.chuyen_man_hinh(2)
+        self.issues_view.tai_danh_sach_loi_phien(session_id)
 
     def _on_shortcut_new_project(self) -> None:
         """Mở hộp thoại tạo mới dự án từ phím tắt Ctrl+N."""
-        self.switch_tab(0)
-        self.projects_view.open_add_project_dialog()
+        self.chuyen_man_hinh(0)
+        self.projects_view.mo_hop_thoai_them_du_an()
 
-    def refresh_current_view(self) -> None:
+    def lam_moi_man_hinh_hien_tai(self) -> None:
         """Làm mới dữ liệu cho màn hình đang hiển thị."""
         idx = self.stack.currentIndex()
         if idx == 0:
-            self.projects_view.load_projects()
+            self.projects_view.tai_danh_sach_du_an()
         elif idx == 1 and self.current_project:
-            self.analysis_view.set_project(self.current_project)
+            self.analysis_view.dat_du_an_phan_tich(self.current_project)
         elif idx == 2:
             sid = self.issues_view.session_id or self._resolve_target_session_id()
             if sid:
-                self.issues_view.load_session_issues(int(sid))
+                self.issues_view.tai_danh_sach_loi_phien(int(sid))
         elif idx == 3:
             pid = self.history_view.project_id or (
                 int(self.current_project["id"])
@@ -193,24 +194,24 @@ class MainWindow(QMainWindow):  # pylint: disable=too-many-instance-attributes
                 else None
             )
             if pid:
-                self.history_view.load_project_history(pid)
+                self.history_view.tai_lich_su_du_an(pid)
         elif idx == 4:
-            self.settings_view.load_current_configs()
+            self.settings_view.tai_cau_hinh_hien_tai()
         self._show_status_message("Đang làm mới dữ liệu...")
 
-    def check_server_connection(self) -> None:
+    def kiem_tra_ket_noi_may_chu(self) -> None:
         """Kiểm tra kết nối TCP socket tới máy chủ Backend trong luồng ngầm."""
-        worker = RequestWorker(api_service.ping_server, parent=self)
+        worker = RequestWorker(api_service.kiem_tra_ket_noi_server, parent=self)
         self._ping_worker = worker
         worker.finished.connect(
-            lambda res: self.update_connection_status(
+            lambda res: self.cap_nhat_trang_thai_ket_noi(
                 bool(res.get("data", False)) if isinstance(res, dict) else bool(res)
             )
         )
-        worker.failed.connect(lambda _err: self.update_connection_status(False))
+        worker.failed.connect(lambda _err: self.cap_nhat_trang_thai_ket_noi(False))
         worker.start()
 
-    def update_connection_status(self, is_alive: bool) -> None:
+    def cap_nhat_trang_thai_ket_noi(self, is_alive: bool) -> None:
         """Cập nhật màu sắc và trạng thái kết nối trên thanh trạng thái và Sidebar."""
         host, port = config.SERVER_HOST, config.SERVER_PORT
         self.sidebar.update_server_status(is_alive, host, port)

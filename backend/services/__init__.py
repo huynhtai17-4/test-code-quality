@@ -1,19 +1,19 @@
 """Services package initialization."""
 
 from .ai_service import (
-    check_ai_health,
-    enrich_session_single_batch,
-    explain_single_issue,
-    get_ai_config,
-    set_ai_config,
+    kiem_tra_trang_thai_ai,
+    danh_gia_ai_toan_phien,
+    giai_thich_mot_loi_bang_ai,
+    lay_cau_hinh_ai,
+    cap_nhat_cau_hinh_ai,
 )
-from .analysis_service import run_project_analysis
+from .analysis_service import chay_phan_tich_du_an
 
 __all__ = [
-    "run_project_analysis",
-    "enrich_session_single_batch",
-    "explain_single_issue",
-    "check_ai_health",
-    "get_ai_config",
-    "set_ai_config",
+    "chay_phan_tich_du_an",
+    "danh_gia_ai_toan_phien",
+    "giai_thich_mot_loi_bang_ai",
+    "kiem_tra_trang_thai_ai",
+    "lay_cau_hinh_ai",
+    "cap_nhat_cau_hinh_ai",
 ]

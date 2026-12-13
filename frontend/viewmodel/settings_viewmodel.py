@@ -26,10 +26,10 @@ class SettingsViewModel(BaseViewModel):
         super().__init__(parent)
         self._repository = repository or SettingsRepository()
 
-    def check_ai_health(self, endpoint: str | None = None) -> None:
+    def kiem_tra_trang_thai_ai(self, endpoint: str | None = None) -> None:
         """Kiểm tra tình trạng hoạt động của dịch vụ AI."""
         def _do_check() -> dict[str, Any]:
-            return self._repository.check_ai_health(endpoint)
+            return self._repository.kiem_tra_trang_thai_ai(endpoint)
 
         def _on_success(response: dict[str, Any]) -> None:
             data = response.get("data", {})
@@ -47,17 +47,17 @@ class SettingsViewModel(BaseViewModel):
             self.ai_health_result.emit(False, f"● Lỗi kiểm tra AI: {error_msg}")
             self.status_message.emit("Không thể kết nối máy chủ AI.")
 
-        self._execute_async(
+        self._chay_tac_vu_bat_dong_bo(
             task_fn=_do_check,
             on_success=_on_success,
             on_error=_on_error,
             loading_status="Đang kiểm tra kết nối AI...",
         )
 
-    def ping_server(self, host: str, port: int) -> None:
+    def kiem_tra_ket_noi_server(self, host: str, port: int) -> None:
         """Kiểm tra khả năng kết nối tới Socket Server Backend."""
         def _do_ping() -> bool:
-            return self._repository.ping_server(host=host, port=port, timeout=3.0)
+            return self._repository.kiem_tra_ket_noi_server(host=host, port=port, timeout=3.0)
 
         def _on_success(response: Any) -> None:
             is_ok = (
@@ -79,17 +79,17 @@ class SettingsViewModel(BaseViewModel):
             self.ping_result.emit(False, f"● Lỗi kiểm tra kết nối: {error_msg}")
             self.status_message.emit("Không thể kết nối tới máy chủ.")
 
-        self._execute_async(
+        self._chay_tac_vu_bat_dong_bo(
             task_fn=_do_ping,
             on_success=_on_success,
             on_error=_on_error,
             loading_status="Đang kiểm tra kết nối máy chủ...",
         )
 
-    def load_current_configs(self) -> None:
+    def tai_cau_hinh_hien_tai(self) -> None:
         """Tải cấu hình trọng số thực tế từ Backend qua Repository."""
         def _do_load() -> dict[str, Any]:
-            return self._repository.get_config()
+            return self._repository.lay_cau_hinh_trong_so()
 
         def _on_success(response: dict[str, Any]) -> None:
             configs = response.get("data")
@@ -102,17 +102,17 @@ class SettingsViewModel(BaseViewModel):
         def _on_error(_err_msg: str) -> None:
             self.status_message.emit("Không thể đọc cấu hình trọng số từ máy chủ.")
 
-        self._execute_async(
+        self._chay_tac_vu_bat_dong_bo(
             task_fn=_do_load,
             on_success=_on_success,
             on_error=_on_error,
             loading_status="Đang tải cấu hình...",
         )
 
-    def save_configs(self, weights: dict[str, float]) -> None:
+    def luu_bang_trong_so(self, weights: dict[str, float]) -> None:
         """Lưu các giá trị trọng số vào cơ sở dữ liệu qua Repository."""
         def _do_save() -> dict[str, Any]:
-            return self._repository.update_config(weights)
+            return self._repository.cap_nhat_trong_so(weights)
 
         def _on_success(_response: dict[str, Any]) -> None:
             self.configs_saved.emit(True, "Đã lưu cấu hình trọng số thành công.")
@@ -122,19 +122,19 @@ class SettingsViewModel(BaseViewModel):
             self.configs_saved.emit(False, error_msg)
             self.status_message.emit(f"Lỗi khi lưu cấu hình trọng số: {error_msg}")
 
-        self._execute_async(
+        self._chay_tac_vu_bat_dong_bo(
             task_fn=_do_save,
             on_success=_on_success,
             on_error=_on_error,
             loading_status="Đang lưu cấu hình trọng số...",
         )
 
-    def save_ai_config(self, endpoint: str, model: str) -> None:
+    def luu_cau_hinh_ai_server(self, endpoint: str, model: str) -> None:
         """Cập nhật cấu hình AI cục bộ và đồng bộ xuống máy chủ Backend."""
-        self._repository.update_local_ai_config(endpoint, model)
+        self._repository.cap_nhat_cau_hinh_ai_cuc_bo(endpoint, model)
 
         def _do_save_ai() -> dict[str, Any]:
-            return self._repository.update_ai_config(endpoint, model)
+            return self._repository.cap_nhat_cau_hinh_ai_client(endpoint, model)
 
         def _on_success(_response: dict[str, Any]) -> None:
             self.configs_saved.emit(True, "Đã lưu cấu hình AI thành công.")
@@ -144,14 +144,14 @@ class SettingsViewModel(BaseViewModel):
             self.configs_saved.emit(False, error_msg)
             self.status_message.emit(f"Lỗi khi lưu cấu hình AI: {error_msg}")
 
-        self._execute_async(
+        self._chay_tac_vu_bat_dong_bo(
             task_fn=_do_save_ai,
             on_success=_on_success,
             on_error=_on_error,
             loading_status="Đang lưu cấu hình AI...",
         )
 
-    def save_all_settings(  # pylint: disable=too-many-arguments,too-many-positional-arguments
+    def luu_toan_bo_cai_dat(  # pylint: disable=too-many-arguments,too-many-positional-arguments
         self,
         host: str,
         port: int,
@@ -160,11 +160,11 @@ class SettingsViewModel(BaseViewModel):
         weights: dict[str, float],
     ) -> None:
         """Cập nhật cấu hình Server, AI và trọng số 6 tiêu chí đồng bộ lên Backend."""
-        self._repository.update_local_server_config(host, port)
-        self._repository.update_local_ai_config(ai_endpoint, ai_model)
+        self._repository.cap_nhat_cau_hinh_server_cuc_bo(host, port)
+        self._repository.cap_nhat_cau_hinh_ai_cuc_bo(ai_endpoint, ai_model)
 
         def _do_save_all() -> dict[str, Any]:
-            return self._repository.save_all_settings(ai_endpoint, ai_model, weights)
+            return self._repository.luu_toan_bo_cai_dat(ai_endpoint, ai_model, weights)
 
         def _on_success(_response: dict[str, Any]) -> None:
             self.configs_saved.emit(True, "Đã lưu toàn bộ cấu hình hệ thống thành công.")
@@ -174,7 +174,7 @@ class SettingsViewModel(BaseViewModel):
             self.configs_saved.emit(False, error_msg)
             self.status_message.emit(f"Lỗi khi lưu cấu hình hệ thống: {error_msg}")
 
-        self._execute_async(
+        self._chay_tac_vu_bat_dong_bo(
             task_fn=_do_save_all,
             on_success=_on_success,
             on_error=_on_error,

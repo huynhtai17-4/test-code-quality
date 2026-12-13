@@ -36,9 +36,9 @@ class AnalysisScanningBlock(QFrame):
         self._progress_bar = QProgressBar(self)
         self._btn_cancel_scan = QPushButton("Hủy phân tích", self)
 
-        self._init_ui()
+        self._khoi_tao_giao_dien()
 
-    def _init_ui(self) -> None:
+    def _khoi_tao_giao_dien(self) -> None:
         """Khởi tạo bố cục khối đang quét."""
         v_layout = QVBoxLayout(self)
         v_layout.setContentsMargins(32, 24, 32, 24)
@@ -69,7 +69,7 @@ class AnalysisScanningBlock(QFrame):
         v_layout.addWidget(self._progress_bar)
         v_layout.addWidget(self._btn_cancel_scan, alignment=Qt.AlignmentFlag.AlignCenter)
 
-    def set_progress(self, msg: str, pct: int) -> None:
+    def cap_nhat_tien_trinh_quet(self, msg: str, pct: int) -> None:
         """Cập nhật thông điệp và tỷ lệ phần trăm quét hiện tại."""
         self._lbl_scanning_step.setText(msg)
         self._progress_bar.setValue(pct)

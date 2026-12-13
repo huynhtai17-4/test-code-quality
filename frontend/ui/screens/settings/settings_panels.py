@@ -49,9 +49,9 @@ class ServerConfigPanel(Panel):
         self.port_spin.setObjectName("PortSpin")
         self.btn_ping = QPushButton("Kiểm tra kết nối", self)
         self.lbl_ping_result = QLabel("", self)
-        self._init_ui()
+        self._khoi_tao_giao_dien()
 
-    def _init_ui(self) -> None:
+    def _khoi_tao_giao_dien(self) -> None:
         """Khởi tạo form nhập địa chỉ máy chủ và khu vực phản hồi Ping."""
         layout = QVBoxLayout(self)
         layout.setContentsMargins(20, 18, 20, 20)
@@ -121,9 +121,9 @@ class AiConfigPanel(Panel):
             self.ai_model_combo.setCurrentIndex(idx)
         self.btn_check_ai = QPushButton("Kiểm tra kết nối AI", self)
         self.lbl_ai_result = QLabel("", self)
-        self._init_ui()
+        self._khoi_tao_giao_dien()
 
-    def _init_ui(self) -> None:
+    def _khoi_tao_giao_dien(self) -> None:
         """Khởi tạo form nhập địa chỉ proxy AI và khu vực phản hồi kiểm tra."""
         layout = QVBoxLayout(self)
         layout.setContentsMargins(20, 18, 20, 20)
@@ -162,7 +162,7 @@ class AiConfigPanel(Panel):
         self.lbl_ai_result.setStyleSheet(f"color: {TEXT_MUTED}; font-size: 13px;")
         self.health_check_requested.emit(endpoint)
 
-    def get_ai_config(self) -> tuple[str, str]:
+    def lay_cau_hinh_ai(self) -> tuple[str, str]:
         """Trả về cặp (ai_endpoint, ai_model) hiện đang chọn trên form."""
         endpoint = self.ai_endpoint_edit.text().strip() or config.AI_ENDPOINT
         model = str(

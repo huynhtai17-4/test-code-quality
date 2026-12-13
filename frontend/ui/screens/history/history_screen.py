@@ -29,7 +29,7 @@ from frontend.ui.components.inline_notice import InlineNotice
 from frontend.ui.components.page_header import PageHeader
 from frontend.ui.components.panel import Panel
 from frontend.ui.components.pill_badge_delegate import PillBadgeDelegate
-from frontend.ui.components.table_utils import style_table
+from frontend.ui.components.table_utils import chuan_hoa_giao_dien_bang
 from frontend.ui.screens.history.history_trend_canvas import HistoryTrendCanvas
 from frontend.ui.theme import TEXT_MUTED
 from frontend.viewmodel.history_viewmodel import HistoryViewModel
@@ -64,14 +64,14 @@ class HistoryView(QWidget):
         self.inline_notice.retry_clicked.connect(self._on_retry_clicked)
         self.chart_frame: QFrame = Panel(self)
 
-        self._init_ui()
+        self._khoi_tao_giao_dien()
 
     @property
     def project_id(self) -> int | None:
         """Trả về mã dự án hiện đang xem lịch sử."""
         return self._project_id
 
-    def _init_ui(self) -> None:
+    def _khoi_tao_giao_dien(self) -> None:
         """Xây dựng bố cục tiêu đề, biểu đồ xu hướng và bảng lịch sử."""
         main_layout = QVBoxLayout(self)
         main_layout.setContentsMargins(32, 28, 32, 24)
@@ -88,7 +88,7 @@ class HistoryView(QWidget):
         self.btn_delete.clicked.connect(self._on_delete_clicked)
         for btn in (self.btn_compare, self.btn_view_issues, self.btn_delete):
             btn.setEnabled(False)
-            header.add_action(btn)
+            header.them_nut_hanh_dong(btn)
         main_layout.addWidget(header)
         main_layout.addWidget(self.inline_notice)
 
@@ -112,7 +112,7 @@ class HistoryView(QWidget):
 
         self.table_view.setModel(self._table_model)
         self.table_view.setItemDelegateForColumn(3, PillBadgeDelegate("grade", self.table_view))
-        style_table(self.table_view, stretch_col=1, numeric_cols=(2, 4, 5, 6))
+        chuan_hoa_giao_dien_bang(self.table_view, stretch_col=1, numeric_cols=(2, 4, 5, 6))
         self.table_view.setSelectionMode(QAbstractItemView.SelectionMode.ExtendedSelection)
         self.table_view.doubleClicked.connect(self._on_row_double_clicked)
         sel_model = self.table_view.selectionModel()
@@ -153,14 +153,14 @@ class HistoryView(QWidget):
         indexes = self.table_view.selectionModel().selectedRows()
         if len(indexes) != 2:
             return
-        sess_1 = self._table_model.get_session(indexes[0].row())
-        sess_2 = self._table_model.get_session(indexes[1].row())
+        sess_1 = self._table_model.lay_phien_tai_dong(indexes[0].row())
+        sess_2 = self._table_model.lay_phien_tai_dong(indexes[1].row())
         if sess_1 and sess_2:
             ComparisonDialog(sess_1, sess_2, self).exec()
 
     def _open_session_at_row(self, row: int) -> None:
         """Phát tín hiệu mở danh sách lỗi của phiên quét tại hàng chỉ định."""
-        sess = self._table_model.get_session(row)
+        sess = self._table_model.lay_phien_tai_dong(row)
         if sess and sess.get("id") is not None:
             sid = int(sess["id"])
             self.open_session_issues.emit(sid)
@@ -194,55 +194,55 @@ class HistoryView(QWidget):
         deleted_ids = [
             int(sess["id"])
             for idx in indexes
-            if (sess := self._table_model.get_session(idx.row())) and sess.get("id") is not None
+            if (sess := self._table_model.lay_phien_tai_dong(idx.row())) and sess.get("id") is not None
         ]
         for sid in deleted_ids:
-            self._table_model.remove_session(sid)
-            self._viewmodel.delete_session(sid)
+            self._table_model.xoa_dong_phien(sid)
+            self._viewmodel.xoa_phien_quet(sid)
         self._update_view_state()
 
     def _on_session_deleted(self, session_id: int) -> None:
         """Cập nhật giao diện sau khi một phiên bị xóa."""
-        self._table_model.remove_session(session_id)
+        self._table_model.xoa_dong_phien(session_id)
         self._update_view_state()
 
     def _update_view_state(self) -> None:
         """Cập nhật biểu đồ xu hướng, nhãn số lượng và trạng thái rỗng."""
-        sessions = self._table_model.get_sessions()
+        sessions = self._table_model.lay_tat_ca_phien()
         self.lbl_count.setText(f"Tổng số phiên: {len(sessions)}")
         self.content_stack.setCurrentIndex(0 if sessions else 1)
         self.chart_frame.setVisible(len(sessions) >= 2)
         if not sessions:
-            self.trend_canvas.draw_empty("Chưa có phiên phân tích nào")
+            self.trend_canvas.ve_trang_thai_trong("Chưa có phiên phân tích nào")
         elif len(sessions) >= 2:
-            self.trend_canvas.draw_trend(sessions)
+            self.trend_canvas.ve_bieu_do_xu_huong(sessions)
 
     def _on_retry_clicked(self) -> None:
         """Thử tải lại lịch sử quét khi bấm nút Thử lại trên InlineNotice."""
         if self._project_id is not None:
-            self.load_project_history(self._project_id)
+            self.tai_lich_su_du_an(self._project_id)
 
-    def load_project_history(self, project_id: int) -> None:
+    def tai_lich_su_du_an(self, project_id: int) -> None:
         """Kích hoạt ViewModel nạp lịch sử quét của dự án từ backend."""
         self._project_id = project_id
         self.inline_notice.hide()
-        self._viewmodel.load_project_history(project_id)
+        self._viewmodel.tai_lich_su_du_an(project_id)
 
     def _on_history_loaded(self, sessions: list[dict[str, Any]], _project_id: int) -> None:
         """Cập nhật danh sách phiên quét và biểu đồ khi nạp thành công."""
-        self._table_model.set_sessions(sessions)
+        self._table_model.nap_lich_su_phien(sessions)
         self._update_view_state()
 
     def _on_history_error(self, err_msg: str) -> None:
         """Hiển thị thông báo lỗi khi không thể nạp lịch sử."""
-        self.inline_notice.show_notice(
+        self.inline_notice.hien_thi_thong_bao(
             f"Lỗi khi tải lịch sử quét: {err_msg}", notice_type="error", action_text="Thử lại"
         )
 
-    def set_sessions(self, sessions: list[dict[str, Any]], project_id: int | None = None) -> None:
+    def nap_lich_su_phien(self, sessions: list[dict[str, Any]], project_id: int | None = None) -> None:
         """Nạp trực tiếp danh sách phiên quét vào màn hình."""
         self._project_id = project_id
-        self._table_model.set_sessions(sessions)
+        self._table_model.nap_lich_su_phien(sessions)
         self._update_view_state()
 
 

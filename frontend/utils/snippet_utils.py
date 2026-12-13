@@ -6,7 +6,7 @@ import re
 from typing import Any
 
 
-def prepare_snippet_lines(snippet_raw: Any, target_line: int) -> list[tuple[int, str]]:
+def chuan_bi_cac_dong_ma(snippet_raw: Any, target_line: int) -> list[tuple[int, str]]:
     """
     Chuẩn hóa code snippet thành danh sách các cặp (số dòng, nội dung hiển thị).
 

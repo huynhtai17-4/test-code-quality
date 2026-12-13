@@ -9,7 +9,7 @@ from PyQt6.QtWidgets import QApplication, QToolTip  # pylint: disable=no-name-in
 _FONT_STATE: dict[str, bool] = {"registered": False}
 
 
-def init_app_fonts(app: Any | None = None) -> str:
+def khoi_tao_phong_chu_ung_dung(app: Any | None = None) -> str:
     """
     Đăng ký toàn bộ phông chữ kỹ thuật từ thư mục frontend/assets/fonts/.
 
@@ -61,13 +61,13 @@ def init_app_fonts(app: Any | None = None) -> str:
     return chosen_family
 
 
-def get_code_font(size: int = 12) -> QFont:
+def lay_phong_chu_code(size: int = 12) -> QFont:
     """
     Nạp phông chữ đơn cách (monospace) an toàn chống crash cho code, số dòng, đường dẫn.
 
     Ưu tiên nạp Geist Mono nếu có, kế tiếp JetBrains Mono -> Cascadia Mono -> Consolas.
     """
-    font_family = init_app_fonts()
+    font_family = khoi_tao_phong_chu_ung_dung()
 
     font = QFont(font_family)
     try:
@@ -80,6 +80,6 @@ def get_code_font(size: int = 12) -> QFont:
 
 
 __all__ = [
-    "init_app_fonts",
-    "get_code_font",
+    "khoi_tao_phong_chu_ung_dung",
+    "lay_phong_chu_code",
 ]

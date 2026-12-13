@@ -3,96 +3,96 @@
 from typing import Any
 
 from backend.data.repository import issue_repository
-from backend.handlers._base import error_response, parse_positive_int, success_response
-from backend.services.ai_service import check_ai_health, explain_single_issue
+from backend.handlers._base import phan_hoi_loi, doc_so_nguyen_duong, phan_hoi_thanh_cong
+from backend.services.ai_service import kiem_tra_trang_thai_ai, giai_thich_mot_loi_bang_ai
 
 VALID_STATUSES = frozenset({"open", "in_progress", "fixed", "false_positive", "ignored"})
 VALID_SEVERITIES = frozenset({"info", "low", "medium", "high", "critical"})
 
 
-def handle_list_issues(data: dict[str, Any]) -> dict[str, Any]:
+def xu_ly_danh_sach_loi(data: dict[str, Any]) -> dict[str, Any]:
     """Lấy danh sách lỗi thuộc một phiên quét cụ thể.
 
     Hỗ trợ lọc tùy chọn theo: status, severity, tool.
     """
     try:
-        session_id = parse_positive_int(data.get("session_id"), "session_id")
+        session_id = doc_so_nguyen_duong(data.get("session_id"), "session_id")
         status = data.get("status")
         severity = data.get("severity")
         tool = data.get("tool")
 
         if status and str(status).lower() not in VALID_STATUSES:
-            return error_response(f"Trạng thái lọc không hợp lệ: {status}")
+            return phan_hoi_loi(f"Trạng thái lọc không hợp lệ: {status}")
         if severity and str(severity).lower() not in VALID_SEVERITIES:
-            return error_response(f"Mức độ lỗi lọc không hợp lệ: {severity}")
+            return phan_hoi_loi(f"Mức độ lỗi lọc không hợp lệ: {severity}")
 
         mapped_status = "ignored" if status and str(status).lower() == "false_positive" else status
 
-        issues = issue_repository.get_issues_by_session(
+        issues = issue_repository.lay_danh_sach_loi_theo_phien(
             session_id=session_id,
             status=mapped_status,
             severity=severity,
             tool=tool,
         )
-        return success_response(issues)
+        return phan_hoi_thanh_cong(issues)
     except Exception as exc:  # pylint: disable=broad-exception-caught
-        return error_response(f"Lỗi khi lấy danh sách lỗi: {exc}")
+        return phan_hoi_loi(f"Lỗi khi lấy danh sách lỗi: {exc}")
 
 
-def handle_update_issue_status(data: dict[str, Any]) -> dict[str, Any]:
+def xu_ly_cap_nhat_trang_thai_loi(data: dict[str, Any]) -> dict[str, Any]:
     """Cập nhật trạng thái xử lý lỗi (open, in_progress, fixed, false_positive, ignored) và ghi chú."""
     try:
-        issue_id = parse_positive_int(data.get("issue_id"), "issue_id")
+        issue_id = doc_so_nguyen_duong(data.get("issue_id"), "issue_id")
 
         raw_status = str(data.get("status", "")).strip().lower()
         if not raw_status:
-            return error_response("Thiếu trường bắt buộc: 'status'")
+            return phan_hoi_loi("Thiếu trường bắt buộc: 'status'")
         if raw_status not in VALID_STATUSES:
             valid_list = ", ".join(sorted(VALID_STATUSES))
-            return error_response(f"Trạng thái không hợp lệ. Phải thuộc: {valid_list}")
+            return phan_hoi_loi(f"Trạng thái không hợp lệ. Phải thuộc: {valid_list}")
 
         note = data.get("note")
-        updated = issue_repository.update_issue_status(
+        updated = issue_repository.cap_nhat_trang_thai_loi(
             issue_id=issue_id,
             status=raw_status,
             note=note,
         )
-        return success_response({"updated": updated})
+        return phan_hoi_thanh_cong({"updated": updated})
     except Exception as exc:  # pylint: disable=broad-exception-caught
-        return error_response(f"Lỗi khi cập nhật trạng thái lỗi: {exc}")
+        return phan_hoi_loi(f"Lỗi khi cập nhật trạng thái lỗi: {exc}")
 
 
-def handle_delete_issue(data: dict[str, Any]) -> dict[str, Any]:
+def xu_ly_xoa_loi(data: dict[str, Any]) -> dict[str, Any]:
     """Xóa một lỗi theo issue_id."""
     try:
-        issue_id = parse_positive_int(data.get("issue_id"), "issue_id")
-        deleted = issue_repository.delete_issue(issue_id)
-        return success_response({"deleted": deleted})
+        issue_id = doc_so_nguyen_duong(data.get("issue_id"), "issue_id")
+        deleted = issue_repository.xoa_loi(issue_id)
+        return phan_hoi_thanh_cong({"deleted": deleted})
     except Exception as exc:  # pylint: disable=broad-exception-caught
-        return error_response(f"Lỗi khi xóa lỗi: {exc}")
+        return phan_hoi_loi(f"Lỗi khi xóa lỗi: {exc}")
 
 
-def handle_create_issue(data: dict[str, Any]) -> dict[str, Any]:
+def xu_ly_them_loi(data: dict[str, Any]) -> dict[str, Any]:
     """Thêm lỗi thủ công từ người dùng vào phiên quét.
 
     Yêu cầu: session_id, file (hoặc file_path), message.
     Tùy chọn: line, severity (mặc định 'medium'), note, category, code_snippet, remediation.
     """
     try:
-        session_id = parse_positive_int(data.get("session_id"), "session_id")
+        session_id = doc_so_nguyen_duong(data.get("session_id"), "session_id")
 
         file_path = str(data.get("file_path") or data.get("file") or "").strip()
         if not file_path:
-            return error_response("Đường dẫn file (file / file_path) không được để trống")
+            return phan_hoi_loi("Đường dẫn file (file / file_path) không được để trống")
 
         message = str(data.get("message", "")).strip()
         if not message:
-            return error_response("Nội dung thông báo (message) không được để trống")
+            return phan_hoi_loi("Nội dung thông báo (message) không được để trống")
 
         raw_severity = str(data.get("severity") or "medium").strip().lower()
         if raw_severity not in VALID_SEVERITIES:
             valid_sevs = ", ".join(sorted(VALID_SEVERITIES))
-            return error_response(f"Mức độ lỗi không hợp lệ. Phải thuộc: {valid_sevs}")
+            return phan_hoi_loi(f"Mức độ lỗi không hợp lệ. Phải thuộc: {valid_sevs}")
 
         raw_line = data.get("line_number")
         if raw_line is None:
@@ -102,7 +102,7 @@ def handle_create_issue(data: dict[str, Any]) -> dict[str, Any]:
         except (ValueError, TypeError):
             line_no = None
 
-        new_issue_id = issue_repository.create_issue(
+        new_issue_id = issue_repository.tao_loi_moi(
             session_id=session_id,
             file_path=file_path,
             message=message,
@@ -114,39 +114,39 @@ def handle_create_issue(data: dict[str, Any]) -> dict[str, Any]:
             code_snippet=data.get("code_snippet"),
             remediation=data.get("remediation"),
         )
-        return success_response({"issue_id": new_issue_id})
+        return phan_hoi_thanh_cong({"issue_id": new_issue_id})
     except Exception as exc:  # pylint: disable=broad-exception-caught
-        return error_response(f"Lỗi khi tạo lỗi thủ công: {exc}")
+        return phan_hoi_loi(f"Lỗi khi tạo lỗi thủ công: {exc}")
 
 
-def handle_explain_issue(data: dict[str, Any]) -> dict[str, Any]:
+def xu_ly_giai_thich_loi_ai(data: dict[str, Any]) -> dict[str, Any]:
     """Phân tích giải thích và đề xuất sửa lỗi bằng AI cho một issue cụ thể."""
     try:
-        issue_id = parse_positive_int(data.get("issue_id"), "issue_id")
-        issue = issue_repository.get_issue_by_id(issue_id)
+        issue_id = doc_so_nguyen_duong(data.get("issue_id"), "issue_id")
+        issue = issue_repository.lay_loi_theo_id(issue_id)
         if not issue:
-            return error_response(f"Không tìm thấy lỗi với ID #{issue_id}")
+            return phan_hoi_loi(f"Không tìm thấy lỗi với ID #{issue_id}")
 
-        ai_result = explain_single_issue(issue)
+        ai_result = giai_thich_mot_loi_bang_ai(issue)
         ai_analysis = ai_result.get("ai_analysis", "")
         ai_triage = ai_result.get("ai_triage", "confirmed_risk")
         ai_patch = ai_result.get("ai_patch", "")
 
-        issue_repository.update_issue_ai(issue_id, ai_analysis, ai_triage, ai_patch)
+        issue_repository.cap_nhat_ket_qua_ai_cho_loi(issue_id, ai_analysis, ai_triage, ai_patch)
         issue["ai_analysis"] = ai_analysis
         issue["ai_triage"] = ai_triage
         issue["ai_patch"] = ai_patch
 
-        return success_response(issue)
+        return phan_hoi_thanh_cong(issue)
     except Exception as exc:  # pylint: disable=broad-exception-caught
-        return error_response(f"Lỗi khi giải thích lỗi bằng AI: {exc}")
+        return phan_hoi_loi(f"Lỗi khi giải thích lỗi bằng AI: {exc}")
 
 
-def handle_check_ai_health(data: dict[str, Any]) -> dict[str, Any]:
+def xu_ly_kiem_tra_ai(data: dict[str, Any]) -> dict[str, Any]:
     """Kiểm tra tình trạng hoạt động của máy chủ DeepSeek AI Proxy."""
     try:
         endpoint = data.get("endpoint")
-        res = check_ai_health(endpoint)
-        return success_response(res)
+        res = kiem_tra_trang_thai_ai(endpoint)
+        return phan_hoi_thanh_cong(res)
     except Exception as exc:  # pylint: disable=broad-exception-caught
-        return error_response(f"Lỗi kiểm tra máy chủ AI: {exc}")
+        return phan_hoi_loi(f"Lỗi kiểm tra máy chủ AI: {exc}")

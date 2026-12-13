@@ -10,7 +10,7 @@ _LICENSE_NAMES = frozenset({"license", "license.txt", "license.md", "copying", "
 _TEST_DIR_NAMES = frozenset({"tests", "test"})
 
 
-def _check_presence(target_dir: Path) -> dict[str, bool]:
+def _kiem_tra_tep_ton_tai(target_dir: Path) -> dict[str, bool]:
     """Kiểm tra sự tồn tại của README, LICENSE, tests và .gitignore trong thư mục gốc."""
     try:
         entries = list(target_dir.iterdir())
@@ -44,7 +44,7 @@ def _check_presence(target_dir: Path) -> dict[str, bool]:
     }
 
 
-def _run_git_cmd(git_exec: str, target_dir: Path, args: list[str], timeout: int) -> str:
+def _chay_lenh_git(git_exec: str, target_dir: Path, args: list[str], timeout: int) -> str:
     """Thực thi một lệnh git an toàn và trả về stdout nếu thành công."""
     cmd = [git_exec, "-C", str(target_dir)] + args
     try:
@@ -63,7 +63,7 @@ def _run_git_cmd(git_exec: str, target_dir: Path, args: list[str], timeout: int)
     return ""
 
 
-def _extract_git_info(target_dir: Path, timeout_seconds: int) -> dict[str, Any]:
+def _trich_xuat_thong_tin_git(target_dir: Path, timeout_seconds: int) -> dict[str, Any]:
     """Trích xuất thông tin commit, người đóng góp và ngày commit gần nhất từ Git."""
     default_info: dict[str, Any] = {
         "is_git_repo": False,
@@ -83,7 +83,7 @@ def _extract_git_info(target_dir: Path, timeout_seconds: int) -> dict[str, Any]:
     default_info["is_git_repo"] = True
 
     # 1. Tổng số commit
-    commit_out = _run_git_cmd(
+    commit_out = _chay_lenh_git(
         git_exec,
         target_dir,
         ["rev-list", "--count", "HEAD"],
@@ -93,13 +93,13 @@ def _extract_git_info(target_dir: Path, timeout_seconds: int) -> dict[str, Any]:
         default_info["total_commits"] = int(commit_out)
 
     # 2. Số người đóng góp
-    contrib_out = _run_git_cmd(git_exec, target_dir, ["shortlog", "-sn", "--all"], timeout_seconds)
+    contrib_out = _chay_lenh_git(git_exec, target_dir, ["shortlog", "-sn", "--all"], timeout_seconds)
     if contrib_out:
         lines = [line.strip() for line in contrib_out.splitlines() if line.strip()]
         default_info["contributors_count"] = len(lines)
 
     # 3. Ngày commit gần nhất
-    date_out = _run_git_cmd(
+    date_out = _chay_lenh_git(
         git_exec,
         target_dir,
         ["log", "-1", "--format=%cd", "--date=short"],
@@ -111,7 +111,7 @@ def _extract_git_info(target_dir: Path, timeout_seconds: int) -> dict[str, Any]:
     return default_info
 
 
-def _evaluate_health(checks: dict[str, bool]) -> tuple[float, list[dict[str, Any]]]:
+def _danh_gia_suc_khoe_du_an(checks: dict[str, bool]) -> tuple[float, list[dict[str, Any]]]:
     """Tính toán điểm sức khỏe và sinh danh sách cảnh báo theo chuẩn issue."""
     score = 0.0
     issues: list[dict[str, Any]] = []
@@ -155,7 +155,7 @@ def _evaluate_health(checks: dict[str, bool]) -> tuple[float, list[dict[str, Any
     return score, issues
 
 
-def analyze_project_health(
+def phan_tich_suc_khoe_du_an(
     target_path: str | Path,
     timeout_seconds: int = 15,
 ) -> dict[str, Any]:
@@ -211,9 +211,9 @@ def analyze_project_health(
             "issues": [],
         }
 
-    checks = _check_presence(target_dir)
-    git_info = _extract_git_info(target_dir, timeout_seconds)
-    score, issues = _evaluate_health(checks)
+    checks = _kiem_tra_tep_ton_tai(target_dir)
+    git_info = _trich_xuat_thong_tin_git(target_dir, timeout_seconds)
+    score, issues = _danh_gia_suc_khoe_du_an(checks)
 
     return {
         "status": "ok",

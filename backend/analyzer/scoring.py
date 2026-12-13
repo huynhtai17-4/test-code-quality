@@ -23,7 +23,7 @@ PENALTY_COEFFICIENTS = np.array([10.0, 5.0, 2.0, 0.5], dtype=float)
 SEVERITY_ORDER = ("Critical", "High", "Medium", "Low")
 
 
-def calculate_security_score(severity_counts: dict[str, int]) -> float:
+def tinh_diem_bao_mat(severity_counts: dict[str, int]) -> float:
     """Tính điểm bảo mật (0.0 - 100.0) dựa trên vector nhân vô hướng hệ số phạt của NumPy.
 
     Công thức: max(0.0, 100.0 - (10*Critical + 5*High + 2*Medium + 0.5*Low))
@@ -36,17 +36,17 @@ def calculate_security_score(severity_counts: dict[str, int]) -> float:
     return float(np.clip(100.0 - penalty, 0.0, 100.0))
 
 
-def calculate_dependency_score(dependency_counts: dict[str, int]) -> float:
+def tinh_diem_thu_vien(dependency_counts: dict[str, int]) -> float:
     """Tính điểm phụ thuộc (0.0 - 100.0) dựa trên trừ lùi các lỗ hổng CVE."""
-    return calculate_security_score(dependency_counts)
+    return tinh_diem_bao_mat(dependency_counts)
 
 
-def calculate_malware_score(malware_counts: dict[str, int]) -> float:
+def tinh_diem_ma_doc(malware_counts: dict[str, int]) -> float:
     """Tính điểm phát hiện mã độc AST (0.0 - 100.0) dựa trên trừ lùi hệ số phạt NumPy."""
-    return calculate_security_score(malware_counts)
+    return tinh_diem_bao_mat(malware_counts)
 
 
-def determine_grade(score: float) -> str:
+def xep_loai_diem(score: float) -> str:
     """Xếp loại chất lượng mã nguồn dựa trên thang điểm tổng kết (A, B, C, D, F).
 
     A >= 90.0, B >= 75.0, C >= 60.0, D >= 40.0, còn lại F.
@@ -63,7 +63,7 @@ def determine_grade(score: float) -> str:
     return "F"
 
 
-def _count_issues_by_severity(issues: list[dict[str, Any]]) -> dict[str, int]:
+def _dem_loi_theo_muc_do(issues: list[dict[str, Any]]) -> dict[str, int]:
     """Đếm số lượng lỗi theo từng mức độ nghiêm trọng từ danh sách issue."""
     counts = {sev: 0 for sev in SEVERITY_ORDER}
     for item in issues:
@@ -83,7 +83,7 @@ def _count_issues_by_severity(issues: list[dict[str, Any]]) -> dict[str, int]:
     return counts
 
 
-def _extract_complexity_score(radon_data: dict[str, Any]) -> float:
+def _trich_xuat_diem_do_phuc_tap(radon_data: dict[str, Any]) -> float:
     """Trích xuất và chuẩn hóa điểm độ phức tạp / bảo trì từ kết quả Radon (0 - 100)."""
     mi_raw = radon_data.get("avg_maintainability")
     if mi_raw is not None:
@@ -98,7 +98,7 @@ def _extract_complexity_score(radon_data: dict[str, Any]) -> float:
     return float(np.clip(score, 0.0, 100.0))
 
 
-def build_criteria_scores(
+def xay_dung_diem_6_tieu_chi(
     radon_data: dict[str, Any],
     bandit_data: dict[str, Any],
     pylint_data: dict[str, Any],
@@ -118,22 +118,22 @@ def build_criteria_scores(
     pylint_val = float(pylint_data.get("score", pylint_data.get("pylint_score", 10.0)))
     health_val = float(health_data.get("health_score", 100.0))
     malware_score = (
-        calculate_malware_score(_count_issues_by_severity(malware_data.get("issues", [])))
+        tinh_diem_ma_doc(_dem_loi_theo_muc_do(malware_data.get("issues", [])))
         if malware_data and isinstance(malware_data, dict)
         else 100.0
     )
 
     return {
-        "complexity": round(_extract_complexity_score(radon_data), 2),
-        "security": round(calculate_security_score(_count_issues_by_severity(bandit_data.get("issues", []))), 2),
+        "complexity": round(_trich_xuat_diem_do_phuc_tap(radon_data), 2),
+        "security": round(tinh_diem_bao_mat(_dem_loi_theo_muc_do(bandit_data.get("issues", []))), 2),
         "pylint": round(float(np.clip(pylint_val * 10.0, 0.0, 100.0)), 2),
         "health": round(float(np.clip(health_val, 0.0, 100.0)), 2),
-        "dependency": round(calculate_dependency_score(_count_issues_by_severity(audit_data.get("issues", []))), 2),
+        "dependency": round(tinh_diem_thu_vien(_dem_loi_theo_muc_do(audit_data.get("issues", []))), 2),
         "malware": round(malware_score, 2),
     }
 
 
-def _prepare_vectors(
+def _chuan_bi_vector_trong_so(
     criteria_scores: dict[str, float],
     weights_dict: dict[str, float],
 ) -> tuple[np.ndarray, np.ndarray]:
@@ -160,7 +160,7 @@ def _prepare_vectors(
     return scores_vec, normalized_weights
 
 
-def calculate_quality_score(
+def tinh_diem_chat_luong_code(
     criteria_scores: dict[str, float],
     weights_dict: dict[str, float] | None = None,
 ) -> float:
@@ -176,7 +176,7 @@ def calculate_quality_score(
     return float(np.clip(np.dot(scores, norm_w), 0.0, 100.0))
 
 
-def calculate_security_group_score(
+def tinh_diem_nhom_an_toan(
     criteria_scores: dict[str, float],
     weights_dict: dict[str, float] | None = None,
 ) -> float:
@@ -192,7 +192,7 @@ def calculate_security_group_score(
     return float(np.clip(np.dot(scores, norm_w), 0.0, 100.0))
 
 
-def calculate_final_score(
+def tinh_diem_tong_ket(
     criteria_scores: dict[str, float],
     weights_config: dict[str, float] | None = None,
 ) -> dict[str, Any]:
@@ -205,15 +205,18 @@ def calculate_final_score(
     Returns:
         dict chứa điểm tổng kết, chất lượng, bảo mật, xếp loại, điểm thành phần và trọng số đã dùng.
     """
+    # Chuẩn bị vector điểm 6 tiêu chí và vector trọng số (đã chuẩn hóa tổng = 1.0)
     raw_weights = weights_config if weights_config else DEFAULT_WEIGHTS
-    scores_vec, normalized_weights = _prepare_vectors(criteria_scores, raw_weights)
+    scores_vec, normalized_weights = _chuan_bi_vector_trong_so(criteria_scores, raw_weights)
 
+    # Nhân vô hướng bằng NumPy để ra điểm tổng kết trong khoảng [0.0, 100.0]
     total_score = float(np.clip(np.dot(scores_vec, normalized_weights), 0.0, 100.0))
     rounded_total = round(total_score, 2)
-    grade = determine_grade(rounded_total)
+    grade = xep_loai_diem(rounded_total)
 
-    quality_score = calculate_quality_score(criteria_scores, raw_weights)
-    security_score = calculate_security_group_score(criteria_scores, raw_weights)
+    # Tính tách bạch 2 hệ điểm: Chất lượng Code và An toàn Bảo mật
+    quality_score = tinh_diem_chat_luong_code(criteria_scores, raw_weights)
+    security_score = tinh_diem_nhom_an_toan(criteria_scores, raw_weights)
 
     weights_used = {
         key: round(float(normalized_weights[i]), 4)

@@ -5,8 +5,8 @@ from frontend.ui.screens.analysis.charts_tab import AnalysisChartsTab
 from frontend.ui.screens.analysis.files_tab import AnalysisFilesTab
 from frontend.ui.screens.analysis.overview_tab import AnalysisOverviewTab
 from frontend.ui.screens.analysis.report_helper import (
-    assemble_html_report,
-    extract_session_metrics,
+    ghep_noi_bao_cao_html,
+    trich_xuat_chi_so_phien,
 )
 from frontend.ui.screens.analysis.scanning_block import AnalysisScanningBlock
 from frontend.ui.screens.analysis.score_block import AnalysisScoreBlock
@@ -19,6 +19,6 @@ __all__ = [
     "AnalysisOverviewTab",
     "AnalysisFilesTab",
     "AnalysisChartsTab",
-    "assemble_html_report",
-    "extract_session_metrics",
+    "ghep_noi_bao_cao_html",
+    "trich_xuat_chi_so_phien",
 ]

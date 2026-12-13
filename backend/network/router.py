@@ -5,23 +5,23 @@ from collections.abc import Callable
 from typing import Any
 
 from backend.handlers import (
-    handle_check_ai_health,
-    handle_create_issue,
-    handle_create_project,
-    handle_delete_history,
-    handle_delete_issue,
-    handle_delete_project,
-    handle_explain_issue,
-    handle_get_config,
-    handle_get_project,
-    handle_list_history,
-    handle_list_issues,
-    handle_list_projects,
-    handle_run_analysis,
-    handle_update_ai_config,
-    handle_update_config,
-    handle_update_issue_status,
-    handle_update_project,
+    xu_ly_kiem_tra_ai,
+    xu_ly_them_loi,
+    xu_ly_tao_du_an,
+    xu_ly_xoa_phien_quet,
+    xu_ly_xoa_loi,
+    xu_ly_xoa_du_an,
+    xu_ly_giai_thich_loi_ai,
+    xu_ly_lay_cau_hinh,
+    xu_ly_chi_tiet_du_an,
+    xu_ly_lich_su_quet,
+    xu_ly_danh_sach_loi,
+    xu_ly_danh_sach_du_an,
+    xu_ly_chay_phan_tich,
+    xu_ly_cap_nhat_cau_hinh_ai,
+    xu_ly_cap_nhat_cau_hinh,
+    xu_ly_cap_nhat_trang_thai_loi,
+    xu_ly_cap_nhat_du_an,
 )
 
 logger = logging.getLogger(__name__)
@@ -30,32 +30,32 @@ HandlerType = Callable[[dict[str, Any]], dict[str, Any]]
 
 ACTION_ROUTES: dict[str, HandlerType] = {
     # Nhóm dự án
-    "project.create": handle_create_project,
-    "project.list": handle_list_projects,
-    "project.get": handle_get_project,
-    "project.update": handle_update_project,
-    "project.delete": handle_delete_project,
+    "project.create": xu_ly_tao_du_an,
+    "project.list": xu_ly_danh_sach_du_an,
+    "project.get": xu_ly_chi_tiet_du_an,
+    "project.update": xu_ly_cap_nhat_du_an,
+    "project.delete": xu_ly_xoa_du_an,
     # Nhóm phân tích
-    "analysis.run": handle_run_analysis,
+    "analysis.run": xu_ly_chay_phan_tich,
     # Nhóm sự cố (Issues)
-    "issue.list": handle_list_issues,
-    "issue.update_status": handle_update_issue_status,
-    "issue.delete": handle_delete_issue,
-    "issue.create": handle_create_issue,
+    "issue.list": xu_ly_danh_sach_loi,
+    "issue.update_status": xu_ly_cap_nhat_trang_thai_loi,
+    "issue.delete": xu_ly_xoa_loi,
+    "issue.create": xu_ly_them_loi,
     # Nhóm lịch sử quét
-    "history.list": handle_list_history,
-    "history.delete": handle_delete_history,
+    "history.list": xu_ly_lich_su_quet,
+    "history.delete": xu_ly_xoa_phien_quet,
     # Nhóm cấu hình
-    "config.get": handle_get_config,
-    "config.update": handle_update_config,
+    "config.get": xu_ly_lay_cau_hinh,
+    "config.update": xu_ly_cap_nhat_cau_hinh,
     # Nhóm trí tuệ nhân tạo (AI)
-    "ai.explain_issue": handle_explain_issue,
-    "ai.health": handle_check_ai_health,
-    "ai.config": handle_update_ai_config,
+    "ai.explain_issue": xu_ly_giai_thich_loi_ai,
+    "ai.health": xu_ly_kiem_tra_ai,
+    "ai.config": xu_ly_cap_nhat_cau_hinh_ai,
 }
 
 
-def dispatch_request(request: Any) -> dict[str, Any]:
+def dieu_phoi_yeu_cau(request: Any) -> dict[str, Any]:
     """
     Điều phối yêu cầu từ Client dựa trên trường 'action' tới handler tương ứng.
 

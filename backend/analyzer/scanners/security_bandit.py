@@ -14,7 +14,7 @@ SEVERITY_MAP = {
 }
 
 
-def _format_issue(item: dict[str, Any], target: Path) -> dict[str, Any]:
+def _dinh_dang_loi_bandit(item: dict[str, Any], target: Path) -> dict[str, Any]:
     """Bóc tách và chuẩn hóa thông tin một lỗi từ kết quả JSON của Bandit."""
     raw_filename = item.get("filename", "")
     try:
@@ -41,7 +41,7 @@ def _format_issue(item: dict[str, Any], target: Path) -> dict[str, Any]:
     }
 
 
-def analyze_bandit(
+def quet_bao_mat_bandit(
     target_path: str | Path,
     timeout_seconds: int = 60,
 ) -> dict[str, Any]:
@@ -93,7 +93,7 @@ def analyze_bandit(
             }
 
         raw_data = json.loads(stdout_content)
-        issues = [_format_issue(item, target) for item in raw_data.get("results", [])]
+        issues = [_dinh_dang_loi_bandit(item, target) for item in raw_data.get("results", [])]
 
         return {
             "status": "ok",

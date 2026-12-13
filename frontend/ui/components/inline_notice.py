@@ -53,10 +53,10 @@ class InlineNotice(QFrame):
         self._notice_type = notice_type
         self._action_text = action_text
 
-        self._setup_ui()
-        self.set_notice(message, notice_type, action_text)
+        self._thiet_lap_giao_dien()
+        self.dat_thong_bao(message, notice_type, action_text)
 
-    def _setup_ui(self) -> None:
+    def _thiet_lap_giao_dien(self) -> None:
         """Khởi tạo cấu trúc giao diện thông báo."""
         self.setStyleSheet(
             "InlineNotice {"
@@ -111,7 +111,7 @@ class InlineNotice(QFrame):
         self.action_clicked.emit()
         self.retry_clicked.emit()
 
-    def set_notice(
+    def dat_thong_bao(
         self,
         message: str,
         notice_type: str = "info",
@@ -135,24 +135,24 @@ class InlineNotice(QFrame):
         else:
             self._btn_action.hide()
 
-    def show_notice(
+    def hien_thi_thong_bao(
         self,
         message: str,
         notice_type: str = "info",
         action_text: str | None = None,
     ) -> None:
         """Cập nhật nội dung thông báo và hiển thị thanh cảnh báo ngay lập tức."""
-        self.set_notice(message, notice_type, action_text)
+        self.dat_thong_bao(message, notice_type, action_text)
         self.show()
 
     def set_message(self, message: str) -> None:
         """Cập nhật nội dung thông báo."""
-        self.set_notice(message, self._notice_type, self._action_text)
+        self.dat_thong_bao(message, self._notice_type, self._action_text)
 
     def set_notice_type(self, notice_type: str) -> None:
         """Cập nhật loại cảnh báo ('info', 'warning', 'error', 'offline')."""
-        self.set_notice(self._message, notice_type, self._action_text)
+        self.dat_thong_bao(self._message, notice_type, self._action_text)
 
     def set_action_text(self, action_text: str | None) -> None:
         """Cập nhật nhãn nút phụ (truyền None để ẩn)."""
-        self.set_notice(self._message, self._notice_type, action_text)
+        self.dat_thong_bao(self._message, self._notice_type, action_text)

@@ -22,7 +22,7 @@ from PyQt6.QtWidgets import (  # pylint: disable=no-name-in-module
 from frontend.ui.components.empty_state import EmptyState
 from frontend.ui.components.panel import Panel
 from frontend.ui.components.pill_badge_delegate import PillBadgeDelegate
-from frontend.ui.components.table_utils import style_table
+from frontend.ui.components.table_utils import chuan_hoa_giao_dien_bang
 
 _SEVERITY_OPTIONS: tuple[tuple[str, str], ...] = (
     ("Tất cả", "all"),
@@ -66,7 +66,7 @@ def build_issues_table_container(
     table_view.setItemDelegateForColumn(1, PillBadgeDelegate("severity", table_view))
     table_view.setItemDelegateForColumn(2, PillBadgeDelegate("status", table_view))
     table_view.setItemDelegateForColumn(3, PillBadgeDelegate("tool", table_view))
-    style_table(table_view, stretch_col=4, numeric_cols=())
+    chuan_hoa_giao_dien_bang(table_view, stretch_col=4, numeric_cols=())
     table_view.setSelectionMode(QAbstractItemView.SelectionMode.ExtendedSelection)
     table_view.setSortingEnabled(True)
     table_view.sortByColumn(1, Qt.SortOrder.AscendingOrder)
@@ -145,9 +145,9 @@ class IssuesToolbar(QWidget):
         self.combo_filter_status = QComboBox(self)
         self.combo_filter_tool = QComboBox(self)
         self.search_input = QLineEdit(self)
-        self._init_ui()
+        self._khoi_tao_giao_dien()
 
-    def _init_ui(self) -> None:
+    def _khoi_tao_giao_dien(self) -> None:
         """Khởi tạo các bộ lọc combobox và ô nhập từ khóa tìm kiếm."""
         layout = QHBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
@@ -189,6 +189,6 @@ class IssuesToolbar(QWidget):
         self.search_input.setFocus()
         self.search_input.selectAll()
 
-    def set_search_text(self, text: str) -> None:
+    def loc_theo_tu_khoa(self, text: str) -> None:
         """Thiết lập nội dung ô tìm kiếm."""
         self.search_input.setText(text)
