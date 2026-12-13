@@ -1,0 +1,57 @@
+"""Repository quản lý các thao tác truy xuất và cập nhật dữ liệu dự án."""
+
+from __future__ import annotations
+
+from typing import Any
+
+from frontend.data.api import api_service
+
+
+class ProjectRepository:
+    """Bọc các lời gọi API CRUD cho thực thể Dự án (Project)."""
+
+    def list_projects(self) -> dict[str, Any]:
+        """Lấy danh sách tất cả dự án từ máy chủ Backend."""
+        return api_service.list_projects()
+
+    def get_project(self, project_id: int) -> dict[str, Any]:
+        """Lấy thông tin chi tiết của một dự án theo mã định danh."""
+        return api_service.get_project(project_id)
+
+    def create_project(
+        self,
+        name: str,
+        path: str,
+        desc: str = "",
+        source_type: str = "local",
+        timeout: float = 60.0,
+    ) -> dict[str, Any]:
+        """Đăng ký một dự án mới vào hệ thống."""
+        return api_service.create_project(
+            name=name,
+            path=path,
+            desc=desc,
+            source_type=source_type,
+            timeout=timeout,
+        )
+
+    def update_project(
+        self,
+        project_id: int,
+        name: str | None = None,
+        path: str | None = None,
+        description: str | None = None,
+        source_type: str | None = None,
+    ) -> dict[str, Any]:
+        """Cập nhật thông tin cấu hình của dự án."""
+        return api_service.update_project(
+            project_id=project_id,
+            name=name,
+            path=path,
+            description=description,
+            source_type=source_type,
+        )
+
+    def delete_project(self, project_id: int) -> dict[str, Any]:
+        """Xóa một dự án cùng dữ liệu lịch sử liên quan."""
+        return api_service.delete_project(project_id)

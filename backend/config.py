@@ -1,4 +1,4 @@
-"""Cấu hình toàn cục cho hệ thống Backend (mạng TCP, CSDL MySQL và SQLite)."""
+"""Cấu hình toàn cục cho hệ thống Backend (mạng TCP và CSDL MySQL)."""
 
 import os
 from pathlib import Path
@@ -30,10 +30,7 @@ def _get_int_env(key: str, default: int) -> int:
 SERVER_HOST: str = os.getenv("SERVER_HOST", "127.0.0.1")
 SERVER_PORT: int = _get_int_env("SERVER_PORT", 8000)
 
-# Cấu hình Database
-DB_TYPE: str = os.getenv("DB_TYPE", "").strip().lower()
-SQLITE_PATH: str = os.getenv("SQLITE_PATH", str(BASE_DIR / "database" / "code_quality.db"))
-
+# Cấu hình Database MySQL
 DB_HOST: str = os.getenv("DB_HOST", "127.0.0.1")
 DB_PORT: int = _get_int_env("DB_PORT", 3306)
 DB_USER: str = os.getenv("DB_USER", "root")

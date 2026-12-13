@@ -1,0 +1,21 @@
+# Backend & Static Analysis
+mysql-connector-python
+numpy
+pandas
+radon
+pylint
+flake8
+bandit
+pip-audit
+python-dotenv
+
+# DeepSeek AI Proxy Server
+fastapi
+uvicorn
+httpx
+pydantic
+deepseek-pow
+
+# Frontend Desktop GUI
+PyQt6
+matplotlib

@@ -30,9 +30,9 @@ def _qt_message_handler(_mode: Any, _context: Any, message: str) -> None:
 
 qInstallMessageHandler(_qt_message_handler)
 
-from frontend.charts.style import apply_chart_style
-from frontend.main_window import MainWindow
-from frontend.views import theme
+from frontend.ui import theme
+from frontend.ui.navigation.main_window import MainWindow
+from frontend.ui.theme.chart_style import apply_chart_style
 
 
 def main() -> None:

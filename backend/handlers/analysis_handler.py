@@ -1,22 +1,13 @@
 """Handler xử lý yêu cầu chạy phân tích mã nguồn qua analysis_service."""
 
-import sys
-from pathlib import Path
 from typing import Any
 
-# Đảm bảo đường dẫn import hoạt động khi chạy trực tiếp file này
-ROOT_DIR = Path(__file__).resolve().parents[2]
-if str(ROOT_DIR) not in sys.path:
-    sys.path.insert(0, str(ROOT_DIR))
-
-# pylint: disable=wrong-import-position
 from backend.handlers._base import error_response, success_response
 from backend.services import run_project_analysis
 
 
 def handle_run_analysis(data: dict[str, Any]) -> dict[str, Any]:
-    """
-    Xử lý yêu cầu chạy phân tích mã nguồn dự án qua analysis_service.
+    """Xử lý yêu cầu chạy phân tích mã nguồn dự án qua analysis_service.
 
     Args:
         data: Dữ liệu yêu cầu chứa 'project_id' (bắt buộc) và 'workspace_root' (tùy chọn).

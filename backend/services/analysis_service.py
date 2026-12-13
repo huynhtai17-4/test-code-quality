@@ -1,36 +1,27 @@
-"""Module điều phối quy trình phân tích mã nguồn và lưu trữ kết quả phân tích."""
+"""Module điều phối quy trình phân tích mã nguồn và tổng hợp kết quả phân tích."""
 
-import json
+from __future__ import annotations
+
 import logging
-import sys
 from pathlib import Path
 from typing import Any
 
-# Đảm bảo đường dẫn import hoạt động khi chạy trực tiếp file này
-ROOT_DIR = Path(__file__).resolve().parents[2]
-if str(ROOT_DIR) not in sys.path:
-    sys.path.insert(0, str(ROOT_DIR))
-
-# pylint: disable=wrong-import-position
-from backend.analyzer import (
-    aggregator,
+from backend.analyzer import aggregator, scoring, source_loader
+from backend.analyzer.scanners import (
+    analyze_bandit,
+    analyze_malware,
+    analyze_project_health,
+    audit_dependencies,
     lint_flake8,
     lint_pylint,
-    malware_ast,
     metrics_radon,
-    scoring,
-    source_loader,
 )
-from backend.analyzer.dependency_audit import audit_dependencies
-from backend.analyzer.project_health import analyze_project_health
-from backend.analyzer.security_bandit import analyze_bandit
-from backend.database.repositories import (
-    config_repo,
-    issue_repo,
-    project_repo,
-    session_repo,
-)
+from backend.data.repository import project_repository
 from backend.services import ai_service
+from backend.services.analysis_persistence import (
+    load_weights_from_db,
+    persist_results,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -45,77 +36,6 @@ def _detect_source_type(source_path: str) -> str:
     return "local_dir"
 
 
-def _load_weights_from_db() -> dict[str, float]:
-    """Nạp bảng trọng số từ cơ sở dữ liệu và ánh xạ sang tiêu chí chuẩn."""
-    key_mapping = {
-        "maintainability": "complexity",
-        "complexity": "complexity",
-        "security": "security",
-        "code_style": "pylint",
-        "pylint": "pylint",
-        "project_health": "health",
-        "health": "health",
-        "dependency": "dependency",
-        "malware": "malware",
-        "malware_ast": "malware",
-    }
-    weights: dict[str, float] = {}
-    try:
-        configs = config_repo.get_all_configs(active_only=True)
-        for item in configs:
-            raw_key = str(item.get("metric_key", "")).strip()
-            target_key = key_mapping.get(raw_key, raw_key)
-            weights[target_key] = float(item.get("weight", 0.0))
-    except Exception as exc:  # pylint: disable=broad-exception-caught
-        logger.warning("Không thể nạp trọng số từ CSDL (%s), dùng mặc định.", exc)
-    return weights
-
-
-def _convert_issues_for_db(raw_issues: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """Chuyển đổi danh sách lỗi sang cấu trúc bảng issues trong CSDL."""
-    db_issues: list[dict[str, Any]] = []
-    category_map = {
-        "bandit": "security",
-        "pip-audit": "dependency",
-        "project_health": "health",
-        "radon": "complexity",
-        "pylint": "code_style",
-        "flake8": "code_style",
-        "malware_ast": "security",
-    }
-
-    for item in raw_issues:
-        raw_sev = str(item.get("severity", "medium")).strip().lower()
-        if raw_sev not in {"info", "low", "medium", "high", "critical"}:
-            raw_sev = "medium"
-
-        tool = str(item.get("tool") or "unknown").strip()
-        file_path = str(item.get("file_path") or item.get("file") or ".").replace("\\", "/")
-        rule_code = item.get("rule_code") or item.get("test_id") or ""
-        line_no = item.get("line_number")
-        if line_no is None and "line" in item:
-            line_no = item["line"]
-
-        category = item.get("category") or category_map.get(tool, "quality")
-
-        db_issues.append({
-            "tool": tool,
-            "rule_code": rule_code,
-            "severity": raw_sev,
-            "category": category,
-            "file_path": file_path,
-            "line_number": line_no,
-            "column_number": item.get("column_number"),
-            "message": str(item.get("message", "")),
-            "status": item.get("status", "open"),
-            "note": item.get("note"),
-            "ai_analysis": item.get("ai_analysis"),
-            "ai_triage": item.get("ai_triage"),
-            "ai_patch": item.get("ai_patch"),
-        })
-    return db_issues
-
-
 def _run_analyzers(
     working_dir: Path,
 ) -> tuple[
@@ -127,35 +47,21 @@ def _run_analyzers(
     dict[str, Any],
     dict[str, Any],
 ]:
-    """Thực thi các bộ quét mã nguồn thực tế trên thư mục làm việc."""
-    # 1. Radon
+    """Thực thi 7 bộ quét mã nguồn tĩnh trên thư mục làm việc."""
     radon_data = metrics_radon.analyze_directory_metrics(working_dir)
-
-    # 2. Pylint
     pylint_data = lint_pylint.analyze_pylint(working_dir)
-
-    # 3. Bandit
     bandit_data = analyze_bandit(working_dir)
-
-    # 4. Pip-audit
     audit_data = audit_dependencies(working_dir)
-
-    # 5. Project Health
     health_data = analyze_project_health(working_dir)
-
-    # 6. Flake8
     flake8_data = lint_flake8.analyze_flake8(working_dir)
-
-    # 7. Malware AST
-    malware_data = malware_ast.analyze_malware(working_dir)
-
+    malware_data = analyze_malware(working_dir)
     return radon_data, pylint_data, bandit_data, audit_data, health_data, flake8_data, malware_data
 
 
 def _perform_scan_and_aggregation(  # pylint: disable=too-many-locals
     working_dir: Path,
 ) -> tuple[dict[str, Any], dict[str, Any], dict[str, Any]]:
-    """Chạy quét các bộ công cụ, tổng hợp kết quả và tính điểm."""
+    """Chạy quét các bộ công cụ, tổng hợp kết quả, tính điểm 6 tiêu chí và làm giàu AI."""
     (
         radon_data,
         pylint_data,
@@ -177,7 +83,7 @@ def _perform_scan_and_aggregation(  # pylint: disable=too-many-locals
         working_dir=working_dir,
     )
 
-    weights = _load_weights_from_db()
+    weights = load_weights_from_db()
     criteria_scores = scoring.build_criteria_scores(
         radon_data=radon_data,
         bandit_data=bandit_data,
@@ -204,10 +110,9 @@ def _perform_scan_and_aggregation(  # pylint: disable=too-many-locals
         "total_loc": total_loc,
         "total_issues": int(aggregated.get("total_issues_count", 0)),
     }
-    all_issues = aggregated.get("all_issues", [])
     session_review, enriched_issues = ai_service.enrich_session_single_batch(
         session_summary=session_summary,
-        issues=all_issues,
+        issues=aggregated.get("all_issues", []),
     )
     aggregated["all_issues"] = enriched_issues
     aggregated["session_review"] = session_review
@@ -215,97 +120,19 @@ def _perform_scan_and_aggregation(  # pylint: disable=too-many-locals
     return aggregated, score_res, pylint_data
 
 
-def _persist_results(
-    project_id: int,
-    aggregated: dict[str, Any],
-    score_res: dict[str, Any],
-    pylint_data: dict[str, Any],
-) -> int:
-    """Lưu trữ kết quả phân tích vào MySQL (phiên quét và các lỗi)."""
-    total_score = float(score_res["total_score"])
-    grade = str(score_res["grade"])
-    criteria = score_res["criteria_scores"]
-    severity_dist = aggregated.get("severity_distribution", {})
-
-    summary_payload = {
-        "total_score": total_score,
-        "quality_score": float(score_res.get("quality_score", total_score)),
-        "security_score": float(score_res.get("security_score", total_score)),
-        "grade": grade,
-        "criteria_scores": criteria,
-        "severity_distribution": severity_dist,
-        "top_risk_files": aggregated.get("top_risk_files", []),
-        "file_summary": aggregated.get("file_summary", []),
-        "weights_used": score_res.get("weights_used", {}),
-        "total_files": aggregated.get("total_files", len(aggregated.get("file_summary", []))),
-        "total_loc": int(aggregated.get("total_loc", 0)),
-        "total_issues": int(aggregated.get("total_issues_count", 0)),
-        "session_review": aggregated.get("session_review", {}),
-    }
-    summary_json = json.dumps(summary_payload, ensure_ascii=False)
-
-    session_id = session_repo.create_session(
-        project_id=project_id,
-        total_score=total_score,
-        grade=grade,
-        summary=summary_json,
-        status="completed",
-    )
-
-    metric_update = {
-        "total_files": len(aggregated.get("file_summary", [])),
-        "total_loc": int(aggregated.get("total_loc", 0)),
-        "total_issues": int(aggregated.get("total_issues_count", 0)),
-        "maintainability_index": criteria.get("complexity"),
-        "pylint_score": (
-            pylint_data.get("score")
-            or pylint_data.get("pylint_score")
-        ),
-        "security_issues_count": (
-            severity_dist.get("Critical", 0) + severity_dist.get("High", 0)
-        ),
-        "summary": summary_json,
-    }
-    valid_metrics = {k: v for k, v in metric_update.items() if v is not None}
-    session_repo.update_session_results(
-        session_id=session_id,
-        total_score=total_score,
-        grade=grade,
-        status="completed",
-        metrics=valid_metrics,
-    )
-
-    db_issues = _convert_issues_for_db(aggregated.get("all_issues", []))
-    if db_issues:
-        issue_repo.bulk_create_issues(session_id, db_issues)
-
-    return session_id
-
-
 def run_project_analysis(
     project_id: int,
     workspace_root: str | Path | None = None,
 ) -> dict[str, Any]:
-    """
-    Điều phối toàn bộ quy trình phân tích mã nguồn và lưu kết quả vào MySQL.
-
-    Args:
-        project_id: ID của dự án cần phân tích trong bảng projects.
-        workspace_root: Thư mục chứa workspace tạm thời (tùy chọn).
-
-    Returns:
-        dict: Kết quả phân tích chuẩn hoặc thông báo lỗi.
-    """
+    """Điều phối toàn bộ quy trình phân tích mã nguồn và lưu kết quả vào CSDL."""
     try:
-        # Bước 1 (Lấy thông tin dự án)
-        project = project_repo.get_project_by_id(project_id)
+        project = project_repository.get_project_by_id(project_id)
         if not project:
             return {"status": "error", "message": "Dự án không tồn tại"}
 
         source_path = project.get("source_path") or project.get("path") or ""
         source_type = project.get("source_type") or _detect_source_type(source_path)
 
-        # Bước 2 (Chuẩn bị mã nguồn)
         prep_res = source_loader.prepare_source(source_type, source_path, workspace_root)
         if prep_res.get("status") != "ok":
             return {
@@ -316,14 +143,9 @@ def run_project_analysis(
         working_dir = Path(prep_res["working_dir"]).resolve()
         cleanup_needed = bool(prep_res.get("cleanup_needed", False))
 
-        # Bước 3, 4, 5 trong khối try...finally
         try:
-            aggregated, score_res, pylint_data = _perform_scan_and_aggregation(
-                working_dir
-            )
-
-            # Bước 5 (Lưu trữ CSDL)
-            session_id = _persist_results(project_id, aggregated, score_res, pylint_data)
+            aggregated, score_res, pylint_data = _perform_scan_and_aggregation(working_dir)
+            session_id = persist_results(project_id, aggregated, score_res, pylint_data)
 
             return {
                 "status": "ok",
@@ -342,12 +164,9 @@ def run_project_analysis(
                 "total_loc": int(aggregated.get("total_loc", 0)),
                 "session_review": aggregated.get("session_review", {}),
             }
-
         finally:
-            # Bước 6 (Dọn dẹp)
             if cleanup_needed and working_dir.exists():
                 source_loader.cleanup_workspace(working_dir)
-
     except Exception as exc:  # pylint: disable=broad-exception-caught
         logger.exception("Lỗi trong quá trình phân tích dự án %s", project_id)
         return {"status": "error", "message": str(exc)}

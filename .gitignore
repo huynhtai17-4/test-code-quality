@@ -51,6 +51,7 @@ cover/
 
 # Environments
 .env
+backend/.env
 .venv
 env/
 venv/
@@ -69,15 +70,17 @@ venv.bak/
 *.swp
 *.swo
 
-# OS files
+# OS / Office temp files
 .DS_Store
 Thumbs.db
+~$*
 
 # AI & Browser Sessions
 .browser_profile/
 *.browser_profile/
 .ai_cache.json
 *.ai_cache.json
+backend/deepseek/config.json
 
 # Archives
 *.zip

@@ -7,7 +7,7 @@ from typing import Any
 
 import pandas as pd
 
-from backend.analyzer.malware_ast import extract_code_snippet
+from backend.analyzer.scanners.malware_ast import extract_code_snippet
 
 _VALID_SEVERITIES = ("Critical", "High", "Medium", "Low")
 _SEVERITY_MAPPING = {

@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Báo Cáo Kiểm Định - $proj_esc</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background-color: #F8FAFC; color: #1E293B; line-height: 1.5; padding: 30px;
+  }
+  .report-container {
+    max-width: 1000px; margin: 0 auto; background: #FFFFFF; border: 1px solid #E2E8F0;
+    border-radius: 8px; padding: 36px; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+  }
+  .header-section {
+    display: flex; justify-content: space-between; align-items: flex-start;
+    border-bottom: 2px solid #E2E8F0; padding-bottom: 20px; margin-bottom: 24px;
+  }
+  .header-title h1 { font-size: 20px; font-weight: 700; color: #0F172A; margin-bottom: 4px; }
+  .header-title .subtitle { font-size: 13px; color: #64748B; }
+  .meta-badge { text-align: right; font-size: 12px; color: #64748B; line-height: 1.6; }
+  .no-print-banner {
+    background: #EFF6FF; border: 1px solid #BFDBFE; color: #1D4ED8; padding: 10px 16px;
+    border-radius: 6px; margin-bottom: 20px; font-size: 13px; text-align: center;
+  }
+  .summary-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 24px;
+  }
+  .summary-card {
+    background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 8px; padding: 18px; text-align: center;
+  }
+  .summary-card .card-label {
+    font-size: 11px; font-weight: 600; color: #64748B; text-transform: uppercase;
+    letter-spacing: 0.5px; margin-bottom: 6px;
+  }
+  .summary-card .card-value { font-size: 26px; font-weight: 800; margin-bottom: 2px; }
+  .summary-card .card-sub { font-size: 11px; color: #94A3B8; }
+  .stats-strip {
+    display: flex; justify-content: space-around; background: #F8FAFC; border: 1px solid #EEF2F6;
+    border-radius: 6px; padding: 12px; margin-bottom: 28px;
+  }
+  .stat-item { text-align: center; }
+  .stat-item .val { font-size: 16px; font-weight: 700; color: #0F172A; }
+  .stat-item .lbl { font-size: 11px; color: #64748B; }
+  .section-title {
+    font-size: 15px; font-weight: 700; color: #0F172A; margin: 28px 0 14px 0;
+    padding-bottom: 6px; border-bottom: 1px solid #E2E8F0;
+  }
+  .charts-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-bottom: 28px; }
+  .chart-box {
+    background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 8px; padding: 14px; text-align: center;
+  }
+  .chart-box img { max-width: 100%; height: auto; border-radius: 4px; }
+  table.report-table { width: 100%; border-collapse: collapse; margin-bottom: 24px; font-size: 13px; }
+  table.report-table th, table.report-table td {
+    padding: 10px 12px; text-align: left; border-bottom: 1px solid #E2E8F0;
+  }
+  table.report-table th {
+    background: #F8FAFC; color: #475569; font-weight: 600; font-size: 11px;
+    text-transform: uppercase; letter-spacing: 0.5px;
+  }
+  .progress-bar-bg {
+    background: #E2E8F0; border-radius: 4px; height: 6px; width: 100%; overflow: hidden; margin-top: 4px;
+  }
+  .progress-bar-fill { height: 100%; border-radius: 4px; }
+  .issue-card {
+    border: 1px solid #E2E8F0; border-left: 4px solid #B42318; border-radius: 6px;
+    padding: 14px; margin-bottom: 14px; background: #FFFFFF; page-break-inside: avoid;
+  }
+  .issue-card.high-sev { border-left-color: #D9622B; }
+  .issue-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+  .issue-badge {
+    font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 4px; color: #FFFFFF; display: inline-block;
+  }
+  .badge-critical { background: #B42318; }
+  .badge-high { background: #D9622B; }
+  .issue-location {
+    font-family: ui-monospace, SFMono-Regular, "Geist Mono", Consolas, monospace;
+    font-size: 12px; font-weight: 600; color: #0F172A; margin-left: 6px;
+  }
+  .issue-msg { font-size: 13px; color: #334155; margin-bottom: 8px; line-height: 1.4; }
+  pre.code-snippet {
+    background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 4px; padding: 8px 10px;
+    font-family: ui-monospace, SFMono-Regular, "Geist Mono", Consolas, monospace; font-size: 11px;
+    color: #1E293B; overflow-x: auto; margin: 8px 0; line-height: 1.45;
+  }
+  pre.code-snippet .err-line {
+    background: #FDECEC; color: #B42318; font-weight: 600; display: block; margin: 0 -10px; padding: 0 10px;
+  }
+  .remediation-box {
+    background: #F0FDF4; border: 1px solid #DCFCE7; border-radius: 4px; padding: 8px 10px;
+    font-size: 12px; color: #166534; margin-top: 6px;
+  }
+  @media print {
+    body { background: #FFFFFF; padding: 0; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .report-container { border: none; box-shadow: none; padding: 0; max-width: 100%; }
+    .no-print { display: none !important; }
+    .page-break { page-break-before: always; }
+    .issue-card { page-break-inside: avoid; }
+    @page { size: A4; margin: 12mm 15mm; }
+  }
+</style>
+</head>
+<body>
+<div class="report-container">
+  <div class="no-print no-print-banner">
+    <b>Báo cáo kỹ thuật độc lập</b> · Nhấn phím <b>Ctrl + P</b> để in hoặc xuất PDF chuẩn tài liệu.
+  </div>
+
+  <div class="header-section">
+    <div class="header-title">
+      <h1>Báo Cáo Kiểm Định Chất Lượng &amp; An Toàn Mã Nguồn</h1>
+      <div class="subtitle">Dự án: <b>$proj_esc</b> · Hệ thống đánh giá tự động đa tầng</div>
+    </div>
+    <div class="meta-badge">
+      <div>Phiên quét: <b>$session_str</b></div>
+      <div>Thời gian xuất: $now_str</div>
+    </div>
+  </div>
+
+  <div class="summary-grid">
+    <div class="summary-card">
+      <div class="card-label">Xếp loại &amp; Tổng điểm</div>
+      <div class="card-value" style="color: $tot_color;">
+        $grade <span style="font-size: 20px;">($total_score_str)</span>
+      </div>
+      <div class="card-sub">Thang điểm tổng hợp 0–100</div>
+    </div>
+    <div class="summary-card">
+      <div class="card-label">Chất lượng Code</div>
+      <div class="card-value" style="color: $qual_color;">$quality_score_str</div>
+      <div class="card-sub">Cấu trúc, PEP8, độ phức tạp</div>
+    </div>
+    <div class="summary-card">
+      <div class="card-label">An toàn Bảo mật</div>
+      <div class="card-value" style="color: $sec_color;">$security_score_str</div>
+      <div class="card-sub">SAST, CVE, hành vi mã độc</div>
+    </div>
+  </div>
+
+  <div class="stats-strip">
+    <div class="stat-item"><div class="val">$files_text</div><div class="lbl">Tệp tin</div></div>
+    <div class="stat-item"><div class="val">$loc_text</div><div class="lbl">Dòng mã (LOC)</div></div>
+    <div class="stat-item"><div class="val">$issues_text</div><div class="lbl">Tổng số lỗi</div></div>
+    <div class="stat-item">
+      <div class="val" style="color: #B42318;">$crit_cnt</div>
+      <div class="lbl">Nghiêm trọng</div>
+    </div>
+    <div class="stat-item">
+      <div class="val" style="color: #D9622B;">$high_cnt</div>
+      <div class="lbl">Mức cao</div>
+    </div>
+    <div class="stat-item">
+      <div class="val" style="color: #C79A0A;">$med_cnt</div>
+      <div class="lbl">Trung bình</div>
+    </div>
+    <div class="stat-item">
+      <div class="val" style="color: #5E7A94;">$low_cnt</div>
+      <div class="lbl">Mức thấp</div>
+    </div>
+  </div>
+
+  <div class="section-title">Điểm số Chi tiết 6 Tiêu chí Kiểm định</div>
+  <table class="report-table">
+    <thead>
+      <tr>
+        <th style="width: 24%;">Tiêu chí</th>
+        <th style="width: 46%;">Mô tả &amp; Công cụ đo lường</th>
+        <th style="width: 18%;">Điểm / 100</th>
+        <th style="width: 12%;">Hạng</th>
+      </tr>
+    </thead>
+    <tbody>
+      $crit_table_html
+    </tbody>
+  </table>
+
+  $ai_section_html
+
+  $charts_section
+
+  <div class="section-title">Danh sách Sự cố Bảo mật Nguy cơ Cao (Critical &amp; High)</div>
+  $issues_section_content
+
+  <div style="margin-top: 36px; padding-top: 14px; border-top: 1px solid #E2E8F0; text-align: center; font-size: 11px; color: #94A3B8;">
+    Báo cáo kỹ thuật được tạo tự động bởi Hệ thống Phân tích Chất lượng Mã Nguồn Desktop.
+  </div>
+</div>
+</body>
+</html>

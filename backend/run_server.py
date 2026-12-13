@@ -13,6 +13,7 @@ if str(ROOT_DIR) not in sys.path:
 
 # pylint: disable=wrong-import-position
 from backend.config import DB_DATABASE, DB_HOST, DB_PORT, SERVER_HOST, SERVER_PORT
+from backend.data.database.migrations import run_migrations
 from backend.network.socket_server import SocketServer
 
 logging.basicConfig(
@@ -34,7 +35,7 @@ def _print_banner() -> None:
   [*] Địa chỉ lắng nghe : {SERVER_HOST}:{SERVER_PORT}
   [*] CSDL MySQL        : {DB_HOST}:{DB_PORT} (Database: {DB_DATABASE})
   [*] Kiến trúc xử lý   : Multi-threaded TCP Socket Server (Framing)
-  [*] Bộ công cụ hỗ trợ : Radon, Pylint, Bandit, Pip-audit, Project Health
+  [*] Bộ công cụ hỗ trợ : Radon, Pylint, Bandit, Pip-audit, Project Health, Malware AST
 {sub_line}
   [i] Hướng dẫn: Nhấn Ctrl+C để dừng máy chủ an toàn.
 {line}
@@ -43,8 +44,13 @@ def _print_banner() -> None:
 
 
 def main() -> None:
-    """Khởi tạo và vận hành Socket Server."""
+    """Khởi tạo CSDL (migrations) và vận hành Socket Server."""
     _print_banner()
+
+    try:
+        run_migrations()
+    except Exception as exc:  # pylint: disable=broad-exception-caught
+        logger.warning("Cảnh báo di trú CSDL khi khởi động: %s", exc)
 
     server = SocketServer(host=SERVER_HOST, port=SERVER_PORT)
 

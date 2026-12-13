@@ -1,18 +1,11 @@
 """Module TCP Socket Server đa luồng xử lý các kết nối từ client."""
 
+from __future__ import annotations
+
 import logging
 import socket
-import sys
 import threading
-from pathlib import Path
-from typing import Optional
 
-# Đảm bảo đường dẫn import hoạt động khi chạy trực tiếp file này
-ROOT_DIR = Path(__file__).resolve().parents[2]
-if str(ROOT_DIR) not in sys.path:
-    sys.path.insert(0, str(ROOT_DIR))
-
-# pylint: disable=wrong-import-position
 from backend.config import SERVER_HOST, SERVER_PORT
 from backend.network import protocol, router
 
@@ -24,14 +17,14 @@ class SocketServer:
 
     def __init__(
         self,
-        host: Optional[str] = None,
-        port: Optional[int] = None,
+        host: str | None = None,
+        port: int | None = None,
     ) -> None:
         """Khởi tạo cấu hình máy chủ socket từ tham số hoặc backend.config."""
         self.host: str = host if host is not None else SERVER_HOST
         self.port: int = port if port is not None else SERVER_PORT
         self.is_running: bool = False
-        self.server_sock: Optional[socket.socket] = None
+        self.server_sock: socket.socket | None = None
         self._lock = threading.Lock()
 
     def handle_client(
@@ -51,8 +44,11 @@ class SocketServer:
             while self.is_running:
                 request = protocol.recv_json(client_sock)
                 if request is None:
-                    # Client đã ngắt kết nối an toàn
-                    logger.info("[-] Client %s:%s đã ngắt kết nối", client_addr[0], client_addr[1])
+                    logger.info(
+                        "[-] Client %s:%s đã ngắt kết nối",
+                        client_addr[0],
+                        client_addr[1],
+                    )
                     break
 
                 response = router.dispatch_request(request)
@@ -65,7 +61,12 @@ class SocketServer:
                     )
                     break
         except Exception as exc:  # pylint: disable=broad-exception-caught
-            logger.error("Lỗi giao tiếp với client %s:%s: %s", client_addr[0], client_addr[1], exc)
+            logger.error(
+                "Lỗi giao tiếp với client %s:%s: %s",
+                client_addr[0],
+                client_addr[1],
+                exc,
+            )
         finally:
             try:
                 client_sock.close()
@@ -84,7 +85,6 @@ class SocketServer:
 
         try:
             self.server_sock.bind((self.host, self.port))
-            # Nếu port được truyền là 0, cập nhật lại port thực tế được gán bởi HĐH
             if self.port == 0:
                 self.port = self.server_sock.getsockname()[1]
             self.server_sock.listen(10)
@@ -99,7 +99,6 @@ class SocketServer:
                 except (TimeoutError, socket.timeout):
                     continue
                 except OSError:
-                    # Socket đã bị đóng khi stop()
                     break
 
                 thread = threading.Thread(

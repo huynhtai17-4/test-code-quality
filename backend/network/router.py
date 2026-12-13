@@ -1,17 +1,9 @@
 """Module điều phối và định tuyến các yêu cầu từ Client tới Handler tương ứng."""
 
 import logging
-import sys
 from collections.abc import Callable
-from pathlib import Path
 from typing import Any
 
-# Đảm bảo đường dẫn import hoạt động khi chạy trực tiếp file này
-ROOT_DIR = Path(__file__).resolve().parents[2]
-if str(ROOT_DIR) not in sys.path:
-    sys.path.insert(0, str(ROOT_DIR))
-
-# pylint: disable=wrong-import-position
 from backend.handlers import (
     handle_check_ai_health,
     handle_create_issue,
@@ -26,6 +18,7 @@ from backend.handlers import (
     handle_list_issues,
     handle_list_projects,
     handle_run_analysis,
+    handle_update_ai_config,
     handle_update_config,
     handle_update_issue_status,
     handle_update_project,
@@ -58,6 +51,7 @@ ACTION_ROUTES: dict[str, HandlerType] = {
     # Nhóm trí tuệ nhân tạo (AI)
     "ai.explain_issue": handle_explain_issue,
     "ai.health": handle_check_ai_health,
+    "ai.config": handle_update_ai_config,
 }
 
 
@@ -71,14 +65,12 @@ def dispatch_request(request: Any) -> dict[str, Any]:
     Returns:
         dict: Kết quả phản hồi từ handler hoặc thông báo lỗi chuẩn.
     """
-    # 1. Kiểm tra request phải là dict
     if not isinstance(request, dict):
         return {
             "status": "error",
             "message": "Yêu cầu phải ở định dạng JSON đối tượng",
         }
 
-    # 2. Kiểm tra trường 'action'
     action = request.get("action")
     if not action or not isinstance(action, str):
         return {
@@ -87,8 +79,6 @@ def dispatch_request(request: Any) -> dict[str, Any]:
         }
 
     clean_action = action.strip()
-
-    # 3. Tìm kiếm handler
     handler_func = ACTION_ROUTES.get(clean_action)
     if not handler_func:
         return {
@@ -96,12 +86,10 @@ def dispatch_request(request: Any) -> dict[str, Any]:
             "message": f"Hành động '{clean_action}' không được hỗ trợ",
         }
 
-    # 4. Trích xuất data (tự động chuẩn hóa về dict nếu không phải dict)
     data = request.get("data")
     if not isinstance(data, dict):
         data = {}
 
-    # 5. Thực thi an toàn qua handler
     try:
         return handler_func(data)
     except Exception as exc:  # pylint: disable=broad-exception-caught

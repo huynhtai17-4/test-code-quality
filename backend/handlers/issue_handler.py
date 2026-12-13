@@ -1,25 +1,17 @@
-"""Handler xử lý các yêu cầu CRUD cho danh sách lỗi (issues)."""
+"""Handler xử lý các yêu cầu CRUD cho danh sách lỗi (issues) và hỗ trợ AI."""
 
-import sys
-from pathlib import Path
 from typing import Any
 
-# Đảm bảo đường dẫn import hoạt động khi chạy trực tiếp file này
-ROOT_DIR = Path(__file__).resolve().parents[2]
-if str(ROOT_DIR) not in sys.path:
-    sys.path.insert(0, str(ROOT_DIR))
-
-# pylint: disable=wrong-import-position
-from backend.database.repositories import issue_repo
+from backend.data.repository import issue_repository
 from backend.handlers._base import error_response, parse_positive_int, success_response
+from backend.services.ai_service import check_ai_health, explain_single_issue
 
 VALID_STATUSES = frozenset({"open", "in_progress", "fixed", "false_positive", "ignored"})
 VALID_SEVERITIES = frozenset({"info", "low", "medium", "high", "critical"})
 
 
 def handle_list_issues(data: dict[str, Any]) -> dict[str, Any]:
-    """
-    Lấy danh sách lỗi thuộc một phiên quét cụ thể.
+    """Lấy danh sách lỗi thuộc một phiên quét cụ thể.
 
     Hỗ trợ lọc tùy chọn theo: status, severity, tool.
     """
@@ -36,7 +28,7 @@ def handle_list_issues(data: dict[str, Any]) -> dict[str, Any]:
 
         mapped_status = "ignored" if status and str(status).lower() == "false_positive" else status
 
-        issues = issue_repo.get_issues_by_session(
+        issues = issue_repository.get_issues_by_session(
             session_id=session_id,
             status=mapped_status,
             severity=severity,
@@ -48,9 +40,7 @@ def handle_list_issues(data: dict[str, Any]) -> dict[str, Any]:
 
 
 def handle_update_issue_status(data: dict[str, Any]) -> dict[str, Any]:
-    """
-    Cập nhật trạng thái xử lý lỗi (open, in_progress, fixed, false_positive, ignored) và ghi chú.
-    """
+    """Cập nhật trạng thái xử lý lỗi (open, in_progress, fixed, false_positive, ignored) và ghi chú."""
     try:
         issue_id = parse_positive_int(data.get("issue_id"), "issue_id")
 
@@ -62,7 +52,7 @@ def handle_update_issue_status(data: dict[str, Any]) -> dict[str, Any]:
             return error_response(f"Trạng thái không hợp lệ. Phải thuộc: {valid_list}")
 
         note = data.get("note")
-        updated = issue_repo.update_issue_status(
+        updated = issue_repository.update_issue_status(
             issue_id=issue_id,
             status=raw_status,
             note=note,
@@ -76,18 +66,17 @@ def handle_delete_issue(data: dict[str, Any]) -> dict[str, Any]:
     """Xóa một lỗi theo issue_id."""
     try:
         issue_id = parse_positive_int(data.get("issue_id"), "issue_id")
-        deleted = issue_repo.delete_issue(issue_id)
+        deleted = issue_repository.delete_issue(issue_id)
         return success_response({"deleted": deleted})
     except Exception as exc:  # pylint: disable=broad-exception-caught
         return error_response(f"Lỗi khi xóa lỗi: {exc}")
 
 
 def handle_create_issue(data: dict[str, Any]) -> dict[str, Any]:
-    """
-    Thêm lỗi thủ công từ người dùng vào phiên quét.
+    """Thêm lỗi thủ công từ người dùng vào phiên quét.
 
     Yêu cầu: session_id, file (hoặc file_path), message.
-    Tùy chọn: line, severity (mặc định 'medium'), note, category (mặc định 'quality').
+    Tùy chọn: line, severity (mặc định 'medium'), note, category, code_snippet, remediation.
     """
     try:
         session_id = parse_positive_int(data.get("session_id"), "session_id")
@@ -113,7 +102,7 @@ def handle_create_issue(data: dict[str, Any]) -> dict[str, Any]:
         except (ValueError, TypeError):
             line_no = None
 
-        new_issue_id = issue_repo.create_issue(
+        new_issue_id = issue_repository.create_issue(
             session_id=session_id,
             file_path=file_path,
             message=message,
@@ -122,6 +111,8 @@ def handle_create_issue(data: dict[str, Any]) -> dict[str, Any]:
             category=str(data.get("category") or "quality").strip(),
             line_number=line_no,
             note=data.get("note"),
+            code_snippet=data.get("code_snippet"),
+            remediation=data.get("remediation"),
         )
         return success_response({"issue_id": new_issue_id})
     except Exception as exc:  # pylint: disable=broad-exception-caught
@@ -132,17 +123,16 @@ def handle_explain_issue(data: dict[str, Any]) -> dict[str, Any]:
     """Phân tích giải thích và đề xuất sửa lỗi bằng AI cho một issue cụ thể."""
     try:
         issue_id = parse_positive_int(data.get("issue_id"), "issue_id")
-        issue = issue_repo.get_issue_by_id(issue_id)
+        issue = issue_repository.get_issue_by_id(issue_id)
         if not issue:
             return error_response(f"Không tìm thấy lỗi với ID #{issue_id}")
 
-        from backend.services.ai_service import explain_single_issue  # pylint: disable=import-outside-toplevel
         ai_result = explain_single_issue(issue)
         ai_analysis = ai_result.get("ai_analysis", "")
         ai_triage = ai_result.get("ai_triage", "confirmed_risk")
         ai_patch = ai_result.get("ai_patch", "")
 
-        issue_repo.update_issue_ai(issue_id, ai_analysis, ai_triage, ai_patch)
+        issue_repository.update_issue_ai(issue_id, ai_analysis, ai_triage, ai_patch)
         issue["ai_analysis"] = ai_analysis
         issue["ai_triage"] = ai_triage
         issue["ai_patch"] = ai_patch
@@ -155,7 +145,6 @@ def handle_explain_issue(data: dict[str, Any]) -> dict[str, Any]:
 def handle_check_ai_health(data: dict[str, Any]) -> dict[str, Any]:
     """Kiểm tra tình trạng hoạt động của máy chủ DeepSeek AI Proxy."""
     try:
-        from backend.services.ai_service import check_ai_health  # pylint: disable=import-outside-toplevel
         endpoint = data.get("endpoint")
         res = check_ai_health(endpoint)
         return success_response(res)

@@ -1,16 +1,16 @@
 """Module phân tích chất lượng và bảo mật mã nguồn."""
 
 from .aggregator import aggregate_analysis_results
-from .dependency_audit import audit_dependencies
-from .malware_ast import analyze_malware, extract_code_snippet
-from .project_health import analyze_project_health
+from .scanners.dependency_audit import audit_dependencies
+from .scanners.malware_ast import analyze_malware, extract_code_snippet
+from .scanners.project_health import analyze_project_health
+from .scanners.security_bandit import analyze_bandit
 from .scoring import (
     build_criteria_scores,
     calculate_final_score,
     calculate_security_score,
     determine_grade,
 )
-from .security_bandit import analyze_bandit
 from .source_loader import (
     cleanup_workspace,
     clone_git_repo,

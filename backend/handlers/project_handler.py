@@ -1,22 +1,13 @@
 """Handler xử lý các yêu cầu CRUD cho đối tượng dự án (projects)."""
 
-import sys
-from pathlib import Path
 from typing import Any
 
-# Đảm bảo đường dẫn import hoạt động khi chạy trực tiếp file này
-ROOT_DIR = Path(__file__).resolve().parents[2]
-if str(ROOT_DIR) not in sys.path:
-    sys.path.insert(0, str(ROOT_DIR))
-
-# pylint: disable=wrong-import-position
-from backend.database.repositories import project_repo, session_repo
+from backend.data.repository import project_repository, session_repository
 from backend.handlers._base import error_response, parse_positive_int, success_response
 
 
 def handle_create_project(data: dict[str, Any]) -> dict[str, Any]:
-    """
-    Xử lý thêm mới dự án vào hệ thống.
+    """Xử lý thêm mới dự án vào hệ thống.
 
     Yêu cầu các trường: 'name', 'source_path' (hoặc 'path').
     """
@@ -32,7 +23,7 @@ def handle_create_project(data: dict[str, Any]) -> dict[str, Any]:
         description = data.get("description")
         language = str(data.get("language") or "python").strip()
 
-        proj_id = project_repo.create_project(
+        proj_id = project_repository.create_project(
             name=name,
             path=source_path,
             description=description,
@@ -46,9 +37,9 @@ def handle_create_project(data: dict[str, Any]) -> dict[str, Any]:
 def handle_list_projects(_data: dict[str, Any]) -> dict[str, Any]:
     """Lấy danh sách tất cả các dự án đã đăng ký trong hệ thống."""
     try:
-        projects = project_repo.get_all_projects()
+        projects = project_repository.get_all_projects()
         for proj in projects:
-            sessions = session_repo.get_sessions_by_project(proj["id"], limit=1)
+            sessions = session_repository.get_sessions_by_project(proj["id"], limit=1)
             if sessions:
                 proj["latest_session"] = sessions[0]
         return success_response(projects)
@@ -60,10 +51,10 @@ def handle_get_project(data: dict[str, Any]) -> dict[str, Any]:
     """Lấy thông tin chi tiết một dự án theo project_id."""
     try:
         project_id = parse_positive_int(data.get("project_id"), "project_id")
-        project = project_repo.get_project_by_id(project_id)
+        project = project_repository.get_project_by_id(project_id)
         if not project:
             return error_response(f"Không tìm thấy dự án với ID = {project_id}")
-        sessions = session_repo.get_sessions_by_project(project_id, limit=1)
+        sessions = session_repository.get_sessions_by_project(project_id, limit=1)
         if sessions:
             project["latest_session"] = sessions[0]
         return success_response(project)
@@ -91,7 +82,7 @@ def handle_update_project(data: dict[str, Any]) -> dict[str, Any]:
         if not fields:
             return error_response("Không có trường dữ liệu hợp lệ để cập nhật")
 
-        updated = project_repo.update_project(project_id, **fields)
+        updated = project_repository.update_project(project_id, **fields)
         return success_response({"updated": updated})
     except Exception as exc:  # pylint: disable=broad-exception-caught
         return error_response(f"Lỗi khi cập nhật dự án: {exc}")
@@ -101,7 +92,7 @@ def handle_delete_project(data: dict[str, Any]) -> dict[str, Any]:
     """Xóa dự án theo project_id (tự động xóa kèm các session và issue liên quan)."""
     try:
         project_id = parse_positive_int(data.get("project_id"), "project_id")
-        deleted = project_repo.delete_project(project_id)
+        deleted = project_repository.delete_project(project_id)
         return success_response({"deleted": deleted})
     except Exception as exc:  # pylint: disable=broad-exception-caught
         return error_response(f"Lỗi khi xóa dự án: {exc}")

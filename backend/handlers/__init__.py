@@ -1,7 +1,11 @@
 """Handlers package initialization."""
 
 from .analysis_handler import handle_run_analysis
-from .config_handler import handle_get_config, handle_update_config
+from .config_handler import (
+    handle_get_config,
+    handle_update_ai_config,
+    handle_update_config,
+)
 from .history_handler import handle_delete_history, handle_list_history
 from .issue_handler import (
     handle_check_ai_health,
@@ -41,4 +45,5 @@ __all__ = [
     # Config Handlers
     "handle_get_config",
     "handle_update_config",
+    "handle_update_ai_config",
 ]
