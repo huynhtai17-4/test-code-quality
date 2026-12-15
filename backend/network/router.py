@@ -71,30 +71,30 @@ def dieu_phoi_yeu_cau(request: Any) -> dict[str, Any]:
             "message": "Yêu cầu phải ở định dạng JSON đối tượng",
         }
 
-    action = request.get("action")
-    if not action or not isinstance(action, str):
+    hanh_dong = request.get("action")
+    if not hanh_dong or not isinstance(hanh_dong, str):
         return {
             "status": "error",
             "message": "Thiếu trường 'action' trong yêu cầu",
         }
 
-    clean_action = action.strip()
-    handler_func = ACTION_ROUTES.get(clean_action)
-    if not handler_func:
+    hanh_dong_chuan = hanh_dong.strip()
+    ham_xu_ly = ACTION_ROUTES.get(hanh_dong_chuan)
+    if not ham_xu_ly:
         return {
             "status": "error",
-            "message": f"Hành động '{clean_action}' không được hỗ trợ",
+            "message": f"Hành động '{hanh_dong_chuan}' không được hỗ trợ",
         }
 
-    data = request.get("data")
-    if not isinstance(data, dict):
-        data = {}
+    du_lieu = request.get("data")
+    if not isinstance(du_lieu, dict):
+        du_lieu = {}
 
     try:
-        return handler_func(data)
-    except Exception as exc:  # pylint: disable=broad-exception-caught
-        logger.exception("Lỗi bất thường khi xử lý hành động '%s': %s", clean_action, exc)
+        return ham_xu_ly(du_lieu)
+    except Exception as loi:  # pylint: disable=broad-exception-caught
+        logger.exception("Lỗi bất thường khi xử lý hành động '%s': %s", hanh_dong_chuan, loi)
         return {
             "status": "error",
-            "message": f"Lỗi nội bộ khi xử lý '{clean_action}': {exc}",
+            "message": f"Lỗi nội bộ khi xử lý '{hanh_dong_chuan}': {loi}",
         }

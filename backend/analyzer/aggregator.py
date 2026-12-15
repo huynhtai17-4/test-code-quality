@@ -9,8 +9,8 @@ import pandas as pd
 
 from backend.analyzer.scanners.malware_ast import trich_xuat_doan_ma
 
-_VALID_SEVERITIES = ("Critical", "High", "Medium", "Low")
-_SEVERITY_MAPPING = {
+_MUC_DO_HOP_LE = ("Critical", "High", "Medium", "Low")
+_BANG_ANH_XA_MUC_DO = {
     "CRITICAL": "Critical",
     "HIGH": "High",
     "MEDIUM": "Medium",
@@ -20,112 +20,112 @@ _SEVERITY_MAPPING = {
 
 
 def _chuan_hoa_danh_sach_loi(
-    *issue_lists: list[dict[str, Any]],
-    working_dir: Path | str | None = None,
+    *cac_danh_sach_loi: list[dict[str, Any]],
+    thu_muc_lam_viec: Path | str | None = None,
 ) -> pd.DataFrame:
     """Gom toàn bộ issues vào một danh sách phẳng và nạp vào pandas.DataFrame."""
-    flat_rows: list[dict[str, Any]] = []
+    danh_sach_dong: list[dict[str, Any]] = []
 
-    for issue_list in issue_lists:
-        for item in issue_list:
-            if not isinstance(item, dict):
+    for ds_loi in cac_danh_sach_loi:
+        for muc in ds_loi:
+            if not isinstance(muc, dict):
                 continue
-            raw_sev = str(item.get("severity", "Low")).strip().upper()
-            mapped_sev = _SEVERITY_MAPPING.get(raw_sev, "Low")
+            muc_do_tho = str(muc.get("severity", "Low")).strip().upper()
+            muc_do_chuan = _BANG_ANH_XA_MUC_DO.get(muc_do_tho, "Low")
 
-            raw_file = str(item.get("file", "")).replace("\\", "/")
-            raw_line = item.get("line")
+            tep_tho = str(muc.get("file", "")).replace("\\", "/")
+            dong_tho = muc.get("line")
             try:
-                line_no = int(raw_line) if raw_line is not None else 0
+                so_dong = int(dong_tho) if dong_tho is not None else 0
             except (ValueError, TypeError):
-                line_no = 0
+                so_dong = 0
 
-            remediation = str(item.get("remediation") or item.get("recommendation") or "")
-            snippet = str(item.get("code_snippet") or "")
-            if not snippet and line_no > 0 and working_dir:
-                file_target = Path(working_dir) / raw_file
-                snippet = trich_xuat_doan_ma(file_target, line_no)
+            huong_dan_sua = str(muc.get("remediation") or muc.get("recommendation") or "")
+            doan_ma = str(muc.get("code_snippet") or "")
+            if not doan_ma and so_dong > 0 and thu_muc_lam_viec:
+                duong_dan_tep = Path(thu_muc_lam_viec) / tep_tho
+                doan_ma = trich_xuat_doan_ma(duong_dan_tep, so_dong)
 
-            flat_rows.append({
-                "file": raw_file,
-                "line": line_no,
-                "tool": str(item.get("tool", "unknown")),
-                "severity": mapped_sev,
-                "message": str(item.get("message", "")),
-                "test_id": str(item.get("test_id", "")),
-                "remediation": remediation,
-                "code_snippet": snippet,
+            danh_sach_dong.append({
+                "file": tep_tho,
+                "line": so_dong,
+                "tool": str(muc.get("tool", "unknown")),
+                "severity": muc_do_chuan,
+                "message": str(muc.get("message", "")),
+                "test_id": str(muc.get("test_id", "")),
+                "remediation": huong_dan_sua,
+                "code_snippet": doan_ma,
             })
 
-    columns = ["file", "line", "tool", "severity", "message", "test_id", "remediation", "code_snippet"]
-    if not flat_rows:
-        return pd.DataFrame(columns=columns)
-    return pd.DataFrame(flat_rows, columns=columns)
+    cac_cot = ["file", "line", "tool", "severity", "message", "test_id", "remediation", "code_snippet"]
+    if not danh_sach_dong:
+        return pd.DataFrame(columns=cac_cot)
+    return pd.DataFrame(danh_sach_dong, columns=cac_cot)
 
 
-def _thong_ke_phan_bo_muc_do(df_issues: pd.DataFrame) -> dict[str, int]:
+def _thong_ke_phan_bo_muc_do(bang_loi: pd.DataFrame) -> dict[str, int]:
     """Sử dụng Pandas tính phân bố số lượng lỗi theo 4 mức độ nghiêm trọng."""
-    counts: dict[str, int] = {sev: 0 for sev in _VALID_SEVERITIES}
-    if not df_issues.empty and "severity" in df_issues.columns:
-        series_counts = df_issues["severity"].value_counts()
-        for sev in _VALID_SEVERITIES:
-            counts[sev] = int(series_counts.get(sev, 0))
-    return counts
+    bo_dem: dict[str, int] = {muc_do: 0 for muc_do in _MUC_DO_HOP_LE}
+    if not bang_loi.empty and "severity" in bang_loi.columns:
+        chuoi_thong_ke = bang_loi["severity"].value_counts()
+        for muc_do in _MUC_DO_HOP_LE:
+            bo_dem[muc_do] = int(chuoi_thong_ke.get(muc_do, 0))
+    return bo_dem
 
 
-def _trich_xuat_bang_chi_so_radon(radon_data: dict[str, Any]) -> pd.DataFrame:
+def _trich_xuat_bang_chi_so_radon(du_lieu_radon: dict[str, Any]) -> pd.DataFrame:
     """Trích xuất thông tin chỉ số cc và mi từ kết quả Radon thành DataFrame."""
-    rows: list[dict[str, Any]] = []
-    files_info = radon_data.get("files")
+    cac_dong: list[dict[str, Any]] = []
+    thong_tin_tep = du_lieu_radon.get("files")
 
-    if isinstance(files_info, list):
-        for item in files_info:
-            if isinstance(item, dict) and "file" in item:
-                rows.append({
-                    "file": str(item["file"]).replace("\\", "/"),
-                    "cc": item.get("cc") or item.get("complexity"),
-                    "mi": item.get("mi") or item.get("maintainability_index"),
+    if isinstance(thong_tin_tep, list):
+        for muc in thong_tin_tep:
+            if isinstance(muc, dict) and "file" in muc:
+                cac_dong.append({
+                    "file": str(muc["file"]).replace("\\", "/"),
+                    "cc": muc.get("cc") or muc.get("complexity"),
+                    "mi": muc.get("mi") or muc.get("maintainability_index"),
                 })
-    elif isinstance(files_info, dict):
-        for fname, metrics in files_info.items():
-            if isinstance(metrics, dict):
-                rows.append({
-                    "file": str(fname).replace("\\", "/"),
-                    "cc": metrics.get("cc") or metrics.get("complexity"),
-                    "mi": metrics.get("mi") or metrics.get("maintainability_index"),
+    elif isinstance(thong_tin_tep, dict):
+        for ten_tep, chi_so in thong_tin_tep.items():
+            if isinstance(chi_so, dict):
+                cac_dong.append({
+                    "file": str(ten_tep).replace("\\", "/"),
+                    "cc": chi_so.get("cc") or chi_so.get("complexity"),
+                    "mi": chi_so.get("mi") or chi_so.get("maintainability_index"),
                 })
 
-    if not rows:
+    if not cac_dong:
         return pd.DataFrame(columns=["file", "cc", "mi"])
-    return pd.DataFrame(rows)
+    return pd.DataFrame(cac_dong)
 
 
-def _lam_sach_ban_ghi_pandas(df: pd.DataFrame) -> list[dict[str, Any]]:
+def _lam_sach_ban_ghi_pandas(bang_du_lieu: pd.DataFrame) -> list[dict[str, Any]]:
     """Chuyển đổi DataFrame sang list[dict], thay thế các giá trị NaN bằng None."""
     return [
-        {k: (None if pd.isna(v) else v) for k, v in row.items()}
-        for row in df.to_dict(orient="records")
+        {khoa: (None if pd.isna(gia_tri) else gia_tri) for khoa, gia_tri in dong.items()}
+        for dong in bang_du_lieu.to_dict(orient="records")
     ]
 
 
 def _tong_hop_loi_theo_tep(
-    df_issues: pd.DataFrame,
-    df_radon: pd.DataFrame,
+    bang_loi: pd.DataFrame,
+    bang_radon: pd.DataFrame,
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     """Nhóm theo file, ghép nối chỉ số Radon và trích xuất danh sách Top rủi ro."""
-    count_cols = ["total_issues", "critical_count", "high_count", "medium_count", "low_count"]
+    cac_cot_dem = ["total_issues", "critical_count", "high_count", "medium_count", "low_count"]
 
-    if df_issues.empty:
-        if df_radon.empty:
+    if bang_loi.empty:
+        if bang_radon.empty:
             return [], []
-        base = df_radon.copy()
-        for col in count_cols:
-            base[col] = 0
+        bang_goc = bang_radon.copy()
+        for cot in cac_cot_dem:
+            bang_goc[cot] = 0
     else:
-        total_by_file = df_issues.groupby("file").size().reset_index(name="total_issues")
-        crosstab = (
-            pd.crosstab(df_issues["file"], df_issues["severity"])
-            .reindex(columns=list(_VALID_SEVERITIES), fill_value=0)
+        tong_theo_tep = bang_loi.groupby("file").size().reset_index(name="total_issues")
+        bang_cheo = (
+            pd.crosstab(bang_loi["file"], bang_loi["severity"])
+            .reindex(columns=list(_MUC_DO_HOP_LE), fill_value=0)
             .reset_index()
             .rename(columns={
                 "Critical": "critical_count",
@@ -134,27 +134,27 @@ def _tong_hop_loi_theo_tep(
                 "Low": "low_count",
             })
         )
-        stats = pd.merge(total_by_file, crosstab, on="file", how="left")
-        if not df_radon.empty:
-            base = pd.merge(stats, df_radon, on="file", how="outer")
+        thong_ke = pd.merge(tong_theo_tep, bang_cheo, on="file", how="left")
+        if not bang_radon.empty:
+            bang_goc = pd.merge(thong_ke, bang_radon, on="file", how="outer")
         else:
-            base = stats.copy()
-            base["cc"] = None
-            base["mi"] = None
+            bang_goc = thong_ke.copy()
+            bang_goc["cc"] = None
+            bang_goc["mi"] = None
 
-    for col in count_cols:
-        if col in base.columns:
-            base[col] = base[col].fillna(0).astype(int)
+    for cot in cac_cot_dem:
+        if cot in bang_goc.columns:
+            bang_goc[cot] = bang_goc[cot].fillna(0).astype(int)
         else:
-            base[col] = 0
+            bang_goc[cot] = 0
 
-    sorted_df = base.sort_values(
+    bang_sap_xep = bang_goc.sort_values(
         by=["critical_count", "high_count", "total_issues"],
         ascending=[False, False, False],
     )
-    top_5 = sorted_df.head(5).copy()
+    top_5_rui_ro = bang_sap_xep.head(5).copy()
 
-    return _lam_sach_ban_ghi_pandas(sorted_df), _lam_sach_ban_ghi_pandas(top_5)
+    return _lam_sach_ban_ghi_pandas(bang_sap_xep), _lam_sach_ban_ghi_pandas(top_5_rui_ro)
 
 
 def tong_hop_ket_qua_phan_tich(
@@ -182,7 +182,7 @@ def tong_hop_ket_qua_phan_tich(
     Returns:
         dict tổng hợp thống kê mức độ nghiêm trọng, file summary và top rủi ro.
     """
-    issue_lists = [
+    cac_danh_sach_loi = [
         pylint_data.get("issues", []),
         bandit_data.get("issues", []),
         audit_data.get("issues", []),
@@ -190,23 +190,23 @@ def tong_hop_ket_qua_phan_tich(
         radon_data.get("issues", []),
     ]
     if flake8_data and isinstance(flake8_data, dict):
-        issue_lists.append(flake8_data.get("issues", []))
+        cac_danh_sach_loi.append(flake8_data.get("issues", []))
     if malware_data and isinstance(malware_data, dict):
-        issue_lists.append(malware_data.get("issues", []))
+        cac_danh_sach_loi.append(malware_data.get("issues", []))
 
-    df_issues = _chuan_hoa_danh_sach_loi(*issue_lists, working_dir=working_dir)
+    bang_loi = _chuan_hoa_danh_sach_loi(*cac_danh_sach_loi, thu_muc_lam_viec=working_dir)
 
-    df_radon = _trich_xuat_bang_chi_so_radon(radon_data)
-    severity_dist = _thong_ke_phan_bo_muc_do(df_issues)
-    file_summary, top_risk_files = _tong_hop_loi_theo_tep(df_issues, df_radon)
+    bang_radon = _trich_xuat_bang_chi_so_radon(radon_data)
+    phan_bo_muc_do = _thong_ke_phan_bo_muc_do(bang_loi)
+    tong_hop_tep, tep_rui_ro_cao = _tong_hop_loi_theo_tep(bang_loi, bang_radon)
 
-    all_issues = df_issues.to_dict(orient="records") if not df_issues.empty else []
+    tat_ca_loi = bang_loi.to_dict(orient="records") if not bang_loi.empty else []
 
     return {
         "status": "ok",
-        "total_issues_count": len(all_issues),
-        "all_issues": all_issues,
-        "severity_distribution": severity_dist,
-        "file_summary": file_summary,
-        "top_risk_files": top_risk_files,
+        "total_issues_count": len(tat_ca_loi),
+        "all_issues": tat_ca_loi,
+        "severity_distribution": phan_bo_muc_do,
+        "file_summary": tong_hop_tep,
+        "top_risk_files": tep_rui_ro_cao,
     }

@@ -23,13 +23,13 @@ class PageHeader(QWidget):
         super().__init__(parent)
         self.setObjectName("PageHeaderWidget")
 
-        main_layout = QHBoxLayout(self)
-        main_layout.setContentsMargins(0, 0, 0, 0)
-        main_layout.setSpacing(16)
+        bo_cuc_chinh = QHBoxLayout(self)
+        bo_cuc_chinh.setContentsMargins(0, 0, 0, 0)
+        bo_cuc_chinh.setSpacing(16)
 
-        text_layout = QVBoxLayout()
-        text_layout.setContentsMargins(0, 0, 0, 0)
-        text_layout.setSpacing(3)
+        bo_cuc_chu = QVBoxLayout()
+        bo_cuc_chu.setContentsMargins(0, 0, 0, 0)
+        bo_cuc_chu.setSpacing(3)
 
         self._lbl_title = QLabel(title, self)
         self._lbl_title.setObjectName("PageTitle")
@@ -46,16 +46,16 @@ class PageHeader(QWidget):
         if not subtitle:
             self._lbl_subtitle.hide()
 
-        text_layout.addWidget(self._lbl_title)
-        text_layout.addWidget(self._lbl_subtitle)
-        main_layout.addLayout(text_layout)
+        bo_cuc_chu.addWidget(self._lbl_title)
+        bo_cuc_chu.addWidget(self._lbl_subtitle)
+        bo_cuc_chinh.addLayout(bo_cuc_chu)
 
-        main_layout.addStretch()
+        bo_cuc_chinh.addStretch()
 
         self._actions_layout = QHBoxLayout()
         self._actions_layout.setContentsMargins(0, 0, 0, 0)
         self._actions_layout.setSpacing(8)
-        main_layout.addLayout(self._actions_layout)
+        bo_cuc_chinh.addLayout(self._actions_layout)
 
     @property
     def lbl_title(self) -> QLabel:
@@ -73,9 +73,9 @@ class PageHeader(QWidget):
 
     def dat_phu_de(self, subtitle: str) -> None:
         """Cập nhật phụ đề kỹ thuật."""
-        clean_sub = str(subtitle).strip()
-        self._lbl_subtitle.setText(clean_sub)
-        self._lbl_subtitle.setVisible(bool(clean_sub))
+        phu_de_sach = str(subtitle).strip()
+        self._lbl_subtitle.setText(phu_de_sach)
+        self._lbl_subtitle.setVisible(bool(phu_de_sach))
 
     def them_nut_hanh_dong(self, button: QPushButton) -> None:
         """Thêm nút hành động vào phía bên phải của tiêu đề trang."""

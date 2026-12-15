@@ -22,71 +22,75 @@ from PyQt6.QtWidgets import (  # pylint: disable=no-name-in-module
 from frontend import config
 from frontend.ui import theme
 
-_NAV_ITEMS: tuple[tuple[int, str, str, str], ...] = (
-    (0, "projects", "Dự án", "Quản lý danh sách dự án (Ctrl+1)"),
-    (1, "analysis", "Phân tích", "Phân tích và kiểm định chất lượng mã nguồn (Ctrl+2)"),
-    (2, "issues", "Lỗi phát hiện", "Chi tiết lỗi phát hiện và đề xuất khắc phục (Ctrl+3)"),
-    (3, "history", "Lịch sử quét", "Lịch sử các phiên quét và so sánh chất lượng (Ctrl+4)"),
+_MUC_DIEU_HUONG: tuple[tuple[int, str, str, str], ...] = (
+    (0, "projects", "Dự án", "Quản lý danh sách dự án"),
+    (1, "analysis", "Phân tích", "Phân tích và kiểm định chất lượng mã nguồn"),
+    (2, "issues", "Lỗi phát hiện", "Chi tiết lỗi phát hiện và đề xuất khắc phục"),
+    (3, "history", "Lịch sử quét", "Lịch sử các phiên quét và so sánh chất lượng"),
 )
 
 
-def _paint_icon_pixmap(icon_type: str, color_hex: str, size: int = 16) -> QPixmap:
+def _ve_bieu_tuong_pixmap(loai_bieu_tuong: str, ma_mau: str, kich_thuoc: int = 16) -> QPixmap:
     """Vẽ icon tối giản nét mảnh 1.5px bằng QPainter cho Sidebar."""
-    pixmap = QPixmap(size, size)
-    pixmap.fill(Qt.GlobalColor.transparent)
+    anh_dem = QPixmap(kich_thuoc, kich_thuoc)
+    anh_dem.fill(Qt.GlobalColor.transparent)
 
-    painter = QPainter(pixmap)
-    painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+    but_ve = QPainter(anh_dem)
+    but_ve.setRenderHint(QPainter.RenderHint.Antialiasing)
 
-    pen = QPen(QColor(color_hex), 1.5)
-    pen.setCapStyle(Qt.PenCapStyle.RoundCap)
-    pen.setJoinStyle(Qt.PenJoinStyle.RoundJoin)
-    painter.setPen(pen)
+    net_ve = QPen(QColor(ma_mau), 1.5)
+    net_ve.setCapStyle(Qt.PenCapStyle.RoundCap)
+    net_ve.setJoinStyle(Qt.PenJoinStyle.RoundJoin)
+    but_ve.setPen(net_ve)
 
-    if icon_type == "projects":
-        painter.drawLine(2, 3, 5, 3)
-        painter.drawLine(5, 3, 7, 5)
-        painter.drawLine(7, 5, 14, 5)
-        painter.drawLine(14, 5, 14, 13)
-        painter.drawLine(14, 13, 2, 13)
-        painter.drawLine(2, 13, 2, 3)
-    elif icon_type == "analysis":
-        painter.drawLine(3, 13, 3, 8)
-        painter.drawLine(6, 13, 6, 4)
-        painter.drawLine(10, 13, 10, 7)
-        painter.drawLine(13, 13, 13, 3)
-        painter.drawLine(2, 14, 14, 14)
-    elif icon_type == "issues":
-        painter.drawLine(8, 2, 14, 13)
-        painter.drawLine(14, 13, 2, 13)
-        painter.drawLine(2, 13, 8, 2)
-        painter.drawLine(8, 5, 8, 9)
-        painter.drawPoint(8, 11)
-    elif icon_type == "history":
-        painter.drawEllipse(2, 2, 12, 12)
-        painter.drawLine(8, 4, 8, 8)
-        painter.drawLine(8, 8, 11, 8)
-    elif icon_type == "settings":
-        painter.drawEllipse(4, 4, 8, 8)
-        painter.drawLine(8, 1, 8, 3)
-        painter.drawLine(8, 13, 8, 15)
-        painter.drawLine(1, 8, 3, 8)
-        painter.drawLine(13, 8, 15, 8)
-        painter.drawLine(3, 3, 5, 5)
-        painter.drawLine(11, 11, 13, 13)
-        painter.drawLine(3, 13, 5, 11)
-        painter.drawLine(11, 5, 13, 3)
+    if loai_bieu_tuong == "projects":
+        but_ve.drawLine(2, 3, 5, 3)
+        but_ve.drawLine(5, 3, 7, 5)
+        but_ve.drawLine(7, 5, 14, 5)
+        but_ve.drawLine(14, 5, 14, 13)
+        but_ve.drawLine(14, 13, 2, 13)
+        but_ve.drawLine(2, 13, 2, 3)
+    elif loai_bieu_tuong == "analysis":
+        but_ve.drawLine(3, 13, 3, 8)
+        but_ve.drawLine(6, 13, 6, 4)
+        but_ve.drawLine(10, 13, 10, 7)
+        but_ve.drawLine(13, 13, 13, 3)
+        but_ve.drawLine(2, 14, 14, 14)
+    elif loai_bieu_tuong == "issues":
+        but_ve.drawLine(8, 2, 14, 13)
+        but_ve.drawLine(14, 13, 2, 13)
+        but_ve.drawLine(2, 13, 8, 2)
+        but_ve.drawLine(8, 5, 8, 9)
+        but_ve.drawPoint(8, 11)
+    elif loai_bieu_tuong == "history":
+        but_ve.drawEllipse(2, 2, 12, 12)
+        but_ve.drawLine(8, 4, 8, 8)
+        but_ve.drawLine(8, 8, 11, 8)
+    elif loai_bieu_tuong == "settings":
+        but_ve.drawEllipse(4, 4, 8, 8)
+        but_ve.drawLine(8, 1, 8, 3)
+        but_ve.drawLine(8, 13, 8, 15)
+        but_ve.drawLine(1, 8, 3, 8)
+        but_ve.drawLine(13, 8, 15, 8)
+        but_ve.drawLine(3, 3, 5, 5)
+        but_ve.drawLine(11, 11, 13, 13)
+        but_ve.drawLine(3, 13, 5, 11)
+        but_ve.drawLine(11, 5, 13, 3)
 
-    painter.end()
-    return pixmap
+    but_ve.end()
+    return anh_dem
 
 
-def _create_sidebar_icon(icon_type: str) -> QIcon:
+def _tao_bieu_tuong_thanh_ben(loai_bieu_tuong: str) -> QIcon:
     """Tạo QIcon 2 trạng thái: bình thường (#64748B) và kích hoạt (#FFFFFF)."""
-    icon = QIcon()
-    icon.addPixmap(_paint_icon_pixmap(icon_type, "#64748B"), QIcon.Mode.Normal, QIcon.State.Off)
-    icon.addPixmap(_paint_icon_pixmap(icon_type, "#FFFFFF"), QIcon.Mode.Normal, QIcon.State.On)
-    return icon
+    bieu_tuong = QIcon()
+    bieu_tuong.addPixmap(
+        _ve_bieu_tuong_pixmap(loai_bieu_tuong, "#64748B"), QIcon.Mode.Normal, QIcon.State.Off
+    )
+    bieu_tuong.addPixmap(
+        _ve_bieu_tuong_pixmap(loai_bieu_tuong, "#FFFFFF"), QIcon.Mode.Normal, QIcon.State.On
+    )
+    return bieu_tuong
 
 
 class SidebarWidget(QFrame):
@@ -107,77 +111,77 @@ class SidebarWidget(QFrame):
 
     def _khoi_tao_giao_dien(self) -> None:
         """Khởi tạo logo, nhóm nút điều hướng và thẻ trạng thái kết nối."""
-        layout = QVBoxLayout(self)
-        layout.setContentsMargins(0, 0, 0, 12)
-        layout.setSpacing(2)
+        bo_cuc = QVBoxLayout(self)
+        bo_cuc.setContentsMargins(0, 0, 0, 12)
+        bo_cuc.setSpacing(2)
 
-        lbl_logo = QLabel("Code Quality", self)
-        lbl_logo.setObjectName("SidebarLogo")
-        lbl_logo.setStyleSheet(
+        nhan_logo = QLabel("Code Quality", self)
+        nhan_logo.setObjectName("SidebarLogo")
+        nhan_logo.setStyleSheet(
             "color: #0F172A; font-size: 15px; font-weight: 700; padding: 16px 16px 12px 16px;"
         )
-        layout.addWidget(lbl_logo)
+        bo_cuc.addWidget(nhan_logo)
 
-        for idx, icon_key, label, tooltip in _NAV_ITEMS:
-            btn = self._build_nav_button(icon_key, label, tooltip)
-            self._btn_group.addButton(btn, idx)
-            layout.addWidget(btn)
+        for chi_so, khoa_bieu_tuong, nhan, goi_y in _MUC_DIEU_HUONG:
+            nut = self._tao_nut_dieu_huong(khoa_bieu_tuong, nhan, goi_y)
+            self._btn_group.addButton(nut, chi_so)
+            bo_cuc.addWidget(nut)
 
-        layout.addStretch()
-        layout.addWidget(self._create_server_card())
+        bo_cuc.addStretch()
+        bo_cuc.addWidget(self._tao_the_may_chu())
 
-        separator = QFrame(self)
-        separator.setObjectName("SidebarSeparator")
-        separator.setFrameShape(QFrame.Shape.HLine)
-        layout.addWidget(separator)
+        duong_ke_ngan = QFrame(self)
+        duong_ke_ngan.setObjectName("SidebarSeparator")
+        duong_ke_ngan.setFrameShape(QFrame.Shape.HLine)
+        bo_cuc.addWidget(duong_ke_ngan)
 
-        btn_settings = self._build_nav_button(
+        nut_cai_dat = self._tao_nut_dieu_huong(
             "settings",
             "Cài đặt",
-            "Cài đặt kết nối máy chủ và trọng số đánh giá (Ctrl+5)",
+            "Cài đặt kết nối máy chủ và trọng số đánh giá",
         )
-        self._btn_group.addButton(btn_settings, 4)
-        layout.addWidget(btn_settings)
+        self._btn_group.addButton(nut_cai_dat, 4)
+        bo_cuc.addWidget(nut_cai_dat)
 
         self._btn_group.idClicked.connect(self.tab_selected.emit)
         self.set_active_tab(0)
 
-    def _build_nav_button(self, icon_key: str, text: str, tooltip: str) -> QPushButton:
-        """Tạo nút điều hướng có icon 2 trạng thái và tooltip phím tắt."""
-        btn = QPushButton(text, self)
-        btn.setToolTip(tooltip)
-        btn.setIcon(_create_sidebar_icon(icon_key))
-        btn.setIconSize(QSize(16, 16))
-        btn.setCheckable(True)
-        return btn
+    def _tao_nut_dieu_huong(self, khoa_bieu_tuong: str, van_ban: str, goi_y: str) -> QPushButton:
+        """Tạo nút điều hướng có icon 2 trạng thái."""
+        nut = QPushButton(van_ban, self)
+        nut.setToolTip(goi_y)
+        nut.setIcon(_tao_bieu_tuong_thanh_ben(khoa_bieu_tuong))
+        nut.setIconSize(QSize(16, 16))
+        nut.setCheckable(True)
+        return nut
 
-    def _create_server_card(self) -> QFrame:
+    def _tao_the_may_chu(self) -> QFrame:
         """Tạo thẻ tóm tắt kết nối máy chủ ở đáy Sidebar."""
-        card = QFrame(self)
-        card.setObjectName("SidebarServerCard")
-        sc_layout = QVBoxLayout(card)
-        sc_layout.setContentsMargins(8, 6, 8, 6)
-        sc_layout.setSpacing(2)
+        the = QFrame(self)
+        the.setObjectName("SidebarServerCard")
+        bo_cuc_the = QVBoxLayout(the)
+        bo_cuc_the.setContentsMargins(8, 6, 8, 6)
+        bo_cuc_the.setSpacing(2)
 
-        lbl_title = QLabel("MÁY CHỦ", card)
-        lbl_title.setStyleSheet("color: #7E8B9B; font-size: 10px; font-weight: bold;")
+        nhan_tieu_de = QLabel("MÁY CHỦ", the)
+        nhan_tieu_de.setStyleSheet("color: #7E8B9B; font-size: 10px; font-weight: bold;")
         self._lbl_server_status = QLabel(
             f"● {config.SERVER_HOST}:{config.SERVER_PORT}",
-            card,
+            the,
         )
         self._lbl_server_status.setStyleSheet(
             f"color: {theme.GRADE_F}; font-size: 11px; font-weight: 500;"
         )
 
-        sc_layout.addWidget(lbl_title)
-        sc_layout.addWidget(self._lbl_server_status)
-        return card
+        bo_cuc_the.addWidget(nhan_tieu_de)
+        bo_cuc_the.addWidget(self._lbl_server_status)
+        return the
 
     def set_active_tab(self, index: int) -> None:
         """Đồng bộ trạng thái nút đang được chọn theo chỉ mục tab."""
-        btn = self._btn_group.button(index)
-        if btn and not btn.isChecked():
-            btn.setChecked(True)
+        nut = self._btn_group.button(index)
+        if nut and not nut.isChecked():
+            nut.setChecked(True)
 
     def update_server_status(self, is_alive: bool, host: str, port: int) -> None:
         """Cập nhật màu sắc và địa chỉ máy chủ hiển thị ở thẻ trạng thái."""
@@ -185,10 +189,10 @@ class SidebarWidget(QFrame):
             return
         if is_alive:
             self._lbl_server_status.setText(f"● {host}:{port}")
-            color = theme.GRADE_A
+            mau_sac = theme.GRADE_A
         else:
             self._lbl_server_status.setText("● Mất kết nối")
-            color = theme.GRADE_F
+            mau_sac = theme.GRADE_F
         self._lbl_server_status.setStyleSheet(
-            f"color: {color}; font-size: 11px; font-weight: 500;"
+            f"color: {mau_sac}; font-size: 11px; font-weight: 500;"
         )

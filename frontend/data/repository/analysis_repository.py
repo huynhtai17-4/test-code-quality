@@ -38,8 +38,8 @@ class AnalysisRepository:
 
     def luu_tep_bao_cao_html(self, file_path: str, html_content: str) -> None:
         """Ghi nội dung báo cáo HTML xuống đường dẫn tệp tin chỉ định."""
-        with open(file_path, "w", encoding="utf-8") as report_file:
-            report_file.write(html_content)
+        with open(file_path, "w", encoding="utf-8") as tep_bao_cao:
+            tep_bao_cao.write(html_content)
 
     @staticmethod
     def gom_loi_nghiem_trong_va_cao(
@@ -47,19 +47,19 @@ class AnalysisRepository:
         data: dict[str, Any],
     ) -> list[dict[str, Any]]:
         """Lọc và trả về danh sách lỗi mức Critical và High từ dữ liệu hoặc API."""
-        raw_issues = data.get("issues")
-        if not raw_issues and session_id:
+        danh_sach_loi_tho = data.get("issues")
+        if not danh_sach_loi_tho and session_id:
             try:
-                res = api_service.lay_danh_sach_loi(int(session_id))
-                if isinstance(res, dict) and res.get("status") == "ok":
-                    raw_issues = res.get("data", [])
-            except Exception as exc:  # pylint: disable=broad-exception-caught
-                logger.debug("Không thể lấy danh sách issues từ API: %s", exc)
+                phan_hoi = api_service.lay_danh_sach_loi(int(session_id))
+                if isinstance(phan_hoi, dict) and phan_hoi.get("status") == "ok":
+                    danh_sach_loi_tho = phan_hoi.get("data", [])
+            except Exception as ngoai_le:  # pylint: disable=broad-exception-caught
+                logger.debug("Không thể lấy danh sách issues từ API: %s", ngoai_le)
 
-        crit_high: list[dict[str, Any]] = []
-        if isinstance(raw_issues, list):
-            for item in raw_issues:
-                sev = str(item.get("severity") or "").capitalize()
-                if sev in ("Critical", "High"):
-                    crit_high.append(item)
-        return crit_high
+        loi_nghiem_trong_va_cao: list[dict[str, Any]] = []
+        if isinstance(danh_sach_loi_tho, list):
+            for su_co in danh_sach_loi_tho:
+                muc_do = str(su_co.get("severity") or "").capitalize()
+                if muc_do in ("Critical", "High"):
+                    loi_nghiem_trong_va_cao.append(su_co)
+        return loi_nghiem_trong_va_cao

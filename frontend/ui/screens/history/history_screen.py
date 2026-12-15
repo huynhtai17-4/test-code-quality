@@ -46,9 +46,9 @@ class HistoryView(QWidget):
         super().__init__(parent)
         self._project_id: int | None = None
         self._viewmodel = HistoryViewModel(self)
-        self._viewmodel.history_loaded.connect(self._on_history_loaded)
-        self._viewmodel.session_deleted.connect(self._on_session_deleted)
-        self._viewmodel.error_occurred.connect(self._on_history_error)
+        self._viewmodel.history_loaded.connect(self._khi_tai_lich_su_xong)
+        self._viewmodel.session_deleted.connect(self._khi_xoa_phien_xong)
+        self._viewmodel.error_occurred.connect(self._khi_tai_lich_su_loi)
         self._viewmodel.status_message.connect(self.status_message.emit)
 
         self._table_model = HistoryTableModel()
@@ -61,7 +61,7 @@ class HistoryView(QWidget):
         self.btn_delete = QPushButton("Xóa phiên quét", self)
         self.inline_notice = InlineNotice(parent=self)
         self.inline_notice.hide()
-        self.inline_notice.retry_clicked.connect(self._on_retry_clicked)
+        self.inline_notice.retry_clicked.connect(self._khi_nhan_thu_lai)
         self.chart_frame: QFrame = Panel(self)
 
         self._khoi_tao_giao_dien()
@@ -73,151 +73,156 @@ class HistoryView(QWidget):
 
     def _khoi_tao_giao_dien(self) -> None:
         """Xây dựng bố cục tiêu đề, biểu đồ xu hướng và bảng lịch sử."""
-        main_layout = QVBoxLayout(self)
-        main_layout.setContentsMargins(32, 28, 32, 24)
-        main_layout.setSpacing(16)
+        bo_cuc_chinh = QVBoxLayout(self)
+        bo_cuc_chinh.setContentsMargins(32, 28, 32, 24)
+        bo_cuc_chinh.setSpacing(16)
 
-        header = PageHeader(
+        tieu_de_trang = PageHeader(
             title="Lịch sử quét",
             subtitle="Theo dõi xu hướng chất lượng và so sánh kết quả giữa các phiên kiểm định",
             parent=self,
         )
-        self.btn_compare.clicked.connect(self._on_compare_clicked)
-        self.btn_view_issues.clicked.connect(self._on_view_issues_clicked)
+        self.btn_compare.clicked.connect(self._khi_nhan_so_sanh)
+        self.btn_view_issues.clicked.connect(self._khi_nhan_xem_loi)
         self.btn_delete.setProperty("role", "danger")
-        self.btn_delete.clicked.connect(self._on_delete_clicked)
-        for btn in (self.btn_compare, self.btn_view_issues, self.btn_delete):
-            btn.setEnabled(False)
-            header.them_nut_hanh_dong(btn)
-        main_layout.addWidget(header)
-        main_layout.addWidget(self.inline_notice)
+        self.btn_delete.clicked.connect(self._khi_nhan_xoa)
+        for nut in (self.btn_compare, self.btn_view_issues, self.btn_delete):
+            nut.setEnabled(False)
+            tieu_de_trang.them_nut_hanh_dong(nut)
+        bo_cuc_chinh.addWidget(tieu_de_trang)
+        bo_cuc_chinh.addWidget(self.inline_notice)
 
-        chart_layout = QVBoxLayout(self.chart_frame)
-        chart_layout.setContentsMargins(16, 14, 16, 12)
-        chart_layout.setSpacing(6)
-        lbl_title = QLabel("Xu hướng điểm số chất lượng qua các phiên kiểm định", self.chart_frame)
-        lbl_title.setStyleSheet("font-size: 13px; font-weight: 600; color: #0F172A; border: none;")
-        chart_layout.addWidget(lbl_title)
-        chart_layout.addWidget(self.trend_canvas)
+        bo_cuc_bieu_do = QVBoxLayout(self.chart_frame)
+        bo_cuc_bieu_do.setContentsMargins(16, 14, 16, 12)
+        bo_cuc_bieu_do.setSpacing(6)
+        nhan_tieu_de = QLabel(
+            "Xu hướng điểm số chất lượng qua các phiên kiểm định", self.chart_frame
+        )
+        nhan_tieu_de.setStyleSheet(
+            "font-size: 13px; font-weight: 600; color: #0F172A; border: none;"
+        )
+        bo_cuc_bieu_do.addWidget(nhan_tieu_de)
+        bo_cuc_bieu_do.addWidget(self.trend_canvas)
         self.chart_frame.hide()
-        main_layout.addWidget(self.chart_frame)
-        main_layout.addWidget(self._create_table_section(), 1)
+        bo_cuc_chinh.addWidget(self.chart_frame)
+        bo_cuc_chinh.addWidget(self._tao_khu_vuc_bang(), 1)
 
-    def _create_table_section(self) -> QWidget:
+    def _tao_khu_vuc_bang(self) -> QWidget:
         """Tạo khu vực bảng dữ liệu phiên quét và chân trang."""
-        container = QWidget(self)
-        container_layout = QVBoxLayout(container)
-        container_layout.setContentsMargins(0, 0, 0, 0)
-        container_layout.setSpacing(10)
+        khung_chua = QWidget(self)
+        bo_cuc_khung = QVBoxLayout(khung_chua)
+        bo_cuc_khung.setContentsMargins(0, 0, 0, 0)
+        bo_cuc_khung.setSpacing(10)
 
         self.table_view.setModel(self._table_model)
         self.table_view.setItemDelegateForColumn(3, PillBadgeDelegate("grade", self.table_view))
         chuan_hoa_giao_dien_bang(self.table_view, stretch_col=1, numeric_cols=(2, 4, 5, 6))
         self.table_view.setSelectionMode(QAbstractItemView.SelectionMode.ExtendedSelection)
-        self.table_view.doubleClicked.connect(self._on_row_double_clicked)
-        sel_model = self.table_view.selectionModel()
-        if sel_model:
-            sel_model.selectionChanged.connect(self._on_selection_changed)
+        self.table_view.doubleClicked.connect(self._khi_nhap_dup_dong)
+        mo_hinh_chon = self.table_view.selectionModel()
+        if mo_hinh_chon:
+            mo_hinh_chon.selectionChanged.connect(self._khi_thay_doi_lua_chon)
 
-        table_panel = Panel(self)
-        panel_layout = QVBoxLayout(table_panel)
-        panel_layout.setContentsMargins(0, 0, 0, 0)
-        panel_layout.addWidget(self.table_view)
+        khung_bang = Panel(self)
+        bo_cuc_bang = QVBoxLayout(khung_bang)
+        bo_cuc_bang.setContentsMargins(0, 0, 0, 0)
+        bo_cuc_bang.addWidget(self.table_view)
 
-        empty_state = EmptyState(
+        trang_thai_trong = EmptyState(
             title="Chưa có lịch sử phân tích",
             description="Dự án này chưa có phiên kiểm định nào. Hãy chạy phân tích để ghi nhận.",
             parent=self,
         )
-        self.content_stack.addWidget(table_panel)
-        self.content_stack.addWidget(empty_state)
-        container_layout.addLayout(self.content_stack, 1)
+        self.content_stack.addWidget(khung_bang)
+        self.content_stack.addWidget(trang_thai_trong)
+        bo_cuc_khung.addLayout(self.content_stack, 1)
 
-        footer = QHBoxLayout()
-        footer.setContentsMargins(0, 4, 0, 0)
+        chan_trang = QHBoxLayout()
+        chan_trang.setContentsMargins(0, 4, 0, 0)
         self.lbl_count.setStyleSheet(f"color: {TEXT_MUTED}; font-size: 12px;")
-        footer.addStretch()
-        footer.addWidget(self.lbl_count)
-        container_layout.addLayout(footer)
-        return container
+        chan_trang.addStretch()
+        chan_trang.addWidget(self.lbl_count)
+        bo_cuc_khung.addLayout(chan_trang)
+        return khung_chua
 
-    def _on_selection_changed(self, _sel: QItemSelection, _desel: QItemSelection) -> None:
+    def _khi_thay_doi_lua_chon(self, _sel: QItemSelection, _desel: QItemSelection) -> None:
         """Cập nhật trạng thái bật/tắt các nút thao tác theo số dòng đang chọn."""
-        count = len(self.table_view.selectionModel().selectedRows())
-        self.btn_compare.setEnabled(count == 2)
-        self.btn_view_issues.setEnabled(count == 1)
-        self.btn_delete.setEnabled(count >= 1)
+        so_luong = len(self.table_view.selectionModel().selectedRows())
+        self.btn_compare.setEnabled(so_luong == 2)
+        self.btn_view_issues.setEnabled(so_luong == 1)
+        self.btn_delete.setEnabled(so_luong >= 1)
 
-    def _on_compare_clicked(self) -> None:
+    def _khi_nhan_so_sanh(self) -> None:
         """Mở hộp thoại so sánh giữa 2 phiên quét đang được chọn."""
-        indexes = self.table_view.selectionModel().selectedRows()
-        if len(indexes) != 2:
+        cac_chi_muc = self.table_view.selectionModel().selectedRows()
+        if len(cac_chi_muc) != 2:
             return
-        sess_1 = self._table_model.lay_phien_tai_dong(indexes[0].row())
-        sess_2 = self._table_model.lay_phien_tai_dong(indexes[1].row())
-        if sess_1 and sess_2:
-            ComparisonDialog(sess_1, sess_2, self).exec()
+        phien_1 = self._table_model.lay_phien_tai_dong(cac_chi_muc[0].row())
+        phien_2 = self._table_model.lay_phien_tai_dong(cac_chi_muc[1].row())
+        if phien_1 and phien_2:
+            ComparisonDialog(phien_1, phien_2, self).exec()
 
-    def _open_session_at_row(self, row: int) -> None:
+    def _mo_phien_tai_dong(self, dong: int) -> None:
         """Phát tín hiệu mở danh sách lỗi của phiên quét tại hàng chỉ định."""
-        sess = self._table_model.lay_phien_tai_dong(row)
-        if sess and sess.get("id") is not None:
-            sid = int(sess["id"])
-            self.open_session_issues.emit(sid)
-            self.status_message.emit(f"Chuyển đến danh sách lỗi của phiên #{sid}.")
+        phien = self._table_model.lay_phien_tai_dong(dong)
+        if phien and phien.get("id") is not None:
+            ma_phien = int(phien["id"])
+            self.open_session_issues.emit(ma_phien)
+            self.status_message.emit(f"Chuyển đến danh sách lỗi của phiên #{ma_phien}.")
 
-    def _on_view_issues_clicked(self) -> None:
+    def _khi_nhan_xem_loi(self) -> None:
         """Chuyển sang màn hình Issues cho phiên đang chọn."""
-        indexes = self.table_view.selectionModel().selectedRows()
-        if len(indexes) == 1:
-            self._open_session_at_row(indexes[0].row())
+        cac_chi_muc = self.table_view.selectionModel().selectedRows()
+        if len(cac_chi_muc) == 1:
+            self._mo_phien_tai_dong(cac_chi_muc[0].row())
 
-    def _on_row_double_clicked(self, index: QModelIndex) -> None:
+    def _khi_nhap_dup_dong(self, chi_muc: QModelIndex) -> None:
         """Nhấp đúp chuột vào một phiên để chuyển nhanh sang xem lỗi."""
-        self._open_session_at_row(index.row())
+        self._mo_phien_tai_dong(chi_muc.row())
 
-    def _on_delete_clicked(self) -> None:
+    def _khi_nhan_xoa(self) -> None:
         """Xác nhận và xóa một hoặc nhiều phiên quét qua ViewModel."""
-        indexes = self.table_view.selectionModel().selectedRows()
-        if not indexes:
+        cac_chi_muc = self.table_view.selectionModel().selectedRows()
+        if not cac_chi_muc:
             return
-        confirm = QMessageBox.question(
+        xac_nhan = QMessageBox.question(
             self,
             "Xác nhận xóa phiên quét",
-            f"Bạn có chắc chắn muốn xóa {len(indexes)} phiên quét đã chọn khỏi hệ thống?\n"
+            f"Bạn có chắc chắn muốn xóa {len(cac_chi_muc)} phiên quét đã chọn khỏi hệ thống?\n"
             "Toàn bộ kết quả điểm số và danh sách lỗi liên quan sẽ bị xóa vĩnh viễn.",
             QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
             QMessageBox.StandardButton.No,
         )
-        if confirm != QMessageBox.StandardButton.Yes:
+        if xac_nhan != QMessageBox.StandardButton.Yes:
             return
-        deleted_ids = [
-            int(sess["id"])
-            for idx in indexes
-            if (sess := self._table_model.lay_phien_tai_dong(idx.row())) and sess.get("id") is not None
+        danh_sach_ma_xoa = [
+            int(phien["id"])
+            for chi_muc in cac_chi_muc
+            if (phien := self._table_model.lay_phien_tai_dong(chi_muc.row()))
+            and phien.get("id") is not None
         ]
-        for sid in deleted_ids:
-            self._table_model.xoa_dong_phien(sid)
-            self._viewmodel.xoa_phien_quet(sid)
-        self._update_view_state()
+        for ma_phien in danh_sach_ma_xoa:
+            self._table_model.xoa_dong_phien(ma_phien)
+            self._viewmodel.xoa_phien_quet(ma_phien)
+        self._cap_nhat_trang_thai_giao_dien()
 
-    def _on_session_deleted(self, session_id: int) -> None:
+    def _khi_xoa_phien_xong(self, ma_phien: int) -> None:
         """Cập nhật giao diện sau khi một phiên bị xóa."""
-        self._table_model.xoa_dong_phien(session_id)
-        self._update_view_state()
+        self._table_model.xoa_dong_phien(ma_phien)
+        self._cap_nhat_trang_thai_giao_dien()
 
-    def _update_view_state(self) -> None:
+    def _cap_nhat_trang_thai_giao_dien(self) -> None:
         """Cập nhật biểu đồ xu hướng, nhãn số lượng và trạng thái rỗng."""
-        sessions = self._table_model.lay_tat_ca_phien()
-        self.lbl_count.setText(f"Tổng số phiên: {len(sessions)}")
-        self.content_stack.setCurrentIndex(0 if sessions else 1)
-        self.chart_frame.setVisible(len(sessions) >= 2)
-        if not sessions:
+        danh_sach_phien = self._table_model.lay_tat_ca_phien()
+        self.lbl_count.setText(f"Tổng số phiên: {len(danh_sach_phien)}")
+        self.content_stack.setCurrentIndex(0 if danh_sach_phien else 1)
+        self.chart_frame.setVisible(len(danh_sach_phien) >= 2)
+        if not danh_sach_phien:
             self.trend_canvas.ve_trang_thai_trong("Chưa có phiên phân tích nào")
-        elif len(sessions) >= 2:
-            self.trend_canvas.ve_bieu_do_xu_huong(sessions)
+        elif len(danh_sach_phien) >= 2:
+            self.trend_canvas.ve_bieu_do_xu_huong(danh_sach_phien)
 
-    def _on_retry_clicked(self) -> None:
+    def _khi_nhan_thu_lai(self) -> None:
         """Thử tải lại lịch sử quét khi bấm nút Thử lại trên InlineNotice."""
         if self._project_id is not None:
             self.tai_lich_su_du_an(self._project_id)
@@ -228,22 +233,24 @@ class HistoryView(QWidget):
         self.inline_notice.hide()
         self._viewmodel.tai_lich_su_du_an(project_id)
 
-    def _on_history_loaded(self, sessions: list[dict[str, Any]], _project_id: int) -> None:
+    def _khi_tai_lich_su_xong(self, danh_sach_phien: list[dict[str, Any]], _ma_du_an: int) -> None:
         """Cập nhật danh sách phiên quét và biểu đồ khi nạp thành công."""
-        self._table_model.nap_lich_su_phien(sessions)
-        self._update_view_state()
+        self._table_model.nap_lich_su_phien(danh_sach_phien)
+        self._cap_nhat_trang_thai_giao_dien()
 
-    def _on_history_error(self, err_msg: str) -> None:
+    def _khi_tai_lich_su_loi(self, thong_bao_loi: str) -> None:
         """Hiển thị thông báo lỗi khi không thể nạp lịch sử."""
         self.inline_notice.hien_thi_thong_bao(
-            f"Lỗi khi tải lịch sử quét: {err_msg}", notice_type="error", action_text="Thử lại"
+            f"Lỗi khi tải lịch sử quét: {thong_bao_loi}",
+            notice_type="error",
+            action_text="Thử lại",
         )
 
     def nap_lich_su_phien(self, sessions: list[dict[str, Any]], project_id: int | None = None) -> None:
         """Nạp trực tiếp danh sách phiên quét vào màn hình."""
         self._project_id = project_id
         self._table_model.nap_lich_su_phien(sessions)
-        self._update_view_state()
+        self._cap_nhat_trang_thai_giao_dien()
 
 
 HistoryScreen = HistoryView

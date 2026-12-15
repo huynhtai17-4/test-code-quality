@@ -22,41 +22,41 @@ class HistoryViewModel(BaseViewModel):
         repository: HistoryRepository | None = None,
     ) -> None:
         super().__init__(parent)
-        self._repository = repository or HistoryRepository()
+        self._kho_du_lieu = repository or HistoryRepository()
 
     def tai_lich_su_du_an(self, project_id: int) -> None:
         """Tải danh sách các phiên kiểm định của dự án qua Repository."""
-        def _do_load() -> dict[str, Any]:
-            return self._repository.lay_lich_su_quet(project_id)
+        def _thuc_hien_tai() -> dict[str, Any]:
+            return self._kho_du_lieu.lay_lich_su_quet(project_id)
 
-        def _on_success(response: dict[str, Any]) -> None:
-            raw_sessions = response.get("history") or response.get("data") or []
-            sessions = list(raw_sessions) if isinstance(raw_sessions, list) else []
-            self.history_loaded.emit(sessions, project_id)
-            self.status_message.emit(f"Đã tải {len(sessions)} phiên phân tích trong lịch sử.")
+        def _khi_thanh_cong(phan_hoi: dict[str, Any]) -> None:
+            ds_phien_tho = phan_hoi.get("history") or phan_hoi.get("data") or []
+            ds_phien = list(ds_phien_tho) if isinstance(ds_phien_tho, list) else []
+            self.history_loaded.emit(ds_phien, project_id)
+            self.status_message.emit(f"Đã tải {len(ds_phien)} phiên phân tích trong lịch sử.")
 
-        def _on_error(error_msg: str) -> None:
-            self.error_occurred.emit(error_msg)
-            self.status_message.emit(f"Lỗi tải lịch sử quét: {error_msg}")
+        def _khi_loi(thong_bao_loi: str) -> None:
+            self.error_occurred.emit(thong_bao_loi)
+            self.status_message.emit(f"Lỗi tải lịch sử quét: {thong_bao_loi}")
 
         self._chay_tac_vu_bat_dong_bo(
-            task_fn=_do_load,
-            on_success=_on_success,
-            on_error=_on_error,
+            task_fn=_thuc_hien_tai,
+            on_success=_khi_thanh_cong,
+            on_error=_khi_loi,
             loading_status=f"Đang tải lịch sử phiên quét dự án #{project_id}...",
         )
 
     def xoa_phien_quet(self, session_id: int) -> None:
         """Xóa một phiên kiểm định khỏi lịch sử qua Repository."""
-        def _do_delete() -> dict[str, Any]:
-            return self._repository.xoa_lich_su_quet(session_id)
+        def _thuc_hien_xoa() -> dict[str, Any]:
+            return self._kho_du_lieu.xoa_lich_su_quet(session_id)
 
-        def _on_success(_response: dict[str, Any]) -> None:
+        def _khi_thanh_cong(_phan_hoi: dict[str, Any]) -> None:
             self.session_deleted.emit(session_id)
             self.status_message.emit(f"Đã xóa phiên #{session_id} khỏi lịch sử.")
 
         self._chay_tac_vu_bat_dong_bo(
-            task_fn=_do_delete,
-            on_success=_on_success,
+            task_fn=_thuc_hien_xoa,
+            on_success=_khi_thanh_cong,
             loading_status=f"Đang xóa phiên #{session_id}...",
         )

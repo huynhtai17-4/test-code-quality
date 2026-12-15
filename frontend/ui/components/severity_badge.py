@@ -11,7 +11,7 @@ from frontend.ui.theme import (
 )
 
 # Cấu hình màu chữ và màu nền mờ nhạt (~12-15% alpha) cho từng mức
-_BADGE_STYLES: dict[str, dict[str, str]] = {
+_KIEU_HUY_HIEU: dict[str, dict[str, str]] = {
     "Critical": {
         "text": SEV_CRITICAL,
         "bg": "#FDF2F2",
@@ -38,7 +38,7 @@ _BADGE_STYLES: dict[str, dict[str, str]] = {
     },
 }
 
-_NORMALIZED_KEYS: dict[str, str] = {
+_KHOA_CHUAN_HOA: dict[str, str] = {
     "critical": "Critical",
     "nghiêm trọng": "Critical",
     "nghiem trong": "Critical",
@@ -76,19 +76,19 @@ class SeverityBadge(QLabel):  # pylint: disable=too-few-public-methods
 
     def dat_muc_do_nghiem_trong(self, severity: str) -> None:
         """Cập nhật mức độ nghiêm trọng và định dạng giao diện tương ứng."""
-        clean_key = str(severity).strip().lower()
-        canonical_key = _NORMALIZED_KEYS.get(clean_key, "Low")
-        style_info = _BADGE_STYLES[canonical_key]
+        khoa_sach = str(severity).strip().lower()
+        khoa_chuan = _KHOA_CHUAN_HOA.get(khoa_sach, "Low")
+        thong_tin_kieu = _KIEU_HUY_HIEU[khoa_chuan]
 
-        display_text = (
-            style_info["label"] if self.show_vietnamese else canonical_key
+        chuoi_hien_thi = (
+            thong_tin_kieu["label"] if self.show_vietnamese else khoa_chuan
         )
-        self.setText(display_text)
+        self.setText(chuoi_hien_thi)
 
         self.setStyleSheet(
-            f"background-color: {style_info['bg']};"
-            f"color: {style_info['text']};"
-            f"border: 1px solid {style_info['border']};"
+            f"background-color: {thong_tin_kieu['bg']};"
+            f"color: {thong_tin_kieu['text']};"
+            f"border: 1px solid {thong_tin_kieu['border']};"
             "border-radius: 3px;"
             "padding: 2px 8px;"
             "font-size: 11px;"

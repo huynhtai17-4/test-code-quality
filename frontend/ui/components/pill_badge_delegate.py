@@ -16,21 +16,21 @@ from PyQt6.QtWidgets import (  # pylint: disable=no-name-in-module
 
 from frontend.ui.theme import lay_phong_chu_code
 
-_SEV_PILL_CONFIG: dict[str, dict[str, str]] = {
+_CAU_HINH_VIEN_MUC_DO: dict[str, dict[str, str]] = {
     "Critical": {"bg": "#FEE2E2", "border": "#FCA5A5", "text": "#991B1B"},
     "High": {"bg": "#FFEDD5", "border": "#FDBA74", "text": "#9A3412"},
     "Medium": {"bg": "#FEF3C7", "border": "#FCD34D", "text": "#92400E"},
     "Low": {"bg": "#E0F2FE", "border": "#BAE6FD", "text": "#075985"},
 }
 
-_STATUS_PILL_CONFIG: dict[str, dict[str, str]] = {
+_CAU_HINH_VIEN_TRANG_THAI: dict[str, dict[str, str]] = {
     "chưa sửa": {"bg": "#F1F5F9", "border": "#CBD5E1", "text": "#475569", "icon": "•"},
     "đang sửa": {"bg": "#EFF6FF", "border": "#BFDBFE", "text": "#1D4ED8", "icon": "⚙"},
     "đã sửa": {"bg": "#ECFDF5", "border": "#A7F3D0", "text": "#047857", "icon": "✔"},
     "báo sai": {"bg": "#F3F4F6", "border": "#E5E7EB", "text": "#6B7280", "icon": "✕"},
 }
 
-_TOOL_PILL_CONFIG: dict[str, dict[str, str]] = {
+_CAU_HINH_VIEN_CONG_CU: dict[str, dict[str, str]] = {
     "pip-audit": {"bg": "#F8FAFC", "border": "#E2E8F0", "text": "#334155"},
     "bandit": {"bg": "#FFF1F2", "border": "#FFE4E6", "text": "#BE123C"},
     "radon": {"bg": "#F0FDF4", "border": "#DCFCE7", "text": "#15803D"},
@@ -40,7 +40,7 @@ _TOOL_PILL_CONFIG: dict[str, dict[str, str]] = {
     "flake8": {"bg": "#FAF5FF", "border": "#F3E8FF", "text": "#6B21A8"},
 }
 
-_GRADE_PILL_CONFIG: dict[str, dict[str, str]] = {
+_CAU_HINH_VIEN_XEP_LOAI: dict[str, dict[str, str]] = {
     "A": {"bg": "#ECFDF5", "border": "#A7F3D0", "text": "#047857"},
     "B": {"bg": "#EFF6FF", "border": "#BFDBFE", "text": "#1D4ED8"},
     "C": {"bg": "#FEF3C7", "border": "#FCD34D", "text": "#92400E"},
@@ -82,42 +82,42 @@ class PillBadgeDelegate(QStyledItemDelegate):  # pylint: disable=too-few-public-
             painter.fillRect(option.rect, QColor("#F8FAFC"))
 
         painter.setPen(QPen(QColor("#F1F5F9"), 1))
-        p1 = option.rect.bottomLeft()
-        p2 = option.rect.bottomRight()
-        painter.drawLine(p1.x(), p1.y(), p2.x(), p2.y())
+        diem_1 = option.rect.bottomLeft()
+        diem_2 = option.rect.bottomRight()
+        painter.drawLine(diem_1.x(), diem_1.y(), diem_2.x(), diem_2.y())
 
-        text = str(index.data(Qt.ItemDataRole.DisplayRole) or "").strip()
-        pill_cfg = self._get_config_for_text(text)
+        van_ban = str(index.data(Qt.ItemDataRole.DisplayRole) or "").strip()
+        cau_hinh_vien = self._lay_cau_hinh_theo_chu(van_ban)
 
-        if not pill_cfg:
+        if not cau_hinh_vien:
             painter.restore()
             super().paint(painter, option, index)
             return
 
         painter.setFont(self._font_badge)
-        metrics = painter.fontMetrics()
-        text_w = metrics.horizontalAdvance(text)
-        pill_w = max(text_w + 16, 60)
-        pill_h = 22
+        do_chu = painter.fontMetrics()
+        rong_chu = do_chu.horizontalAdvance(van_ban)
+        rong_vien = max(rong_chu + 16, 60)
+        cao_vien = 22
 
-        cell_rect = option.rect
-        pill_x = cell_rect.x() + 8
-        pill_y = cell_rect.y() + (cell_rect.height() - pill_h) / 2
-        pill_rect = QRectF(pill_x, pill_y, pill_w, pill_h)
+        khung_o = option.rect
+        vien_x = khung_o.x() + 8
+        vien_y = khung_o.y() + (khung_o.height() - cao_vien) / 2
+        khung_vien = QRectF(vien_x, vien_y, rong_vien, cao_vien)
 
-        painter.setBrush(QBrush(QColor(pill_cfg["bg"])))
-        painter.setPen(QPen(QColor(pill_cfg["border"]), 1))
-        painter.drawRoundedRect(pill_rect, 4.0, 4.0)
+        painter.setBrush(QBrush(QColor(cau_hinh_vien["bg"])))
+        painter.setPen(QPen(QColor(cau_hinh_vien["border"]), 1))
+        painter.drawRoundedRect(khung_vien, 4.0, 4.0)
 
-        painter.setPen(QPen(QColor(pill_cfg["text"])))
-        painter.drawText(pill_rect, Qt.AlignmentFlag.AlignCenter, text)
+        painter.setPen(QPen(QColor(cau_hinh_vien["text"])))
+        painter.drawText(khung_vien, Qt.AlignmentFlag.AlignCenter, van_ban)
 
         painter.restore()
 
-    def _get_config_for_text(self, text: str) -> dict[str, str] | None:
+    def _lay_cau_hinh_theo_chu(self, van_ban: str) -> dict[str, str] | None:
         """Trích xuất bảng cấu hình màu sắc tương ứng."""
-        clean = (
-            text.lower()
+        chu_sach = (
+            van_ban.lower()
             .replace("•", "")
             .replace("●", "")
             .replace("⚙", "")
@@ -127,20 +127,20 @@ class PillBadgeDelegate(QStyledItemDelegate):  # pylint: disable=too-few-public-
         )
 
         if self.mode == "severity":
-            for key, cfg in _SEV_PILL_CONFIG.items():
-                if key.lower() == clean:
-                    return cfg
+            for khoa, cau_hinh in _CAU_HINH_VIEN_MUC_DO.items():
+                if khoa.lower() == chu_sach:
+                    return cau_hinh
         elif self.mode == "status":
-            for key, cfg in _STATUS_PILL_CONFIG.items():
-                if key in clean:
-                    return cfg
+            for khoa, cau_hinh in _CAU_HINH_VIEN_TRANG_THAI.items():
+                if khoa in chu_sach:
+                    return cau_hinh
         elif self.mode == "tool":
-            for key, cfg in _TOOL_PILL_CONFIG.items():
-                if key in clean:
-                    return cfg
+            for khoa, cau_hinh in _CAU_HINH_VIEN_CONG_CU.items():
+                if khoa in chu_sach:
+                    return cau_hinh
         elif self.mode == "grade":
-            upper_clean = text.strip().upper()
-            if upper_clean in _GRADE_PILL_CONFIG:
-                return _GRADE_PILL_CONFIG[upper_clean]
+            chu_hoa = van_ban.strip().upper()
+            if chu_hoa in _CAU_HINH_VIEN_XEP_LOAI:
+                return _CAU_HINH_VIEN_XEP_LOAI[chu_hoa]
 
         return None

@@ -35,10 +35,10 @@ class GradeLabel(QWidget):  # pylint: disable=too-few-public-methods
 
     def _thiet_lap_giao_dien(self) -> None:
         """Thiết lập bố cục chữ cái và điểm số."""
-        layout = QVBoxLayout(self)
-        layout.setContentsMargins(8, 8, 8, 8)
-        layout.setSpacing(2)
-        layout.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        bo_cuc = QVBoxLayout(self)
+        bo_cuc.setContentsMargins(8, 8, 8, 8)
+        bo_cuc.setSpacing(2)
+        bo_cuc.setAlignment(Qt.AlignmentFlag.AlignCenter)
 
         # Chữ cái xếp loại (64px, bold)
         self._lbl_grade = QLabel("A", self)
@@ -56,26 +56,26 @@ class GradeLabel(QWidget):  # pylint: disable=too-few-public-methods
             f"color: {TEXT_MUTED}; font-size: 11px; margin-top: 2px;"
         )
 
-        layout.addWidget(self._lbl_grade)
-        layout.addWidget(self._lbl_score)
-        layout.addWidget(self._lbl_sub)
+        bo_cuc.addWidget(self._lbl_grade)
+        bo_cuc.addWidget(self._lbl_score)
+        bo_cuc.addWidget(self._lbl_sub)
 
     def dat_xep_loai(self, grade: str, total_score: float | None = None) -> None:
         """Cập nhật xếp loại và điểm số (tương thích ngược cho các lời gọi set_grade)."""
-        score = self.total_score if total_score is None else float(total_score)
-        self.dat_xep_loai_va_diem(grade, score)
+        diem = self.total_score if total_score is None else float(total_score)
+        self.dat_xep_loai_va_diem(grade, diem)
 
     def dat_xep_loai_va_diem(self, grade: str, total_score: float) -> None:
         """Cập nhật xếp loại và điểm tổng kết."""
         self.grade = str(grade).strip().upper()
         self.total_score = float(total_score)
 
-        grade_color = GRADE_COLORS.get(self.grade, GRADE_A)
+        mau_xep_loai = GRADE_COLORS.get(self.grade, GRADE_A)
         self._lbl_grade.setText(self.grade)
         self._lbl_grade.setStyleSheet(
             "font-size: 64px;"
             "font-weight: bold;"
-            f"color: {grade_color};"
+            f"color: {mau_xep_loai};"
             "line-height: 1;"
             "padding: 0px;"
             "margin: 0px;"
@@ -83,11 +83,11 @@ class GradeLabel(QWidget):  # pylint: disable=too-few-public-methods
 
         # Điểm có thể hiển thị số nguyên hoặc 1 chữ số thập phân nếu cần
         if self.total_score.is_integer():
-            score_str = f"{int(self.total_score)}"
+            chuoi_diem = f"{int(self.total_score)}"
         else:
-            score_str = f"{self.total_score:.1f}"
+            chuoi_diem = f"{self.total_score:.1f}"
 
-        self._lbl_score.setText(f"{score_str} / 100")
+        self._lbl_score.setText(f"{chuoi_diem} / 100")
         self._lbl_score.setStyleSheet(
             "font-size: 26px;"
             "font-weight: 700;"

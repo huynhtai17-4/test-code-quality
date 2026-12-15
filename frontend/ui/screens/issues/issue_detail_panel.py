@@ -39,7 +39,7 @@ from frontend.ui.theme import (
 )
 from frontend.utils.snippet_utils import chuan_bi_cac_dong_ma
 
-_STATUS_ITEMS: tuple[tuple[str, str], ...] = (
+_MUC_TRANG_THAI: tuple[tuple[str, str], ...] = (
     ("Chưa sửa", "open"),
     ("Đang sửa", "in_progress"),
     ("Đã sửa", "fixed"),
@@ -75,52 +75,54 @@ class IssueDetailPanel(QFrame):
         self.btn_save_note = QPushButton("Lưu ghi chú", self)
 
         self.ai_box.explain_requested.connect(self.explain_requested.emit)
-        self._detail_stack.addWidget(self._create_placeholder())
-        self._detail_stack.addWidget(self._create_form())
+        self._detail_stack.addWidget(self._tao_trang_cho())
+        self._detail_stack.addWidget(self._tao_bieu_mau_chi_tiet())
         self._detail_stack.setCurrentIndex(0)
 
-    def _create_placeholder(self) -> QWidget:
+    def _tao_trang_cho(self) -> QWidget:
         """Tạo trang thông báo khi chưa chọn lỗi nào trên bảng."""
-        placeholder = QWidget(self)
-        layout = QVBoxLayout(placeholder)
-        layout.setContentsMargins(20, 24, 20, 24)
-        layout.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        lbl_hint = QLabel(
-            "Chọn một dòng lỗi trên bảng để xem chi tiết và khuyến nghị sửa chữa.", placeholder
+        trang_cho = QWidget(self)
+        bo_cuc = QVBoxLayout(trang_cho)
+        bo_cuc.setContentsMargins(20, 24, 20, 24)
+        bo_cuc.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        nhan_goi_y = QLabel(
+            "Chọn một dòng lỗi trên bảng để xem chi tiết và khuyến nghị sửa chữa.", trang_cho
         )
-        lbl_hint.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        lbl_hint.setStyleSheet(f"color: {TEXT_MUTED}; font-size: 13px; font-weight: 500; border: none;")
-        layout.addWidget(lbl_hint)
-        return placeholder
+        nhan_goi_y.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        nhan_goi_y.setStyleSheet(
+            f"color: {TEXT_MUTED}; font-size: 13px; font-weight: 500; border: none;"
+        )
+        bo_cuc.addWidget(nhan_goi_y)
+        return trang_cho
 
-    def _create_form(self) -> QWidget:
+    def _tao_bieu_mau_chi_tiet(self) -> QWidget:
         """Tạo trang chi tiết gồm vị trí, code snippet, khối AI và thanh lưu ghi chú."""
-        form_widget = QWidget(self)
-        layout = QVBoxLayout(form_widget)
-        layout.setContentsMargins(14, 12, 14, 12)
-        layout.setSpacing(8)
+        widget_bieu_mau = QWidget(self)
+        bo_cuc = QVBoxLayout(widget_bieu_mau)
+        bo_cuc.setContentsMargins(14, 12, 14, 12)
+        bo_cuc.setSpacing(8)
 
-        header = QHBoxLayout()
-        header.setSpacing(10)
+        phan_dau = QHBoxLayout()
+        phan_dau.setSpacing(10)
         self.lbl_detail_location.setFont(lay_phong_chu_code(12))
         self.lbl_detail_location.setStyleSheet("font-weight: 600; border: none;")
         self.lbl_detail_rule.setStyleSheet(f"color: {TEXT_MUTED}; font-size: 13px; border: none;")
-        for widget in (self.lbl_detail_location, self.badge_severity, self.lbl_detail_rule):
-            header.addWidget(widget)
-        header.addStretch()
-        layout.addLayout(header)
+        for widget_con in (self.lbl_detail_location, self.badge_severity, self.lbl_detail_rule):
+            phan_dau.addWidget(widget_con)
+        phan_dau.addStretch()
+        bo_cuc.addLayout(phan_dau)
 
-        top_pane = QWidget(form_widget)
-        top_layout = QVBoxLayout(top_pane)
-        top_layout.setContentsMargins(0, 0, 0, 0)
-        top_layout.setSpacing(6)
+        khung_tren = QWidget(widget_bieu_mau)
+        bo_cuc_tren = QVBoxLayout(khung_tren)
+        bo_cuc_tren.setContentsMargins(0, 0, 0, 0)
+        bo_cuc_tren.setSpacing(6)
 
         self.txt_detail_desc.setReadOnly(True)
         self.txt_detail_desc.setMinimumHeight(44)
         self.txt_detail_desc.setStyleSheet(
             "QTextEdit { border: none; background: transparent; font-size: 13px; }"
         )
-        top_layout.addWidget(self.txt_detail_desc, 1)
+        bo_cuc_tren.addWidget(self.txt_detail_desc, 1)
 
         self.txt_code_snippet.setReadOnly(True)
         self.txt_code_snippet.setFont(lay_phong_chu_code(11))
@@ -130,46 +132,46 @@ class IssueDetailPanel(QFrame):
             f"border-radius: 4px; padding: 6px; color: {TEXT_MAIN}; }}"
         )
         self.txt_code_snippet.setVisible(False)
-        top_layout.addWidget(self.txt_code_snippet, 2)
+        bo_cuc_tren.addWidget(self.txt_code_snippet, 2)
 
-        detail_splitter = QSplitter(Qt.Orientation.Vertical, form_widget)
-        detail_splitter.setChildrenCollapsible(False)
-        detail_splitter.setHandleWidth(8)
-        detail_splitter.addWidget(top_pane)
-        detail_splitter.addWidget(self.ai_box)
-        detail_splitter.setSizes([110, 190])
-        detail_splitter.setStretchFactor(0, 1)
-        detail_splitter.setStretchFactor(1, 2)
-        layout.addWidget(detail_splitter, 1)
+        bo_chia_chi_tiet = QSplitter(Qt.Orientation.Vertical, widget_bieu_mau)
+        bo_chia_chi_tiet.setChildrenCollapsible(False)
+        bo_chia_chi_tiet.setHandleWidth(8)
+        bo_chia_chi_tiet.addWidget(khung_tren)
+        bo_chia_chi_tiet.addWidget(self.ai_box)
+        bo_chia_chi_tiet.setSizes([110, 190])
+        bo_chia_chi_tiet.setStretchFactor(0, 1)
+        bo_chia_chi_tiet.setStretchFactor(1, 2)
+        bo_cuc.addWidget(bo_chia_chi_tiet, 1)
 
-        status_bar = QHBoxLayout()
-        status_bar.setSpacing(8)
-        for text, val in _STATUS_ITEMS:
-            self.combo_detail_status.addItem(text, val)
+        thanh_trang_thai = QHBoxLayout()
+        thanh_trang_thai.setSpacing(8)
+        for van_ban, gia_tri in _MUC_TRANG_THAI:
+            self.combo_detail_status.addItem(van_ban, gia_tri)
         self.edit_detail_note.setPlaceholderText("Ghi chú hướng khắc phục hoặc tiến độ...")
-        self.btn_save_note.clicked.connect(self._on_save_clicked)
+        self.btn_save_note.clicked.connect(self._khi_nhan_luu)
 
-        for lbl_text, widget, stretch in (
+        for nhan_chu, widget_con, co_gian in (
             ("Trạng thái:", self.combo_detail_status, 0),
             ("Ghi chú:", self.edit_detail_note, 1),
         ):
-            lbl = QLabel(lbl_text, form_widget)
-            lbl.setStyleSheet("border: none; font-size: 13px;")
-            status_bar.addWidget(lbl)
-            status_bar.addWidget(widget, stretch)
-        status_bar.addWidget(self.btn_save_note)
-        layout.addLayout(status_bar)
-        return form_widget
+            nhan = QLabel(nhan_chu, widget_bieu_mau)
+            nhan.setStyleSheet("border: none; font-size: 13px;")
+            thanh_trang_thai.addWidget(nhan)
+            thanh_trang_thai.addWidget(widget_con, co_gian)
+        thanh_trang_thai.addWidget(self.btn_save_note)
+        bo_cuc.addLayout(thanh_trang_thai)
+        return widget_bieu_mau
 
-    def _on_save_clicked(self) -> None:
+    def _khi_nhan_luu(self) -> None:
         """Phát tín hiệu yêu cầu lưu ghi chú lên màn hình cha."""
         if not self._selected_issue:
             return
-        raw_id = self._selected_issue.get("id") or self._selected_issue.get("issue_id")
-        issue_id = int(raw_id) if raw_id is not None else 0
-        status = str(self.combo_detail_status.currentData() or "open")
-        note = self.edit_detail_note.text().strip() or None
-        self.save_note_requested.emit(issue_id, status, note)
+        ma_tho = self._selected_issue.get("id") or self._selected_issue.get("issue_id")
+        ma_loi = int(ma_tho) if ma_tho is not None else 0
+        trang_thai = str(self.combo_detail_status.currentData() or "open")
+        ghi_chu = self.edit_detail_note.text().strip() or None
+        self.save_note_requested.emit(ma_loi, trang_thai, ghi_chu)
 
     def bat_tat_nut_luu(self, enabled: bool) -> None:
         """Bật/tắt trạng thái nút lưu ghi chú."""
@@ -186,56 +188,58 @@ class IssueDetailPanel(QFrame):
         self.lbl_detail_location.setText(dinh_dang_vi_tri_loi(issue))
         self.badge_severity.dat_muc_do_nghiem_trong(chuan_hoa_muc_do_loi(issue.get("severity")))
 
-        raw_tool = str(issue.get("tool") or "")
-        tool_name = TOOL_DISPLAY_MAP.get(raw_tool.lower(), raw_tool.capitalize())
-        rule_code = str(issue.get("rule_code") or "").strip()
-        suffix = f" · Mã kiểm thử: {rule_code}" if rule_code else ""
-        self.lbl_detail_rule.setText(f"Công cụ: {tool_name}{suffix}")
+        cong_cu_tho = str(issue.get("tool") or "")
+        ten_cong_cu = TOOL_DISPLAY_MAP.get(cong_cu_tho.lower(), cong_cu_tho.capitalize())
+        ma_quy_tac = str(issue.get("rule_code") or "").strip()
+        hau_to = f" · Mã kiểm thử: {ma_quy_tac}" if ma_quy_tac else ""
+        self.lbl_detail_rule.setText(f"Công cụ: {ten_cong_cu}{hau_to}")
 
-        desc = str(issue.get("message") or "")
-        remediation = str(issue.get("remediation") or "").strip()
+        mo_ta = str(issue.get("message") or "")
+        huong_khac_phuc = str(issue.get("remediation") or "").strip()
         self.txt_detail_desc.setPlainText(
-            f"{desc}\n\nĐề xuất khắc phục:\n{remediation}" if remediation else desc
+            f"{mo_ta}\n\nĐề xuất khắc phục:\n{huong_khac_phuc}" if huong_khac_phuc else mo_ta
         )
 
-        raw_line = issue.get("line_number") if issue.get("line_number") is not None else issue.get("line")
+        dong_tho = (
+            issue.get("line_number") if issue.get("line_number") is not None else issue.get("line")
+        )
         try:
-            target_line = int(raw_line) if raw_line is not None else 0
+            dong_muc_tieu = int(dong_tho) if dong_tho is not None else 0
         except (ValueError, TypeError):
-            target_line = 0
-        self._display_code_snippet(issue.get("code_snippet"), target_line)
+            dong_muc_tieu = 0
+        self._hien_thi_doan_ma(issue.get("code_snippet"), dong_muc_tieu)
 
-        idx = self.combo_detail_status.findData(str(issue.get("status") or "open").lower())
-        self.combo_detail_status.setCurrentIndex(idx if idx >= 0 else 0)
+        chi_so = self.combo_detail_status.findData(str(issue.get("status") or "open").lower())
+        self.combo_detail_status.setCurrentIndex(chi_so if chi_so >= 0 else 0)
         self.edit_detail_note.setText(str(issue.get("note") or ""))
         self.ai_box.hien_thi_chi_tiet_loi(issue)
 
-    def _display_code_snippet(self, snippet_raw: Any, target_line: int) -> None:
+    def _hien_thi_doan_ma(self, doan_ma_tho: Any, dong_muc_tieu: int) -> None:
         """Hiển thị đoạn trích mã nguồn có số dòng và tô màu đỏ nhạt dòng lỗi."""
         self.txt_code_snippet.clear()
         self.txt_code_snippet.setExtraSelections([])
-        lines = chuan_bi_cac_dong_ma(snippet_raw, target_line) if snippet_raw else []
-        if not lines:
+        cac_dong = chuan_bi_cac_dong_ma(doan_ma_tho, dong_muc_tieu) if doan_ma_tho else []
+        if not cac_dong:
             self.txt_code_snippet.setVisible(False)
             self.txt_detail_desc.setMaximumHeight(16777215)
             return
 
         self.txt_code_snippet.setVisible(True)
         self.txt_detail_desc.setMaximumHeight(85)
-        self.txt_code_snippet.setPlainText("\n".join(text for _, text in lines))
+        self.txt_code_snippet.setPlainText("\n".join(van_ban for _, van_ban in cac_dong))
 
-        selections: list[QTextEdit.ExtraSelection] = []
-        doc = self.txt_code_snippet.document()
-        for block_idx, (ln, _) in enumerate(lines):
-            if 0 < target_line == ln:
-                block = doc.findBlockByLineNumber(block_idx)
-                if block.isValid():
-                    sel = QTextEdit.ExtraSelection()
-                    sel.format.setBackground(QColor("#FDECEC"))
-                    sel.format.setProperty(QTextFormat.Property.FullWidthSelection, True)
-                    sel.cursor = QTextCursor(block)
-                    selections.append(sel)
-        self.txt_code_snippet.setExtraSelections(selections)
+        vung_to_sang: list[QTextEdit.ExtraSelection] = []
+        tai_lieu = self.txt_code_snippet.document()
+        for chi_so_khoi, (so_dong, _) in enumerate(cac_dong):
+            if 0 < dong_muc_tieu == so_dong:
+                khoi = tai_lieu.findBlockByLineNumber(chi_so_khoi)
+                if khoi.isValid():
+                    vung_chon = QTextEdit.ExtraSelection()
+                    vung_chon.format.setBackground(QColor("#FDECEC"))
+                    vung_chon.format.setProperty(QTextFormat.Property.FullWidthSelection, True)
+                    vung_chon.cursor = QTextCursor(khoi)
+                    vung_to_sang.append(vung_chon)
+        self.txt_code_snippet.setExtraSelections(vung_to_sang)
 
     def clear(self) -> None:
         """Xóa trắng nội dung panel chi tiết và quay về trang hướng dẫn."""

@@ -5,15 +5,15 @@ import subprocess  # nosec B404
 from pathlib import Path
 from typing import Any
 
-_README_NAMES = frozenset({"readme.md", "readme.rst", "readme.txt", "readme"})
-_LICENSE_NAMES = frozenset({"license", "license.txt", "license.md", "copying", "license.rst"})
-_TEST_DIR_NAMES = frozenset({"tests", "test"})
+_TEN_TEP_README = frozenset({"readme.md", "readme.rst", "readme.txt", "readme"})
+_TEN_TEP_LICENSE = frozenset({"license", "license.txt", "license.md", "copying", "license.rst"})
+_TEN_THU_MUC_TEST = frozenset({"tests", "test"})
 
 
-def _kiem_tra_tep_ton_tai(target_dir: Path) -> dict[str, bool]:
+def _kiem_tra_tep_ton_tai(thu_muc_dich: Path) -> dict[str, bool]:
     """Kiểm tra sự tồn tại của README, LICENSE, tests và .gitignore trong thư mục gốc."""
     try:
-        entries = list(target_dir.iterdir())
+        cac_muc = list(thu_muc_dich.iterdir())
     except (OSError, PermissionError):
         return {
             "has_readme": False,
@@ -22,104 +22,104 @@ def _kiem_tra_tep_ton_tai(target_dir: Path) -> dict[str, bool]:
             "has_gitignore": False,
         }
 
-    file_names = {entry.name.lower() for entry in entries if entry.is_file()}
-    dir_names = {entry.name.lower() for entry in entries if entry.is_dir()}
+    ds_ten_tep = {muc.name.lower() for muc in cac_muc if muc.is_file()}
+    ds_ten_thu_muc = {muc.name.lower() for muc in cac_muc if muc.is_dir()}
 
-    has_readme = any(
-        name in _README_NAMES or name.startswith("readme.")
-        for name in file_names
+    co_readme = any(
+        ten in _TEN_TEP_README or ten.startswith("readme.")
+        for ten in ds_ten_tep
     )
-    has_license = any(
-        name in _LICENSE_NAMES or name.startswith("license.")
-        for name in file_names
+    co_license = any(
+        ten in _TEN_TEP_LICENSE or ten.startswith("license.")
+        for ten in ds_ten_tep
     )
-    has_tests = any(name in _TEST_DIR_NAMES for name in dir_names)
-    has_gitignore = ".gitignore" in file_names
+    co_tests = any(ten in _TEN_THU_MUC_TEST for ten in ds_ten_thu_muc)
+    co_gitignore = ".gitignore" in ds_ten_tep
 
     return {
-        "has_readme": has_readme,
-        "has_license": has_license,
-        "has_tests": has_tests,
-        "has_gitignore": has_gitignore,
+        "has_readme": co_readme,
+        "has_license": co_license,
+        "has_tests": co_tests,
+        "has_gitignore": co_gitignore,
     }
 
 
-def _chay_lenh_git(git_exec: str, target_dir: Path, args: list[str], timeout: int) -> str:
+def _chay_lenh_git(lenh_git: str, thu_muc_dich: Path, tham_so: list[str], thoi_gian_cho: int) -> str:
     """Thực thi một lệnh git an toàn và trả về stdout nếu thành công."""
-    cmd = [git_exec, "-C", str(target_dir)] + args
+    cau_lenh = [lenh_git, "-C", str(thu_muc_dich)] + tham_so
     try:
-        res = subprocess.run(  # nosec B603
-            cmd,
+        ket_qua = subprocess.run(  # nosec B603
+            cau_lenh,
             capture_output=True,
             text=True,
-            timeout=timeout,
+            timeout=thoi_gian_cho,
             check=False,
             shell=False,
         )
-        if res.returncode == 0:
-            return res.stdout.strip()
+        if ket_qua.returncode == 0:
+            return ket_qua.stdout.strip()
     except (subprocess.TimeoutExpired, FileNotFoundError, OSError):
         pass
     return ""
 
 
-def _trich_xuat_thong_tin_git(target_dir: Path, timeout_seconds: int) -> dict[str, Any]:
+def _trich_xuat_thong_tin_git(thu_muc_dich: Path, thoi_gian_cho: int) -> dict[str, Any]:
     """Trích xuất thông tin commit, người đóng góp và ngày commit gần nhất từ Git."""
-    default_info: dict[str, Any] = {
+    thong_tin_mac_dinh: dict[str, Any] = {
         "is_git_repo": False,
         "total_commits": 0,
         "contributors_count": 0,
         "last_commit_date": "N/A",
     }
 
-    git_dir = target_dir / ".git"
-    if not git_dir.exists():
-        return default_info
+    thu_muc_git = thu_muc_dich / ".git"
+    if not thu_muc_git.exists():
+        return thong_tin_mac_dinh
 
-    git_exec = shutil.which("git")
-    if not git_exec:
-        return default_info
+    lenh_git = shutil.which("git")
+    if not lenh_git:
+        return thong_tin_mac_dinh
 
-    default_info["is_git_repo"] = True
+    thong_tin_mac_dinh["is_git_repo"] = True
 
     # 1. Tổng số commit
-    commit_out = _chay_lenh_git(
-        git_exec,
-        target_dir,
+    chuoi_commit = _chay_lenh_git(
+        lenh_git,
+        thu_muc_dich,
         ["rev-list", "--count", "HEAD"],
-        timeout_seconds,
+        thoi_gian_cho,
     )
-    if commit_out.isdigit():
-        default_info["total_commits"] = int(commit_out)
+    if chuoi_commit.isdigit():
+        thong_tin_mac_dinh["total_commits"] = int(chuoi_commit)
 
     # 2. Số người đóng góp
-    contrib_out = _chay_lenh_git(git_exec, target_dir, ["shortlog", "-sn", "--all"], timeout_seconds)
-    if contrib_out:
-        lines = [line.strip() for line in contrib_out.splitlines() if line.strip()]
-        default_info["contributors_count"] = len(lines)
+    chuoi_dong_gop = _chay_lenh_git(lenh_git, thu_muc_dich, ["shortlog", "-sn", "--all"], thoi_gian_cho)
+    if chuoi_dong_gop:
+        cac_dong = [dong.strip() for dong in chuoi_dong_gop.splitlines() if dong.strip()]
+        thong_tin_mac_dinh["contributors_count"] = len(cac_dong)
 
     # 3. Ngày commit gần nhất
-    date_out = _chay_lenh_git(
-        git_exec,
-        target_dir,
+    chuoi_ngay = _chay_lenh_git(
+        lenh_git,
+        thu_muc_dich,
         ["log", "-1", "--format=%cd", "--date=short"],
-        timeout_seconds,
+        thoi_gian_cho,
     )
-    if date_out:
-        default_info["last_commit_date"] = date_out
+    if chuoi_ngay:
+        thong_tin_mac_dinh["last_commit_date"] = chuoi_ngay
 
-    return default_info
+    return thong_tin_mac_dinh
 
 
-def _danh_gia_suc_khoe_du_an(checks: dict[str, bool]) -> tuple[float, list[dict[str, Any]]]:
+def _danh_gia_suc_khoe_du_an(ket_qua_kiem_tra: dict[str, bool]) -> tuple[float, list[dict[str, Any]]]:
     """Tính toán điểm sức khỏe và sinh danh sách cảnh báo theo chuẩn issue."""
-    score = 0.0
-    issues: list[dict[str, Any]] = []
+    diem = 0.0
+    danh_sach_loi: list[dict[str, Any]] = []
 
-    if checks["has_readme"]:
-        score += 30.0
+    if ket_qua_kiem_tra["has_readme"]:
+        diem += 30.0
     else:
-        issues.append({
+        danh_sach_loi.append({
             "tool": "project_health",
             "file": "README.md",
             "line": 0,
@@ -127,10 +127,10 @@ def _danh_gia_suc_khoe_du_an(checks: dict[str, bool]) -> tuple[float, list[dict[
             "message": "Dự án thiếu file README hướng dẫn sử dụng.",
         })
 
-    if checks["has_license"]:
-        score += 20.0
+    if ket_qua_kiem_tra["has_license"]:
+        diem += 20.0
     else:
-        issues.append({
+        danh_sach_loi.append({
             "tool": "project_health",
             "file": "LICENSE",
             "line": 0,
@@ -138,10 +138,10 @@ def _danh_gia_suc_khoe_du_an(checks: dict[str, bool]) -> tuple[float, list[dict[
             "message": "Dự án chưa khai báo giấy phép mã nguồn (LICENSE).",
         })
 
-    if checks["has_tests"]:
-        score += 30.0
+    if ket_qua_kiem_tra["has_tests"]:
+        diem += 30.0
     else:
-        issues.append({
+        danh_sach_loi.append({
             "tool": "project_health",
             "file": "tests/",
             "line": 0,
@@ -149,10 +149,10 @@ def _danh_gia_suc_khoe_du_an(checks: dict[str, bool]) -> tuple[float, list[dict[
             "message": "Dự án chưa có thư mục viết test tự động (tests/).",
         })
 
-    if checks["has_gitignore"]:
-        score += 20.0
+    if ket_qua_kiem_tra["has_gitignore"]:
+        diem += 20.0
 
-    return score, issues
+    return diem, danh_sach_loi
 
 
 def phan_tich_suc_khoe_du_an(
@@ -187,10 +187,10 @@ def phan_tich_suc_khoe_du_an(
             "issues": list[dict]
         }
     """
-    target = Path(target_path).resolve()
-    target_dir = target if target.is_dir() else target.parent
+    muc_tieu = Path(target_path).resolve()
+    thu_muc_dich = muc_tieu if muc_tieu.is_dir() else muc_tieu.parent
 
-    if not target_dir.exists():
+    if not thu_muc_dich.exists():
         return {
             "status": "error",
             "message": f"Thư mục không tồn tại: {target_path}",
@@ -211,15 +211,15 @@ def phan_tich_suc_khoe_du_an(
             "issues": [],
         }
 
-    checks = _kiem_tra_tep_ton_tai(target_dir)
-    git_info = _trich_xuat_thong_tin_git(target_dir, timeout_seconds)
-    score, issues = _danh_gia_suc_khoe_du_an(checks)
+    ket_qua_kiem_tra = _kiem_tra_tep_ton_tai(thu_muc_dich)
+    thong_tin_git = _trich_xuat_thong_tin_git(thu_muc_dich, timeout_seconds)
+    diem, danh_sach_loi = _danh_gia_suc_khoe_du_an(ket_qua_kiem_tra)
 
     return {
         "status": "ok",
-        "health_score": score,
-        "checks": checks,
-        "git": git_info,
-        "total_issues": len(issues),
-        "issues": issues,
+        "health_score": diem,
+        "checks": ket_qua_kiem_tra,
+        "git": thong_tin_git,
+        "total_issues": len(danh_sach_loi),
+        "issues": danh_sach_loi,
     }

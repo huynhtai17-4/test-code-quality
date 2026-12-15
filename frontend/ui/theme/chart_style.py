@@ -38,7 +38,7 @@ def ap_dung_giao_dien_bieu_do() -> None:
     - Đường lưới mảnh #E4E7EC, tiêu đề căn trái (titlelocation = 'left').
     - Phông chữ monospace kỹ thuật đồng bộ toàn cục.
     """
-    config: dict[str, Any] = {
+    cau_hinh: dict[str, Any] = {
         "figure.facecolor": CHART_SURFACE,
         "axes.facecolor": CHART_SURFACE,
         "axes.edgecolor": CHART_BORDER,
@@ -65,7 +65,7 @@ def ap_dung_giao_dien_bieu_do() -> None:
         "axes.titlelocation": "left",
         "legend.frameon": False,
     }
-    mpl.rcParams.update(config)
+    mpl.rcParams.update(cau_hinh)
 
 
 __all__ = [

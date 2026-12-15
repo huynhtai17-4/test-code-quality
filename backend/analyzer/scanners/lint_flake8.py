@@ -8,56 +8,58 @@ from pathlib import Path
 from typing import Any
 
 
-def _anh_xa_muc_do_flake8(code: str) -> str:
+def _anh_xa_muc_do_flake8(ma_loi: str) -> str:
     """Ánh xạ mã lỗi Flake8 sang mức độ nghiêm trọng chuẩn (High, Medium, Low)."""
-    code_upper = str(code).upper()
-    if code_upper.startswith(("E9", "F82", "F7")):
+    ma_chu_hoa = str(ma_loi).upper()
+    if ma_chu_hoa.startswith(("E9", "F82", "F7")):
         return "High"
-    if code_upper.startswith(("F", "C")):
+    if ma_chu_hoa.startswith(("F", "C")):
         return "Medium"
-    if code_upper.startswith(("E", "W")):
+    if ma_chu_hoa.startswith(("E", "W")):
         return "Low"
     return "Low"
 
 
-def _dinh_dang_loi_flake8(line: str, target: Path) -> dict[str, Any] | None:
+def _dinh_dang_loi_flake8(dong_van_ban: str, muc_tieu: Path) -> dict[str, Any] | None:
     """Phân tách một dòng định dạng path:::row:::col:::code:::text."""
-    parts = line.strip().split(":::")
-    if len(parts) < 5:
+    cac_phan = dong_van_ban.strip().split(":::")
+    if len(cac_phan) < 5:
         return None
 
-    raw_path, raw_row, raw_col, code, text = parts[0], parts[1], parts[2], parts[3], parts[4]
+    duong_dan_tho, dong_tho, cot_tho, ma_loi, noi_dung = (
+        cac_phan[0], cac_phan[1], cac_phan[2], cac_phan[3], cac_phan[4]
+    )
 
     try:
-        item_path = Path(raw_path).resolve()
-        if target.is_file():
-            rel_file = item_path.name
+        duong_dan_tep = Path(duong_dan_tho).resolve()
+        if muc_tieu.is_file():
+            tep_tuong_doi = duong_dan_tep.name
         else:
-            rel_file = str(item_path.relative_to(target)).replace("\\", "/")
+            tep_tuong_doi = str(duong_dan_tep.relative_to(muc_tieu)).replace("\\", "/")
     except ValueError:
-        rel_file = os.path.relpath(raw_path, str(target)).replace("\\", "/")
+        tep_tuong_doi = os.path.relpath(duong_dan_tho, str(muc_tieu)).replace("\\", "/")
 
     try:
-        line_no = int(raw_row)
+        so_dong = int(dong_tho)
     except ValueError:
-        line_no = 1
+        so_dong = 1
 
     try:
-        col_no = int(raw_col)
+        so_cot = int(cot_tho)
     except ValueError:
-        col_no = 1
+        so_cot = 1
 
-    severity = _anh_xa_muc_do_flake8(code)
+    muc_do = _anh_xa_muc_do_flake8(ma_loi)
 
     return {
         "tool": "flake8",
-        "file": rel_file,
-        "line": line_no,
-        "column_number": col_no,
-        "severity": severity,
-        "message": f"{code}: {text}",
-        "rule_code": code,
-        "test_id": code,
+        "file": tep_tuong_doi,
+        "line": so_dong,
+        "column_number": so_cot,
+        "severity": muc_do,
+        "message": f"{ma_loi}: {noi_dung}",
+        "rule_code": ma_loi,
+        "test_id": ma_loi,
         "category": "code_style",
     }
 
@@ -82,8 +84,8 @@ def kiem_tra_chuan_flake8(
             "message": str (chỉ có khi lỗi hoặc flake8 chưa cài đặt)
         }
     """
-    target = Path(target_path).resolve()
-    if not target.exists():
+    muc_tieu = Path(target_path).resolve()
+    if not muc_tieu.exists():
         return {
             "status": "error",
             "message": f"Đường dẫn không tồn tại: {target_path}",
@@ -91,35 +93,35 @@ def kiem_tra_chuan_flake8(
             "issues": [],
         }
 
-    fmt = "--format=%(path)s:::%(row)d:::%(col)d:::%(code)s:::%(text)s"
-    flake8_exec = shutil.which("flake8")
-    if flake8_exec:
-        cmd = [flake8_exec, str(target), fmt]
+    dinh_dang = "--format=%(path)s:::%(row)d:::%(col)d:::%(code)s:::%(text)s"
+    lenh_flake8 = shutil.which("flake8")
+    if lenh_flake8:
+        cau_lenh = [lenh_flake8, str(muc_tieu), dinh_dang]
     else:
-        cmd = [sys.executable, "-m", "flake8", str(target), fmt]
+        cau_lenh = [sys.executable, "-m", "flake8", str(muc_tieu), dinh_dang]
 
     try:
-        proc = subprocess.run(  # nosec B603
-            cmd,
+        tien_trinh = subprocess.run(  # nosec B603
+            cau_lenh,
             capture_output=True,
             text=True,
             timeout=timeout_seconds,
             check=False,
         )
 
-        stdout_text = (proc.stdout or "").strip()
-        issues: list[dict[str, Any]] = []
+        noi_dung_stdout = (tien_trinh.stdout or "").strip()
+        danh_sach_loi: list[dict[str, Any]] = []
 
-        if stdout_text:
-            for line in stdout_text.splitlines():
-                parsed = _dinh_dang_loi_flake8(line, target)
-                if parsed:
-                    issues.append(parsed)
+        if noi_dung_stdout:
+            for dong in noi_dung_stdout.splitlines():
+                loi_da_phan_tich = _dinh_dang_loi_flake8(dong, muc_tieu)
+                if loi_da_phan_tich:
+                    danh_sach_loi.append(loi_da_phan_tich)
 
         return {
             "status": "ok",
-            "total_issues": len(issues),
-            "issues": issues,
+            "total_issues": len(danh_sach_loi),
+            "issues": danh_sach_loi,
         }
 
     except FileNotFoundError:
@@ -136,10 +138,10 @@ def kiem_tra_chuan_flake8(
             "total_issues": 0,
             "issues": [],
         }
-    except Exception as exc:  # pylint: disable=broad-exception-caught
+    except Exception as loi:  # pylint: disable=broad-exception-caught
         return {
             "status": "error",
-            "message": str(exc),
+            "message": str(loi),
             "total_issues": 0,
             "issues": [],
         }

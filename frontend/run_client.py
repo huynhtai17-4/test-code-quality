@@ -10,25 +10,25 @@ from pathlib import Path
 from typing import Any
 
 # Đảm bảo đường dẫn import hoạt động khi chạy từ thư mục bất kỳ
-ROOT_DIR = Path(__file__).resolve().parents[1]
-if str(ROOT_DIR) not in sys.path:
-    sys.path.insert(0, str(ROOT_DIR))
+_THU_MUC_GOC = Path(__file__).resolve().parents[1]
+if str(_THU_MUC_GOC) not in sys.path:
+    sys.path.insert(0, str(_THU_MUC_GOC))
 
 # pylint: disable=no-name-in-module,wrong-import-position
 from PyQt6.QtCore import qInstallMessageHandler
 from PyQt6.QtWidgets import QApplication
 
 
-def _qt_message_handler(_mode: Any, _context: Any, message: str) -> None:
+def _bo_loc_thong_diep_qt(_che_do: Any, _ngu_canh: Any, thong_diep: str) -> None:
     """Bộ lọc thông điệp Qt để loại bỏ các cảnh báo nội bộ không gây hại của Qt C++."""
-    msg_str = str(message)
-    if "setPointSize" in msg_str or "already owned by another" in msg_str:
+    chuoi_thong_diep = str(thong_diep)
+    if "setPointSize" in chuoi_thong_diep or "already owned by another" in chuoi_thong_diep:
         return
-    sys.stderr.write(f"{msg_str}\n")
+    sys.stderr.write(f"{chuoi_thong_diep}\n")
     sys.stderr.flush()
 
 
-qInstallMessageHandler(_qt_message_handler)
+qInstallMessageHandler(_bo_loc_thong_diep_qt)
 
 from frontend.ui import theme
 from frontend.ui.navigation.main_window import MainWindow
@@ -37,26 +37,26 @@ from frontend.ui.theme.chart_style import ap_dung_giao_dien_bieu_do
 
 def main() -> None:
     """Khởi tạo toàn bộ môi trường và khởi chạy ứng dụng GUI."""
-    app = QApplication(sys.argv)
-    app.setOrganizationName("CodeQualityAnalyzer")
-    app.setApplicationName("DesktopClient")
+    ung_dung = QApplication(sys.argv)
+    ung_dung.setOrganizationName("CodeQualityAnalyzer")
+    ung_dung.setApplicationName("DesktopClient")
 
     # Nạp và kích hoạt phông chữ kỹ thuật Geist Mono toàn cục
-    theme.khoi_tao_phong_chu_ung_dung(app)
+    theme.khoi_tao_phong_chu_ung_dung(ung_dung)
 
     # Nạp stylesheet hệ thống phẳng
-    stylesheet = theme.nap_tep_giao_dien_qss()
-    if stylesheet:
-        app.setStyleSheet(stylesheet)
+    bang_kieu_giao_dien = theme.nap_tep_giao_dien_qss()
+    if bang_kieu_giao_dien:
+        ung_dung.setStyleSheet(bang_kieu_giao_dien)
 
     # Nạp cấu hình đồ thị phẳng của Matplotlib
     ap_dung_giao_dien_bieu_do()
 
     # Khởi tạo và hiển thị cửa sổ chính
-    window = MainWindow()
-    window.show()
+    cua_so_chinh = MainWindow()
+    cua_so_chinh.show()
 
-    sys.exit(app.exec())
+    sys.exit(ung_dung.exec())
 
 
 if __name__ == "__main__":

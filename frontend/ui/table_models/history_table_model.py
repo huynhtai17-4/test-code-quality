@@ -22,7 +22,7 @@ from frontend.ui.theme import (
     lay_phong_chu_code,
 )
 
-_HEADERS = (
+_TIEU_DE_BANG = (
     "Mã phiên",
     "Thời gian",
     "Điểm số",
@@ -37,10 +37,10 @@ def dinh_dang_ngay_ngan(raw_dt: Any) -> str:
     """Định dạng ngày ngắn dd/MM cho biểu đồ xu hướng."""
     if not raw_dt:
         return ""
-    full_str = dinh_dang_ngay_gio(raw_dt)
-    if " " in full_str:
-        return full_str.split(" ")[0]
-    return full_str
+    chuoi_day_du = dinh_dang_ngay_gio(raw_dt)
+    if " " in chuoi_day_du:
+        return chuoi_day_du.split(" ")[0]
+    return chuoi_day_du
 
 
 def doc_json_tom_tat(summary_data: Any) -> dict[str, Any]:
@@ -49,9 +49,9 @@ def doc_json_tom_tat(summary_data: Any) -> dict[str, Any]:
         return summary_data
     if isinstance(summary_data, str) and summary_data.strip():
         try:
-            parsed = json.loads(summary_data)
-            if isinstance(parsed, dict):
-                return parsed
+            du_lieu_phan_tich = json.loads(summary_data)
+            if isinstance(du_lieu_phan_tich, dict):
+                return du_lieu_phan_tich
         except (json.JSONDecodeError, TypeError):
             pass
     return {}
@@ -59,44 +59,44 @@ def doc_json_tom_tat(summary_data: Any) -> dict[str, Any]:
 
 def lay_so_luong_theo_muc_do(session: dict[str, Any]) -> tuple[int, int, int, int]:
     """Trích xuất bộ (Critical, High, Medium, Low) từ session."""
-    summary = doc_json_tom_tat(session.get("summary"))
-    dist = summary.get("severity_distribution", {})
-    if not isinstance(dist, dict):
-        dist = {}
+    tom_tat = doc_json_tom_tat(session.get("summary"))
+    phan_bo = tom_tat.get("severity_distribution", {})
+    if not isinstance(phan_bo, dict):
+        phan_bo = {}
 
-    crit = int(dist.get("Critical", 0))
-    high = int(dist.get("High", 0))
-    med = int(dist.get("Medium", 0))
-    low = int(dist.get("Low", 0))
+    nghiem_trong = int(phan_bo.get("Critical", 0))
+    cao = int(phan_bo.get("High", 0))
+    trung_binh = int(phan_bo.get("Medium", 0))
+    thap = int(phan_bo.get("Low", 0))
 
-    if crit == 0 and high == 0 and session.get("security_issues_count"):
-        high = int(session.get("security_issues_count") or 0)
+    if nghiem_trong == 0 and cao == 0 and session.get("security_issues_count"):
+        cao = int(session.get("security_issues_count") or 0)
 
-    return crit, high, med, low
+    return nghiem_trong, cao, trung_binh, thap
 
 
 def lay_diem_6_tieu_chi(session: dict[str, Any]) -> dict[str, float]:
     """Trích xuất điểm số đầy đủ 6 tiêu chí từ session summary hoặc chỉ số trực tiếp."""
-    summary = doc_json_tom_tat(session.get("summary"))
-    scores = summary.get("criteria_scores", {})
-    if not isinstance(scores, dict):
-        scores = {}
+    tom_tat = doc_json_tom_tat(session.get("summary"))
+    diem_so = tom_tat.get("criteria_scores", {})
+    if not isinstance(diem_so, dict):
+        diem_so = {}
 
-    comp = scores.get("complexity")
-    if comp is None:
-        comp = session.get("maintainability_index") or 0.0
+    do_phuc_tap = diem_so.get("complexity")
+    if do_phuc_tap is None:
+        do_phuc_tap = session.get("maintainability_index") or 0.0
 
-    pylint_val = scores.get("pylint")
-    if pylint_val is None:
-        pylint_val = session.get("pylint_score") or 0.0
+    diem_pylint = diem_so.get("pylint")
+    if diem_pylint is None:
+        diem_pylint = session.get("pylint_score") or 0.0
 
     return {
-        "complexity": float(comp),
-        "security": float(scores.get("security") or 0.0),
-        "pylint": float(pylint_val),
-        "health": float(scores.get("health") or 0.0),
-        "dependency": float(scores.get("dependency") or 0.0),
-        "malware": float(scores.get("malware") or 0.0),
+        "complexity": float(do_phuc_tap),
+        "security": float(diem_so.get("security") or 0.0),
+        "pylint": float(diem_pylint),
+        "health": float(diem_so.get("health") or 0.0),
+        "dependency": float(diem_so.get("dependency") or 0.0),
+        "malware": float(diem_so.get("malware") or 0.0),
     }
 
 
@@ -121,7 +121,7 @@ class HistoryTableModel(QAbstractTableModel):
 
     def columnCount(self, parent: QModelIndex = QModelIndex()) -> int:  # pylint: disable=invalid-name
         """Số lượng 7 cột dữ liệu lịch sử."""
-        return 0 if parent.isValid() else len(_HEADERS)
+        return 0 if parent.isValid() else len(_TIEU_DE_BANG)
 
     def headerData(  # pylint: disable=invalid-name
         self,
@@ -131,8 +131,8 @@ class HistoryTableModel(QAbstractTableModel):
     ) -> Any:
         """Cung cấp tiêu đề cột theo phương ngang."""
         if orientation == Qt.Orientation.Horizontal and role == Qt.ItemDataRole.DisplayRole:
-            if 0 <= section < len(_HEADERS):
-                return _HEADERS[section]
+            if 0 <= section < len(_TIEU_DE_BANG):
+                return _TIEU_DE_BANG[section]
         return None
 
     def data(self, index: QModelIndex, role: int = Qt.ItemDataRole.DisplayRole) -> Any:
@@ -140,57 +140,57 @@ class HistoryTableModel(QAbstractTableModel):
         if not index.isValid() or not 0 <= index.row() < len(self._sessions):
             return None
 
-        session = self._sessions[index.row()]
-        col = index.column()
-        result: Any = None
+        phien = self._sessions[index.row()]
+        cot = index.column()
+        ket_qua: Any = None
 
         if role == Qt.ItemDataRole.DisplayRole:
-            result = self._get_display_data(session, col)
+            ket_qua = self._lay_du_lieu_hien_thi(phien, cot)
         elif role == Qt.ItemDataRole.ForegroundRole:
-            result = self._get_foreground_color(session, col)
-        elif role == Qt.ItemDataRole.FontRole and col in (0, 5, 6):
-            result = self._font_code
+            ket_qua = self._lay_mau_chu(phien, cot)
+        elif role == Qt.ItemDataRole.FontRole and cot in (0, 5, 6):
+            ket_qua = self._font_code
         elif role == Qt.ItemDataRole.TextAlignmentRole:
-            if col in (2, 4):
-                result = int(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
-            elif col in (0, 3, 5, 6):
-                result = int(Qt.AlignmentFlag.AlignCenter)
+            if cot in (2, 4):
+                ket_qua = int(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+            elif cot in (0, 3, 5, 6):
+                ket_qua = int(Qt.AlignmentFlag.AlignCenter)
         elif role == Qt.ItemDataRole.UserRole:
-            result = session
+            ket_qua = phien
 
-        return result
+        return ket_qua
 
     @staticmethod
-    def _get_display_data(session: dict[str, Any], col: int) -> str:
+    def _lay_du_lieu_hien_thi(phien: dict[str, Any], cot: int) -> str:
         """Trích xuất nội dung văn bản hiển thị theo cột."""
-        crit, high, med, low = lay_so_luong_theo_muc_do(session)
+        nghiem_trong, cao, trung_binh, thap = lay_so_luong_theo_muc_do(phien)
 
-        extractors = (
-            lambda s: f"#{s.get('id', '—')}",
-            lambda s: dinh_dang_ngay_gio(s.get("started_at") or s.get("completed_at")),
-            lambda s: (
-                f"{float(s['total_score']):.1f} / 100" if s.get("total_score") is not None else "—"
+        ham_trich_xuat = (
+            lambda p: f"#{p.get('id', '—')}",
+            lambda p: dinh_dang_ngay_gio(p.get("started_at") or p.get("completed_at")),
+            lambda p: (
+                f"{float(p['total_score']):.1f} / 100" if p.get("total_score") is not None else "—"
             ),
-            lambda s: str(s.get("grade") or "—").upper(),
-            lambda s: str(s.get("total_issues") if s.get("total_issues") is not None else 0),
-            lambda _s: f"C: {crit} | H: {high}",
-            lambda _s: f"M: {med} | L: {low}",
+            lambda p: str(p.get("grade") or "—").upper(),
+            lambda p: str(p.get("total_issues") if p.get("total_issues") is not None else 0),
+            lambda _p: f"C: {nghiem_trong} | H: {cao}",
+            lambda _p: f"M: {trung_binh} | L: {thap}",
         )
-        if 0 <= col < len(extractors):
-            return extractors[col](session)
+        if 0 <= cot < len(ham_trich_xuat):
+            return ham_trich_xuat[cot](phien)
         return ""
 
     @staticmethod
-    def _get_foreground_color(session: dict[str, Any], col: int) -> QColor | None:
+    def _lay_mau_chu(phien: dict[str, Any], cot: int) -> QColor | None:
         """Cung cấp màu sắc chữ trực quan theo xếp loại hoặc mức độ nghiêm trọng."""
-        if col == 3:
-            grade = str(session.get("grade") or "").upper()
-            return QColor(GRADE_COLORS.get(grade, TEXT_MAIN))
-        if col == 5:
-            crit, high, _, _ = lay_so_luong_theo_muc_do(session)
-            if crit > 0:
+        if cot == 3:
+            xep_loai = str(phien.get("grade") or "").upper()
+            return QColor(GRADE_COLORS.get(xep_loai, TEXT_MAIN))
+        if cot == 5:
+            nghiem_trong, cao, _, _ = lay_so_luong_theo_muc_do(phien)
+            if nghiem_trong > 0:
                 return QColor(SEV_CRITICAL)
-            if high > 0:
+            if cao > 0:
                 return QColor(SEV_HIGH)
             return QColor(TEXT_MUTED)
         return None
@@ -200,9 +200,9 @@ class HistoryTableModel(QAbstractTableModel):
         self.beginResetModel()
         self._sessions = list(sessions)
         self._sessions.sort(
-            key=lambda item: (
-                str(item.get("started_at") or item.get("completed_at") or ""),
-                int(item.get("id") or 0),
+            key=lambda muc: (
+                str(muc.get("started_at") or muc.get("completed_at") or ""),
+                int(muc.get("id") or 0),
             ),
             reverse=True,
         )
@@ -220,10 +220,10 @@ class HistoryTableModel(QAbstractTableModel):
 
     def xoa_dong_phien(self, session_id: int) -> bool:
         """Xóa một phiên quét khỏi model theo session_id."""
-        for row_idx, item in enumerate(self._sessions):
-            if item.get("id") == session_id:
-                self.beginRemoveRows(QModelIndex(), row_idx, row_idx)
-                self._sessions.pop(row_idx)
+        for chi_so_dong, muc in enumerate(self._sessions):
+            if muc.get("id") == session_id:
+                self.beginRemoveRows(QModelIndex(), chi_so_dong, chi_so_dong)
+                self._sessions.pop(chi_so_dong)
                 self.endRemoveRows()
                 return True
         return False

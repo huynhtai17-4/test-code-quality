@@ -17,23 +17,24 @@ from frontend.ui.theme.chart_style import (
 )
 
 
-def _extract_trend_data(
-    sessions: list[dict[str, Any]],
+def _trich_xuat_du_lieu_xu_huong(
+    danh_sach_phien: list[dict[str, Any]],
 ) -> tuple[list[int], list[float], list[str]]:
     """Trích xuất tọa độ X, điểm Y và nhãn ngày tháng theo trật tự thời gian."""
-    chrono = sorted(
-        sessions,
-        key=lambda s: (
-            str(s.get("started_at") or s.get("completed_at") or ""),
-            int(s.get("id") or 0),
+    theo_thoi_gian = sorted(
+        danh_sach_phien,
+        key=lambda phien: (
+            str(phien.get("started_at") or phien.get("completed_at") or ""),
+            int(phien.get("id") or 0),
         ),
     )
-    labels = [
-        f"#{s.get('id', '')}\n{dinh_dang_ngay_ngan(s.get('started_at') or s.get('completed_at'))}"
-        for s in chrono
+    nhan = [
+        f"#{phien.get('id', '')}\n"
+        f"{dinh_dang_ngay_ngan(phien.get('started_at') or phien.get('completed_at'))}"
+        for phien in theo_thoi_gian
     ]
-    scores = [float(s.get("total_score") or 0.0) for s in chrono]
-    return list(range(len(scores))), scores, labels
+    diem_so = [float(phien.get("total_score") or 0.0) for phien in theo_thoi_gian]
+    return list(range(len(diem_so))), diem_so, nhan
 
 
 class HistoryTrendCanvas(QWidget):
@@ -48,9 +49,9 @@ class HistoryTrendCanvas(QWidget):
         self.canvas = FigureCanvasQTAgg(self.fig)
         self.ax = self.fig.add_subplot(111)
 
-        layout = QVBoxLayout(self)
-        layout.setContentsMargins(0, 0, 0, 0)
-        layout.addWidget(self.canvas)
+        bo_cuc = QVBoxLayout(self)
+        bo_cuc.setContentsMargins(0, 0, 0, 0)
+        bo_cuc.addWidget(self.canvas)
         self.setFixedHeight(190)
 
     def ve_trang_thai_trong(self, message: str) -> None:
@@ -77,14 +78,14 @@ class HistoryTrendCanvas(QWidget):
             self.ve_trang_thai_trong("Cần ít nhất 2 phiên phân tích để vẽ biểu đồ xu hướng")
             return
 
-        x_coords, scores, labels = _extract_trend_data(sessions)
+        toa_do_x, diem_so, nhan = _trich_xuat_du_lieu_xu_huong(sessions)
 
         self.ax.clear()
         self.ax.set_facecolor(SURFACE)
 
         self.ax.plot(
-            x_coords,
-            scores,
+            toa_do_x,
+            diem_so,
             color=CHART_ACCENT,
             linewidth=2.0,
             marker="o",
@@ -95,10 +96,10 @@ class HistoryTrendCanvas(QWidget):
             zorder=3,
         )
 
-        for idx in (0, -1):
+        for chi_so in (0, -1):
             self.ax.annotate(
-                f"{scores[idx]:.1f}",
-                xy=(x_coords[idx], scores[idx]),
+                f"{diem_so[chi_so]:.1f}",
+                xy=(toa_do_x[chi_so], diem_so[chi_so]),
                 xytext=(0, 7),
                 textcoords="offset points",
                 ha="center",
@@ -109,7 +110,7 @@ class HistoryTrendCanvas(QWidget):
 
         self.ax.set_ylim(-5, 108)
         self.ax.set_yticks([0, 25, 50, 75, 100])
-        self.ax.set_xticks(x_coords)
-        self.ax.set_xticklabels(labels, fontsize=8)
+        self.ax.set_xticks(toa_do_x)
+        self.ax.set_xticklabels(nhan, fontsize=8)
 
         self.canvas.draw()

@@ -21,20 +21,20 @@ from frontend.ui.screens.settings.settings_stepper import create_separator
 from frontend.ui.theme import GRADE_A, GRADE_F, TEXT_MAIN, TEXT_MUTED
 
 
-def _build_section_header(title: str, description: str, parent: QWidget) -> QVBoxLayout:
+def _tao_tieu_de_phan(tieu_de: str, mo_ta: str, cha: QWidget) -> QVBoxLayout:
     """Tạo khối tiêu đề và mô tả ngắn cho từng thẻ cấu hình."""
-    header_box = QVBoxLayout()
-    header_box.setSpacing(4)
-    title_lbl = QLabel(title, parent)
-    title_lbl.setStyleSheet(
+    hop_tieu_de = QVBoxLayout()
+    hop_tieu_de.setSpacing(4)
+    nhan_tieu_de = QLabel(tieu_de, cha)
+    nhan_tieu_de.setStyleSheet(
         f"font-size: 13px; font-weight: 700; color: {TEXT_MAIN}; letter-spacing: 0.5px;"
     )
-    desc_lbl = QLabel(description, parent)
-    desc_lbl.setWordWrap(True)
-    desc_lbl.setStyleSheet(f"color: {TEXT_MUTED}; font-size: 12px;")
-    header_box.addWidget(title_lbl)
-    header_box.addWidget(desc_lbl)
-    return header_box
+    nhan_mo_ta = QLabel(mo_ta, cha)
+    nhan_mo_ta.setWordWrap(True)
+    nhan_mo_ta.setStyleSheet(f"color: {TEXT_MUTED}; font-size: 12px;")
+    hop_tieu_de.addWidget(nhan_tieu_de)
+    hop_tieu_de.addWidget(nhan_mo_ta)
+    return hop_tieu_de
 
 
 class ServerConfigPanel(Panel):
@@ -53,56 +53,56 @@ class ServerConfigPanel(Panel):
 
     def _khoi_tao_giao_dien(self) -> None:
         """Khởi tạo form nhập địa chỉ máy chủ và khu vực phản hồi Ping."""
-        layout = QVBoxLayout(self)
-        layout.setContentsMargins(20, 18, 20, 20)
-        layout.setSpacing(14)
+        bo_cuc = QVBoxLayout(self)
+        bo_cuc.setContentsMargins(20, 18, 20, 20)
+        bo_cuc.setSpacing(14)
 
-        layout.addLayout(
-            _build_section_header(
+        bo_cuc.addLayout(
+            _tao_tieu_de_phan(
                 "KẾT NỐI MÁY CHỦ",
                 "Cấu hình địa chỉ IP và cổng giao tiếp TCP Socket với máy chủ Backend phân tích",
                 self,
             )
         )
-        layout.addWidget(create_separator())
+        bo_cuc.addWidget(create_separator())
 
-        form = QFormLayout()
-        form.setSpacing(12)
-        form.setLabelAlignment(Qt.AlignmentFlag.AlignLeft)
+        bieu_mau = QFormLayout()
+        bieu_mau.setSpacing(12)
+        bieu_mau.setLabelAlignment(Qt.AlignmentFlag.AlignLeft)
         self.ip_edit.setPlaceholderText("ví dụ: 127.0.0.1")
         self.port_spin.setRange(1024, 65535)
         self.port_spin.setValue(config.SERVER_PORT)
-        form.addRow("Địa chỉ IP:", self.ip_edit)
-        form.addRow("Cổng kết nối:", self.port_spin)
-        layout.addLayout(form)
+        bieu_mau.addRow("Địa chỉ IP:", self.ip_edit)
+        bieu_mau.addRow("Cổng kết nối:", self.port_spin)
+        bo_cuc.addLayout(bieu_mau)
 
-        ping_layout = QHBoxLayout()
-        ping_layout.setSpacing(12)
-        self.btn_ping.clicked.connect(self._on_ping_clicked)
+        bo_cuc_ping = QHBoxLayout()
+        bo_cuc_ping.setSpacing(12)
+        self.btn_ping.clicked.connect(self._khi_nhan_kiem_tra_ket_noi)
         self.lbl_ping_result.setStyleSheet(f"color: {TEXT_MUTED}; font-size: 12px;")
-        ping_layout.addWidget(self.btn_ping)
-        ping_layout.addWidget(self.lbl_ping_result, 1)
-        layout.addLayout(ping_layout)
+        bo_cuc_ping.addWidget(self.btn_ping)
+        bo_cuc_ping.addWidget(self.lbl_ping_result, 1)
+        bo_cuc.addLayout(bo_cuc_ping)
 
-    def _on_ping_clicked(self) -> None:
+    def _khi_nhan_kiem_tra_ket_noi(self) -> None:
         """Phát tín hiệu yêu cầu kiểm tra kết nối máy chủ."""
-        host, port = self.get_host_port()
+        may_chu, cong = self.get_host_port()
         self.btn_ping.setEnabled(False)
         self.lbl_ping_result.setText("Đang kiểm tra kết nối...")
         self.lbl_ping_result.setStyleSheet(f"color: {TEXT_MUTED}; font-size: 13px;")
-        self.ping_requested.emit(host, port)
+        self.ping_requested.emit(may_chu, cong)
 
     def get_host_port(self) -> tuple[str, int]:
         """Trả về cặp (host, port) hiện đang nhập trên form."""
-        host = self.ip_edit.text().strip() or config.SERVER_HOST
-        return host, self.port_spin.value()
+        may_chu = self.ip_edit.text().strip() or config.SERVER_HOST
+        return may_chu, self.port_spin.value()
 
     def set_ping_result(self, is_ok: bool, message: str) -> None:
         """Hiển thị kết quả kiểm tra kết nối từ ViewModel."""
         self.btn_ping.setEnabled(True)
         self.lbl_ping_result.setText(message)
-        color = GRADE_A if is_ok else GRADE_F
-        self.lbl_ping_result.setStyleSheet(f"color: {color}; font-size: 13px;")
+        mau_sac = GRADE_A if is_ok else GRADE_F
+        self.lbl_ping_result.setStyleSheet(f"color: {mau_sac}; font-size: 13px;")
 
 
 class AiConfigPanel(Panel):
@@ -116,65 +116,65 @@ class AiConfigPanel(Panel):
         self.ai_model_combo = QComboBox(self)
         self.ai_model_combo.addItem("AI Tiêu chuẩn", "deepseek-chat")
         self.ai_model_combo.addItem("AI Suy luận nâng cao", "deepseek-reasoner")
-        idx = self.ai_model_combo.findData(config.AI_MODEL)
-        if idx >= 0:
-            self.ai_model_combo.setCurrentIndex(idx)
+        chi_so = self.ai_model_combo.findData(config.AI_MODEL)
+        if chi_so >= 0:
+            self.ai_model_combo.setCurrentIndex(chi_so)
         self.btn_check_ai = QPushButton("Kiểm tra kết nối AI", self)
         self.lbl_ai_result = QLabel("", self)
         self._khoi_tao_giao_dien()
 
     def _khoi_tao_giao_dien(self) -> None:
         """Khởi tạo form nhập địa chỉ proxy AI và khu vực phản hồi kiểm tra."""
-        layout = QVBoxLayout(self)
-        layout.setContentsMargins(20, 18, 20, 20)
-        layout.setSpacing(14)
+        bo_cuc = QVBoxLayout(self)
+        bo_cuc.setContentsMargins(20, 18, 20, 20)
+        bo_cuc.setSpacing(14)
 
-        layout.addLayout(
-            _build_section_header(
+        bo_cuc.addLayout(
+            _tao_tieu_de_phan(
                 "CẤU HÌNH TRÍ TUỆ NHÂN TẠO (AI)",
                 "Cấu hình địa chỉ proxy và mô hình AI để phân tích chuyên sâu các lỗi Critical/High",
                 self,
             )
         )
-        layout.addWidget(create_separator())
+        bo_cuc.addWidget(create_separator())
 
-        form = QFormLayout()
-        form.setSpacing(12)
-        form.setLabelAlignment(Qt.AlignmentFlag.AlignLeft)
+        bieu_mau = QFormLayout()
+        bieu_mau.setSpacing(12)
+        bieu_mau.setLabelAlignment(Qt.AlignmentFlag.AlignLeft)
         self.ai_endpoint_edit.setPlaceholderText("http://127.0.0.1:8001/chat")
-        form.addRow("Địa chỉ AI Proxy:", self.ai_endpoint_edit)
-        form.addRow("Mô hình AI:", self.ai_model_combo)
-        layout.addLayout(form)
+        bieu_mau.addRow("Địa chỉ AI Proxy:", self.ai_endpoint_edit)
+        bieu_mau.addRow("Mô hình AI:", self.ai_model_combo)
+        bo_cuc.addLayout(bieu_mau)
 
-        check_layout = QHBoxLayout()
-        check_layout.setSpacing(12)
-        self.btn_check_ai.clicked.connect(self._on_check_clicked)
+        bo_cuc_kiem_tra = QHBoxLayout()
+        bo_cuc_kiem_tra.setSpacing(12)
+        self.btn_check_ai.clicked.connect(self._khi_nhan_kiem_tra_ai)
         self.lbl_ai_result.setStyleSheet(f"color: {TEXT_MUTED}; font-size: 12px;")
-        check_layout.addWidget(self.btn_check_ai)
-        check_layout.addWidget(self.lbl_ai_result, 1)
-        layout.addLayout(check_layout)
+        bo_cuc_kiem_tra.addWidget(self.btn_check_ai)
+        bo_cuc_kiem_tra.addWidget(self.lbl_ai_result, 1)
+        bo_cuc.addLayout(bo_cuc_kiem_tra)
 
-    def _on_check_clicked(self) -> None:
+    def _khi_nhan_kiem_tra_ai(self) -> None:
         """Phát tín hiệu yêu cầu kiểm tra kết nối AI."""
-        endpoint = self.ai_endpoint_edit.text().strip() or None
+        diem_cuoi = self.ai_endpoint_edit.text().strip() or None
         self.btn_check_ai.setEnabled(False)
         self.lbl_ai_result.setText("Đang kiểm tra kết nối AI...")
         self.lbl_ai_result.setStyleSheet(f"color: {TEXT_MUTED}; font-size: 13px;")
-        self.health_check_requested.emit(endpoint)
+        self.health_check_requested.emit(diem_cuoi)
 
     def lay_cau_hinh_ai(self) -> tuple[str, str]:
         """Trả về cặp (ai_endpoint, ai_model) hiện đang chọn trên form."""
-        endpoint = self.ai_endpoint_edit.text().strip() or config.AI_ENDPOINT
-        model = str(
+        diem_cuoi = self.ai_endpoint_edit.text().strip() or config.AI_ENDPOINT
+        mo_hinh = str(
             self.ai_model_combo.currentData()
             or self.ai_model_combo.currentText()
             or config.AI_MODEL
         ).strip()
-        return endpoint, model
+        return diem_cuoi, mo_hinh
 
     def set_health_result(self, is_ok: bool, message: str) -> None:
         """Hiển thị kết quả kiểm tra sức khỏe AI từ ViewModel."""
         self.btn_check_ai.setEnabled(True)
         self.lbl_ai_result.setText(message)
-        color = GRADE_A if is_ok else GRADE_F
-        self.lbl_ai_result.setStyleSheet(f"color: {color}; font-size: 13px;")
+        mau_sac = GRADE_A if is_ok else GRADE_F
+        self.lbl_ai_result.setStyleSheet(f"color: {mau_sac}; font-size: 13px;")

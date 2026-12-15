@@ -14,8 +14,8 @@ def _goi_api_socket(
     timeout: float | None = None,
 ) -> dict[str, Any]:
     """Hàm phụ trợ: Mở kết nối -> Gửi yêu cầu -> Nhận phản hồi -> Đóng kết nối."""
-    with SocketClient(timeout=timeout) as client:
-        return client.gui_yeu_cau_socket(action=action, data=data)
+    with SocketClient(timeout=timeout) as khach_socket:
+        return khach_socket.gui_yeu_cau_socket(action=action, data=data)
 
 
 def kiem_tra_ket_noi_server(
@@ -35,8 +35,8 @@ def kiem_tra_ket_noi_server(
         bool: True nếu kết nối thành công, False nếu máy chủ chưa bật.
     """
     try:
-        with SocketClient(host=host, port=port, timeout=timeout) as client:
-            return client.is_connected
+        with SocketClient(host=host, port=port, timeout=timeout) as khach_socket:
+            return khach_socket.is_connected
     except Exception:  # pylint: disable=broad-exception-caught
         return False
 
@@ -68,13 +68,13 @@ def tao_du_an(
         source_type: Loại nguồn ('local', 'git', ...).
         timeout: Thời gian chờ tối đa cho tạo/clone dự án.
     """
-    payload = {
+    du_lieu_gui = {
         "name": name,
         "source_path": path,
         "description": desc,
         "source_type": source_type,
     }
-    return _goi_api_socket("project.create", payload, timeout=timeout)
+    return _goi_api_socket("project.create", du_lieu_gui, timeout=timeout)
 
 
 def cap_nhat_du_an(
@@ -85,16 +85,16 @@ def cap_nhat_du_an(
     source_type: str | None = None,
 ) -> dict[str, Any]:
     """Cập nhật thông tin dự án."""
-    payload: dict[str, Any] = {"project_id": project_id}
+    du_lieu_gui: dict[str, Any] = {"project_id": project_id}
     if name is not None:
-        payload["name"] = name
+        du_lieu_gui["name"] = name
     if path is not None:
-        payload["source_path"] = path
+        du_lieu_gui["source_path"] = path
     if description is not None:
-        payload["description"] = description
+        du_lieu_gui["description"] = description
     if source_type is not None:
-        payload["source_type"] = source_type
-    return _goi_api_socket("project.update", payload)
+        du_lieu_gui["source_type"] = source_type
+    return _goi_api_socket("project.update", du_lieu_gui)
 
 
 def xoa_du_an(project_id: int) -> dict[str, Any]:
@@ -113,12 +113,12 @@ def chay_phan_tich_ma_nguon(
         project_id: ID của dự án cần phân tích.
         timeout: Thời gian chờ tối đa (mặc định frontend.config.ANALYSIS_TIMEOUT).
     """
-    effective_timeout = (
+    thoi_gian_cho = (
         float(timeout)
         if timeout is not None
         else float(frontend_config.ANALYSIS_TIMEOUT)
     )
-    return _goi_api_socket("analysis.run", {"project_id": project_id}, timeout=effective_timeout)
+    return _goi_api_socket("analysis.run", {"project_id": project_id}, timeout=thoi_gian_cho)
 
 
 def lay_danh_sach_loi(
@@ -128,14 +128,14 @@ def lay_danh_sach_loi(
     tool: str | None = None,
 ) -> dict[str, Any]:
     """Lấy danh sách lỗi mã nguồn của một phiên quét."""
-    payload: dict[str, Any] = {"session_id": session_id}
+    du_lieu_gui: dict[str, Any] = {"session_id": session_id}
     if status:
-        payload["status"] = status
+        du_lieu_gui["status"] = status
     if severity:
-        payload["severity"] = severity
+        du_lieu_gui["severity"] = severity
     if tool:
-        payload["tool"] = tool
-    return _goi_api_socket("issue.list", payload)
+        du_lieu_gui["tool"] = tool
+    return _goi_api_socket("issue.list", du_lieu_gui)
 
 
 def cap_nhat_trang_thai_loi(
@@ -144,10 +144,10 @@ def cap_nhat_trang_thai_loi(
     note: str | None = None,
 ) -> dict[str, Any]:
     """Cập nhật trạng thái xử lý lỗi (open/in_progress/fixed/ignored) và ghi chú."""
-    payload: dict[str, Any] = {"issue_id": issue_id, "status": status}
+    du_lieu_gui: dict[str, Any] = {"issue_id": issue_id, "status": status}
     if note is not None:
-        payload["note"] = note
-    return _goi_api_socket("issue.update_status", payload)
+        du_lieu_gui["note"] = note
+    return _goi_api_socket("issue.update_status", du_lieu_gui)
 
 
 def xoa_loi(issue_id: int) -> dict[str, Any]:
@@ -164,7 +164,7 @@ def them_loi_thu_cong(
     note: str | None = None,
 ) -> dict[str, Any]:
     """Thêm lỗi thủ công từ phản ánh của người kiểm thử."""
-    payload: dict[str, Any] = {
+    du_lieu_gui: dict[str, Any] = {
         "session_id": session_id,
         "file_path": file,
         "line_number": line,
@@ -172,8 +172,8 @@ def them_loi_thu_cong(
         "message": message,
     }
     if note is not None:
-        payload["note"] = note
-    return _goi_api_socket("issue.create", payload)
+        du_lieu_gui["note"] = note
+    return _goi_api_socket("issue.create", du_lieu_gui)
 
 
 def lay_lich_su_quet(project_id: int, limit: int = 50) -> dict[str, Any]:

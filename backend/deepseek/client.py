@@ -22,98 +22,101 @@ log = logging.getLogger("deepseek")
 COMPLETION_URL = "https://chat.deepseek.com/api/v0/chat/completion"
 
 
-def _kiem_tra_server_ban(msg: dict[str, Any]) -> bool:
+def _kiem_tra_server_ban(goi_tin: dict[str, Any]) -> bool:
     """Kiểm tra gói tin JSON trong luồng SSE có báo máy chủ bận hoặc lỗi giới hạn không."""
-    code = msg.get("code")
-    if isinstance(code, int) and code != 0:
-        err_text = f"{msg.get('msg', '')} {msg.get('message', '')}".lower()
-        if "busy" in err_text or code in (429, 503):
+    ma_trang_thai = goi_tin.get("code")
+    if isinstance(ma_trang_thai, int) and ma_trang_thai != 0:
+        chuoi_loi = f"{goi_tin.get('msg', '')} {goi_tin.get('message', '')}".lower()
+        if "busy" in chuoi_loi or ma_trang_thai in (429, 503):
             return True
-    error_val = msg.get("error")
-    if error_val and "busy" in str(error_val).lower():
+    gia_tri_loi = goi_tin.get("error")
+    if gia_tri_loi and "busy" in str(gia_tri_loi).lower():
         return True
     return False
 
 
 def _tach_chuoi_phan_hoi_sse(
-    msg: dict[str, Any],
-    is_in_response: bool,
+    goi_tin: dict[str, Any],
+    dang_trong_phan_hoi: bool,
 ) -> tuple[bool, list[str], bool]:
     """Bóc tách nội dung văn bản từ một chunk JSON SSE và phát hiện trạng thái bận."""
-    if _kiem_tra_server_ban(msg):
-        return is_in_response, [], True
+    if _kiem_tra_server_ban(goi_tin):
+        return dang_trong_phan_hoi, [], True
 
-    parts: list[str] = []
-    value = msg.get("v")
+    cac_phan: list[str] = []
+    gia_tri = goi_tin.get("v")
 
-    if isinstance(value, dict) and "response" in value:
-        fragments = value["response"].get("fragments", [])
-        for fragment in fragments:
-            if isinstance(fragment, dict) and fragment.get("type") == "RESPONSE":
-                is_in_response = True
-                if fragment.get("content"):
-                    parts.append(str(fragment["content"]))
-        return is_in_response, parts, False
+    if isinstance(gia_tri, dict) and "response" in gia_tri:
+        cac_manh = gia_tri["response"].get("fragments", [])
+        for manh in cac_manh:
+            if isinstance(manh, dict) and manh.get("type") == "RESPONSE":
+                dang_trong_phan_hoi = True
+                if manh.get("content"):
+                    cac_phan.append(str(manh["content"]))
+        return dang_trong_phan_hoi, cac_phan, False
 
-    if msg.get("p") == "response/fragments" and isinstance(value, list):
-        for fragment in value:
-            if isinstance(fragment, dict) and fragment.get("type") == "RESPONSE":
-                is_in_response = True
-                if fragment.get("content"):
-                    parts.append(str(fragment["content"]))
-        return is_in_response, parts, False
+    if goi_tin.get("p") == "response/fragments" and isinstance(gia_tri, list):
+        for manh in gia_tri:
+            if isinstance(manh, dict) and manh.get("type") == "RESPONSE":
+                dang_trong_phan_hoi = True
+                if manh.get("content"):
+                    cac_phan.append(str(manh["content"]))
+        return dang_trong_phan_hoi, cac_phan, False
 
-    if is_in_response and isinstance(value, str):
-        if msg.get("o") != "SET" and msg.get("p") != "response/status":
-            parts.append(value)
+    if dang_trong_phan_hoi and isinstance(gia_tri, str):
+        if goi_tin.get("o") != "SET" and goi_tin.get("p") != "response/status":
+            cac_phan.append(gia_tri)
 
-    return is_in_response, parts, False
+    return dang_trong_phan_hoi, cac_phan, False
 
 
-async def _doc_luong_sse(resp: httpx.Response) -> tuple[str, bool]:
+async def _doc_luong_sse(phan_hoi: httpx.Response) -> tuple[str, bool]:
     """Đọc luồng SSE theo từng dòng và trả về (nội_dung_phản_hồi, máy_chủ_bận)."""
-    full_response: list[str] = []
-    is_in_response = False
+    phan_hoi_day_du: list[str] = []
+    dang_trong_phan_hoi = False
 
-    async for line in resp.aiter_lines():
-        if not line.startswith("data:"):
-            if not full_response and "busy" in line.lower():
+    async for dong in phan_hoi.aiter_lines():
+        if not dong.startswith("data:"):
+            if not phan_hoi_day_du and "busy" in dong.lower():
                 return "", True
             continue
 
-        data_str = line[5:].strip()
-        if data_str == "[DONE]":
+        chuoi_du_lieu = dong[5:].strip()
+        if chuoi_du_lieu == "[DONE]":
             break
 
         try:
-            msg = json.loads(data_str)
+            goi_tin = json.loads(chuoi_du_lieu)
         except json.JSONDecodeError:
-            if not full_response and "busy" in data_str.lower():
+            if not phan_hoi_day_du and "busy" in chuoi_du_lieu.lower():
                 return "", True
             continue
 
-        if not isinstance(msg, dict):
+        if not isinstance(goi_tin, dict):
             continue
 
-        is_in_response, parts, is_busy = _tach_chuoi_phan_hoi_sse(msg, is_in_response)
-        if is_busy:
+        dang_trong_phan_hoi, cac_phan, may_chu_ban = _tach_chuoi_phan_hoi_sse(
+            goi_tin,
+            dang_trong_phan_hoi,
+        )
+        if may_chu_ban:
             return "", True
-        if parts:
-            full_response.extend(parts)
+        if cac_phan:
+            phan_hoi_day_du.extend(cac_phan)
 
-    return "".join(full_response).strip(), False
+    return "".join(phan_hoi_day_du).strip(), False
 
 
 async def _thu_lai_voi_phien_moi(
-    client: httpx.AsyncClient,
-    cfg: dict[str, Any],
-    wait_seconds: float,
-    reason: str,
+    khach_http: httpx.AsyncClient,
+    cau_hinh: dict[str, Any],
+    giay_cho: float,
+    ly_do: str,
 ) -> str:
     """Ghi log cảnh báo, chờ backoff và tạo phiên hội thoại mới trước khi thử lại."""
-    log.warning("%s – thử lại sau %.1fs...", reason, wait_seconds)
-    await asyncio.sleep(wait_seconds)
-    return await lay_hoac_tao_phien_chat(client, cfg, force_new=True)
+    log.warning("%s – thử lại sau %.1fs...", ly_do, giay_cho)
+    await asyncio.sleep(giay_cho)
+    return await lay_hoac_tao_phien_chat(khach_http, cau_hinh, force_new=True)
 
 
 async def gui_tin_nhan_deepseek(
@@ -125,13 +128,13 @@ async def gui_tin_nhan_deepseek(
     max_retries: int = 3,
 ) -> str:
     """Gửi câu hỏi tới DeepSeek Web và đọc câu trả lời trực tiếp từ luồng SSE."""
-    session_id = await lay_hoac_tao_phien_chat(client, cfg, force_new=force_new_session)
+    ma_phien = await lay_hoac_tao_phien_chat(client, cfg, force_new=force_new_session)
 
-    for attempt in range(max_retries):
+    for lan_thu in range(max_retries):
         try:
-            pow_token = await giai_ma_xac_thuc_pow(client, cfg)
-            payload = {
-                "chat_session_id": session_id,
+            ma_xac_thuc_pow = await giai_ma_xac_thuc_pow(client, cfg)
+            du_lieu_gui = {
+                "chat_session_id": ma_phien,
                 "parent_message_id": None,
                 "prompt": prompt,
                 "ref_file_ids": [],
@@ -142,81 +145,81 @@ async def gui_tin_nhan_deepseek(
             async with client.stream(
                 "POST",
                 COMPLETION_URL,
-                json=payload,
-                headers=tao_headers_http(cfg, pow_token),
+                json=du_lieu_gui,
+                headers=tao_headers_http(cfg, ma_xac_thuc_pow),
                 cookies=lay_cookies_http(cfg),
                 timeout=120.0,
-            ) as resp:
-                if resp.status_code in (429, 503):
-                    session_id = await _thu_lai_voi_phien_moi(
+            ) as phan_hoi:
+                if phan_hoi.status_code in (429, 503):
+                    ma_phien = await _thu_lai_voi_phien_moi(
                         client,
                         cfg,
-                        float(2 ** attempt + 1),
-                        f"DeepSeek bị giới hạn / bận (HTTP {resp.status_code})",
+                        float(2 ** lan_thu + 1),
+                        f"DeepSeek bị giới hạn / bận (HTTP {phan_hoi.status_code})",
                     )
                     continue
 
-                if resp.status_code != 200:
-                    err_body = (await resp.aread()).decode("utf-8", errors="ignore")
-                    if "busy" in err_body.lower():
-                        session_id = await _thu_lai_voi_phien_moi(
+                if phan_hoi.status_code != 200:
+                    noi_dung_loi = (await phan_hoi.aread()).decode("utf-8", errors="ignore")
+                    if "busy" in noi_dung_loi.lower():
+                        ma_phien = await _thu_lai_voi_phien_moi(
                             client,
                             cfg,
-                            float(2 ** attempt + 1),
-                            f"DeepSeek báo bận (HTTP {resp.status_code})",
+                            float(2 ** lan_thu + 1),
+                            f"DeepSeek báo bận (HTTP {phan_hoi.status_code})",
                         )
                         continue
-                    resp.raise_for_status()
+                    phan_hoi.raise_for_status()
 
-                result_text, is_busy = await _doc_luong_sse(resp)
-                if is_busy:
-                    session_id = await _thu_lai_voi_phien_moi(
+                noi_dung_ket_qua, may_chu_ban = await _doc_luong_sse(phan_hoi)
+                if may_chu_ban:
+                    ma_phien = await _thu_lai_voi_phien_moi(
                         client,
                         cfg,
-                        float(2 ** attempt + 1),
+                        float(2 ** lan_thu + 1),
                         "DeepSeek báo bận trong luồng SSE",
                     )
                     continue
 
-                if result_text:
-                    return result_text
+                if noi_dung_ket_qua:
+                    return noi_dung_ket_qua
 
-                session_id = await _thu_lai_voi_phien_moi(
+                ma_phien = await _thu_lai_voi_phien_moi(
                     client,
                     cfg,
                     2.0,
-                    f"Chưa nhận được phản hồi (lần {attempt + 1}/{max_retries})",
+                    f"Chưa nhận được phản hồi (lần {lan_thu + 1}/{max_retries})",
                 )
 
-        except httpx.HTTPStatusError as exc:
-            if exc.response.status_code in (401, 403):
+        except httpx.HTTPStatusError as loi:
+            if loi.response.status_code in (401, 403):
                 log.error(
                     "HTTP error %d: Auth token hoặc cookies đã hết hạn!",
-                    exc.response.status_code,
+                    loi.response.status_code,
                 )
                 raise RuntimeError(
                     "Auth token hoặc cookies đã hết hạn! Vui lòng cập nhật config.json"
-                ) from exc
-            if attempt == max_retries - 1:
-                log.error("HTTP error %d: %s", exc.response.status_code, exc)
+                ) from loi
+            if lan_thu == max_retries - 1:
+                log.error("HTTP error %d: %s", loi.response.status_code, loi)
                 raise
             log.warning(
                 "Lỗi HTTP %d, đang thử lại lần %d/%d...",
-                exc.response.status_code,
-                attempt + 2,
+                loi.response.status_code,
+                lan_thu + 2,
                 max_retries,
             )
-            await asyncio.sleep(2 ** attempt)
-        except Exception as exc:  # pylint: disable=broad-exception-caught
-            if attempt == max_retries - 1:
-                log.error("Lỗi gửi câu hỏi sau %d lần thử: %s", max_retries, exc)
+            await asyncio.sleep(2 ** lan_thu)
+        except Exception as loi:  # pylint: disable=broad-exception-caught
+            if lan_thu == max_retries - 1:
+                log.error("Lỗi gửi câu hỏi sau %d lần thử: %s", max_retries, loi)
                 raise
             log.warning(
                 "Gặp gián đoạn mạng (%s), đang kết nối lại (lần %d/%d)...",
-                exc,
-                attempt + 2,
+                loi,
+                lan_thu + 2,
                 max_retries,
             )
-            await asyncio.sleep(2 ** attempt)
+            await asyncio.sleep(2 ** lan_thu)
 
     raise RuntimeError("Không thể nhận câu trả lời sau số lần thử tối đa.")

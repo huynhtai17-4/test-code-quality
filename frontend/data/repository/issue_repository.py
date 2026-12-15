@@ -47,14 +47,14 @@ class IssueRepository:
         new_status: str,
     ) -> list[int]:
         """Cập nhật trạng thái hàng loạt cho nhiều lỗi và trả về danh sách ID thành công."""
-        succeeded: list[int] = []
-        for iid in issue_ids:
+        ds_thanh_cong: list[int] = []
+        for ma_loi in issue_ids:
             try:
-                api_service.cap_nhat_trang_thai_loi(iid, new_status)
-                succeeded.append(iid)
-            except Exception as exc:  # pylint: disable=broad-exception-caught
-                logger.debug("Lỗi cập nhật trạng thái issue %s: %s", iid, exc)
-        return succeeded
+                api_service.cap_nhat_trang_thai_loi(ma_loi, new_status)
+                ds_thanh_cong.append(ma_loi)
+            except Exception as ngoai_le:  # pylint: disable=broad-exception-caught
+                logger.debug("Lỗi cập nhật trạng thái issue %s: %s", ma_loi, ngoai_le)
+        return ds_thanh_cong
 
     def xoa_loi(self, issue_id: int) -> dict[str, Any]:
         """Xóa một lỗi đơn lẻ khỏi cơ sở dữ liệu."""
@@ -62,14 +62,14 @@ class IssueRepository:
 
     def xoa_nhieu_loi(self, issue_ids: list[int]) -> list[int]:
         """Xóa nhiều lỗi và trả về danh sách ID đã xóa thành công."""
-        deleted: list[int] = []
-        for iid in issue_ids:
+        ds_da_xoa: list[int] = []
+        for ma_loi in issue_ids:
             try:
-                api_service.xoa_loi(iid)
-                deleted.append(iid)
-            except Exception as exc:  # pylint: disable=broad-exception-caught
-                logger.debug("Lỗi xóa issue %s: %s", iid, exc)
-        return deleted
+                api_service.xoa_loi(ma_loi)
+                ds_da_xoa.append(ma_loi)
+            except Exception as ngoai_le:  # pylint: disable=broad-exception-caught
+                logger.debug("Lỗi xóa issue %s: %s", ma_loi, ngoai_le)
+        return ds_da_xoa
 
     def them_loi_thu_cong(
         self,

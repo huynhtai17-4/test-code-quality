@@ -1,7 +1,5 @@
 """Module phân tích chất lượng cú pháp và chấm điểm mã nguồn bằng Pylint."""
 
-import contextlib
-import io
 import json
 import os
 import shutil
@@ -20,94 +18,82 @@ SEVERITY_TYPE_MAP = {
 }
 
 
-def _dinh_dang_loi_pylint(item: dict[str, Any], target: Path) -> dict[str, Any]:
+def _dinh_dang_loi_pylint(muc: dict[str, Any], muc_tieu: Path) -> dict[str, Any]:
     """Chuẩn hóa một lỗi từ đầu ra của Pylint sang schema thống nhất."""
-    raw_path = item.get("path", "")
+    duong_dan_tho = muc.get("path", "")
     try:
-        item_path = Path(raw_path).resolve()
-        if target.is_file():
-            rel_file = item_path.name
+        duong_dan_tep = Path(duong_dan_tho).resolve()
+        if muc_tieu.is_file():
+            tep_tuong_doi = duong_dan_tep.name
         else:
-            rel_file = str(item_path.relative_to(target)).replace("\\", "/")
+            tep_tuong_doi = str(duong_dan_tep.relative_to(muc_tieu)).replace("\\", "/")
     except ValueError:
-        rel_file = os.path.relpath(raw_path, str(target)).replace("\\", "/")
+        tep_tuong_doi = os.path.relpath(duong_dan_tho, str(muc_tieu)).replace("\\", "/")
 
-    raw_type = str(item.get("type", "convention")).lower()
-    severity = SEVERITY_TYPE_MAP.get(raw_type, "Low")
-    msg_id = item.get("message-id") or item.get("symbol") or ""
+    loai_tho = str(muc.get("type", "convention")).lower()
+    muc_do = SEVERITY_TYPE_MAP.get(loai_tho, "Low")
+    ma_thong_bao = muc.get("message-id") or muc.get("symbol") or ""
 
     return {
         "tool": "pylint",
-        "file": rel_file,
-        "line": item.get("line"),
-        "column_number": item.get("column"),
-        "severity": severity,
-        "message": f"{item.get('message', '')} ({msg_id})" if msg_id else item.get("message", ""),
-        "rule_code": msg_id,
-        "test_id": msg_id,
+        "file": tep_tuong_doi,
+        "line": muc.get("line"),
+        "column_number": muc.get("column"),
+        "severity": muc_do,
+        "message": f"{muc.get('message', '')} ({ma_thong_bao})" if ma_thong_bao else muc.get("message", ""),
+        "rule_code": ma_thong_bao,
+        "test_id": ma_thong_bao,
         "category": "code_style",
     }
 
 
-def _chay_pylint_truc_tiep(target: Path) -> tuple[float, list[dict[str, Any]]]:
-    """Thực thi Pylint trực tiếp qua Python API để đạt tốc độ cao."""
-    from pylint.lint import Run  # pylint: disable=import-outside-toplevel
-    from pylint.reporters.json_reporter import JSONReporter  # pylint: disable=import-outside-toplevel
-
-    out_stream = io.StringIO()
-    devnull = io.StringIO()
-
-    args = [str(target), "--exit-zero"]
-    # Tắt thông báo rác hoặc kiểm tra bảo mật trùng lặp
-    with contextlib.redirect_stdout(devnull), contextlib.redirect_stderr(devnull):
-        runner = Run(args, reporter=JSONReporter(out_stream), exit=False)
-
-    score = 10.0
-    if hasattr(runner, "linter") and hasattr(runner.linter, "stats"):
-        stats = runner.linter.stats
-        if hasattr(stats, "global_note") and stats.global_note is not None:
-            score = float(stats.global_note)
-
-    raw_text = out_stream.getvalue().strip()
-    raw_issues: list[dict[str, Any]] = json.loads(raw_text) if raw_text else []
-    return score, raw_issues
+def _uoc_luong_diem_pylint(danh_sach_loi_tho: list[dict[str, Any]]) -> float:
+    """Ước lượng điểm Pylint theo công thức trừ lùi khi thiếu thống kê score."""
+    tong_diem_phat = 0.0
+    for loi in danh_sach_loi_tho:
+        loai_loi = str(loi.get("type", "")).lower()
+        if loai_loi == "fatal":
+            tong_diem_phat += 10.0
+        elif loai_loi == "error":
+            tong_diem_phat += 5.0
+        elif loai_loi == "warning":
+            tong_diem_phat += 1.0
+        else:
+            tong_diem_phat += 0.5
+    return max(0.0, 10.0 - min(10.0, tong_diem_phat * 0.5))
 
 
 def _chay_pylint_tien_trinh_con(
-    target: Path,
-    timeout_seconds: int = 120,
+    muc_tieu: Path,
+    thoi_gian_cho: int = 120,
 ) -> tuple[float, list[dict[str, Any]]]:
-    """Thực thi Pylint qua tiến trình con độc lập như phương án dự phòng."""
-    pylint_exec = shutil.which("pylint") or sys.executable
-    if pylint_exec == sys.executable:
-        cmd = [sys.executable, "-m", "pylint", str(target), "-f", "json", "--exit-zero"]
+    """Thực thi Pylint qua tiến trình con độc lập để đảm bảo an toàn đa luồng."""
+    lenh_pylint = shutil.which("pylint")
+    if lenh_pylint:
+        cau_lenh = [lenh_pylint, str(muc_tieu), "-f", "json2", "--exit-zero"]
     else:
-        cmd = [pylint_exec, str(target), "-f", "json", "--exit-zero"]
+        cau_lenh = [sys.executable, "-m", "pylint", str(muc_tieu), "-f", "json2", "--exit-zero"]
 
-    proc = subprocess.run(  # nosec B603
-        cmd,
+    tien_trinh = subprocess.run(  # nosec B603
+        cau_lenh,
         capture_output=True,
         text=True,
-        timeout=timeout_seconds,
+        timeout=thoi_gian_cho,
         check=False,
     )
-    raw_text = (proc.stdout or "").strip()
-    raw_issues: list[dict[str, Any]] = json.loads(raw_text) if raw_text else []
+    van_ban_tho = (tien_trinh.stdout or "").strip()
+    if not van_ban_tho:
+        return 10.0, []
 
-    # Tính điểm ước lượng theo công thức trừ lùi Pylint nếu không lấy được qua JSON
-    total_penalties = 0.0
-    for issue in raw_issues:
-        itype = str(issue.get("type", "")).lower()
-        if itype == "fatal":
-            total_penalties += 10.0
-        elif itype == "error":
-            total_penalties += 5.0
-        elif itype == "warning":
-            total_penalties += 1.0
-        else:
-            total_penalties += 0.5
-    score = max(0.0, 10.0 - min(10.0, total_penalties * 0.5))
-    return score, raw_issues
+    du_lieu_phan_tich = json.loads(van_ban_tho)
+    if isinstance(du_lieu_phan_tich, dict):
+        danh_sach_loi_tho: list[dict[str, Any]] = du_lieu_phan_tich.get("messages") or []
+        diem_tho = (du_lieu_phan_tich.get("statistics") or {}).get("score")
+        diem = float(diem_tho) if diem_tho is not None else _uoc_luong_diem_pylint(danh_sach_loi_tho)
+        return diem, danh_sach_loi_tho
+
+    danh_sach_loi_tho = list(du_lieu_phan_tich)
+    return _uoc_luong_diem_pylint(danh_sach_loi_tho), danh_sach_loi_tho
 
 
 def kiem_tra_chuan_pylint(
@@ -131,8 +117,8 @@ def kiem_tra_chuan_pylint(
             "issues": list[dict],
         }
     """
-    target = Path(target_path).resolve()
-    if not target.exists():
+    muc_tieu = Path(target_path).resolve()
+    if not muc_tieu.exists():
         return {
             "status": "error",
             "message": f"Đường dẫn không tồn tại: {target_path}",
@@ -143,20 +129,17 @@ def kiem_tra_chuan_pylint(
         }
 
     try:
-        try:
-            score, raw_issues = _chay_pylint_truc_tiep(target)
-        except Exception:  # pylint: disable=broad-exception-caught
-            score, raw_issues = _chay_pylint_tien_trinh_con(target, timeout_seconds=timeout_seconds)
+        diem, danh_sach_loi_tho = _chay_pylint_tien_trinh_con(muc_tieu, thoi_gian_cho=timeout_seconds)
 
-        score = round(max(0.0, min(10.0, float(score))), 2)
-        formatted_issues = [_dinh_dang_loi_pylint(item, target) for item in raw_issues]
+        diem = round(max(0.0, min(10.0, float(diem))), 2)
+        danh_sach_loi_chuan = [_dinh_dang_loi_pylint(muc, muc_tieu) for muc in danh_sach_loi_tho]
 
         return {
             "status": "ok",
-            "score": score,
-            "pylint_score": score,
-            "total_issues": len(formatted_issues),
-            "issues": formatted_issues,
+            "score": diem,
+            "pylint_score": diem,
+            "total_issues": len(danh_sach_loi_chuan),
+            "issues": danh_sach_loi_chuan,
         }
 
     except subprocess.TimeoutExpired:
@@ -168,10 +151,10 @@ def kiem_tra_chuan_pylint(
             "total_issues": 0,
             "issues": [],
         }
-    except Exception as exc:  # pylint: disable=broad-exception-caught
+    except Exception as loi:  # pylint: disable=broad-exception-caught
         return {
             "status": "error",
-            "message": str(exc),
+            "message": str(loi),
             "score": 0.0,
             "pylint_score": 0.0,
             "total_issues": 0,

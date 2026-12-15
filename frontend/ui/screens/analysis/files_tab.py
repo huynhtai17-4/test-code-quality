@@ -24,21 +24,21 @@ class AnalysisFilesTab(QWidget):
 
     def _khoi_tao_giao_dien(self) -> None:
         """Khởi tạo bố cục bảng tệp tin trong Panel."""
-        v_layout = QVBoxLayout(self)
-        v_layout.setContentsMargins(16, 16, 16, 16)
-        v_layout.setSpacing(10)
+        bo_cuc_doc = QVBoxLayout(self)
+        bo_cuc_doc.setContentsMargins(16, 16, 16, 16)
+        bo_cuc_doc.setSpacing(10)
 
-        panel = Panel(self)
-        p_layout = QVBoxLayout(panel)
-        p_layout.setContentsMargins(0, 0, 0, 0)
+        khung = Panel(self)
+        bo_cuc_khung = QVBoxLayout(khung)
+        bo_cuc_khung.setContentsMargins(0, 0, 0, 0)
 
         chuan_hoa_giao_dien_bang(self.table, stretch_col=0, numeric_cols=(1, 2, 3, 4, 5, 6, 7))
         self.table.setSelectionMode(QTableView.SelectionMode.SingleSelection)
         self.table.setSelectionBehavior(QTableView.SelectionBehavior.SelectRows)
         self.table.setSortingEnabled(True)
 
-        p_layout.addWidget(self.table)
-        v_layout.addWidget(panel)
+        bo_cuc_khung.addWidget(self.table)
+        bo_cuc_doc.addWidget(khung)
 
     def set_model(self, model: QAbstractItemModel) -> None:
         """Thiết lập Data Model hoặc Proxy Model cho bảng tệp tin."""

@@ -21,10 +21,10 @@ def doc_so_nguyen_duong(value: Any, field_name: str) -> int:
     if value is None:
         raise ValueError(f"Thiếu trường bắt buộc: '{field_name}'")
     try:
-        parsed = int(value)
-    except (TypeError, ValueError) as exc:
-        raise ValueError(f"Trường '{field_name}' phải là số nguyên hợp lệ") from exc
+        so_nguyen = int(value)
+    except (TypeError, ValueError) as loi:
+        raise ValueError(f"Trường '{field_name}' phải là số nguyên hợp lệ") from loi
 
-    if parsed <= 0:
+    if so_nguyen <= 0:
         raise ValueError(f"Trường '{field_name}' phải lớn hơn 0")
-    return parsed
+    return so_nguyen

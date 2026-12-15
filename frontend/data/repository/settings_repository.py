@@ -55,7 +55,7 @@ class SettingsRepository:
         weights: dict[str, float],
     ) -> dict[str, Any]:
         """Đồng bộ cấu hình AI và bộ trọng số 6 tiêu chí lên máy chủ Backend."""
-        ai_resp = api_service.cap_nhat_cau_hinh_ai_client(ai_endpoint, ai_model)
-        if isinstance(ai_resp, dict) and ai_resp.get("status") == "error":
-            return ai_resp
+        phan_hoi_ai = api_service.cap_nhat_cau_hinh_ai_client(ai_endpoint, ai_model)
+        if isinstance(phan_hoi_ai, dict) and phan_hoi_ai.get("status") == "error":
+            return phan_hoi_ai
         return api_service.cap_nhat_trong_so(weights)

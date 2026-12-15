@@ -21,21 +21,21 @@ def chuan_hoa_giao_dien_bang(
     - Hàng cao 40px thoải mái, không có focus outline.
     """
     _ = numeric_cols  # Danh sách cột số được model xử lý căn phải
-    h_header = table.horizontalHeader()
-    h_header.setDefaultAlignment(
+    tieu_de_ngang = table.horizontalHeader()
+    tieu_de_ngang.setDefaultAlignment(
         Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter
     )
-    h_header.setHighlightSections(False)
-    h_header.setSortIndicatorShown(False)
-    h_header.setMinimumSectionSize(75)
-    h_header.setStretchLastSection(False)
-    h_header.setSectionResizeMode(QHeaderView.ResizeMode.ResizeToContents)
+    tieu_de_ngang.setHighlightSections(False)
+    tieu_de_ngang.setSortIndicatorShown(False)
+    tieu_de_ngang.setMinimumSectionSize(75)
+    tieu_de_ngang.setStretchLastSection(False)
+    tieu_de_ngang.setSectionResizeMode(QHeaderView.ResizeMode.ResizeToContents)
     if stretch_col >= 0:
-        h_header.setSectionResizeMode(stretch_col, QHeaderView.ResizeMode.Stretch)
+        tieu_de_ngang.setSectionResizeMode(stretch_col, QHeaderView.ResizeMode.Stretch)
 
-    v_header = table.verticalHeader()
-    v_header.setVisible(False)
-    v_header.setDefaultSectionSize(40)
+    tieu_de_doc = table.verticalHeader()
+    tieu_de_doc.setVisible(False)
+    tieu_de_doc.setDefaultSectionSize(40)
 
     table.setShowGrid(False)
     table.setAlternatingRowColors(False)

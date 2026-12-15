@@ -21,7 +21,7 @@ from frontend.ui.theme import (
     TEXT_MUTED,
 )
 
-_NOTICE_COLORS: dict[str, str] = {
+_MAU_THONG_BAO: dict[str, str] = {
     "info": ACCENT,
     "warning": SEV_HIGH,
     "error": SEV_CRITICAL,
@@ -66,15 +66,15 @@ class InlineNotice(QFrame):
             "}"
         )
 
-        layout = QHBoxLayout(self)
-        layout.setContentsMargins(12, 8, 12, 8)
-        layout.setSpacing(10)
-        layout.setAlignment(Qt.AlignmentFlag.AlignVCenter)
+        bo_cuc = QHBoxLayout(self)
+        bo_cuc.setContentsMargins(12, 8, 12, 8)
+        bo_cuc.setSpacing(10)
+        bo_cuc.setAlignment(Qt.AlignmentFlag.AlignVCenter)
 
         self._indicator_bar = QWidget(self)
         self._indicator_bar.setFixedWidth(3)
         self._indicator_bar.setFixedHeight(18)
-        layout.addWidget(self._indicator_bar)
+        bo_cuc.addWidget(self._indicator_bar)
 
         self._lbl_message = QLabel("", self)
         self._lbl_message.setStyleSheet(
@@ -84,7 +84,7 @@ class InlineNotice(QFrame):
             "background: transparent;"
         )
         self._lbl_message.setWordWrap(True)
-        layout.addWidget(self._lbl_message, stretch=1)
+        bo_cuc.addWidget(self._lbl_message, stretch=1)
 
         self._btn_action = QPushButton("", self)
         self._btn_action.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -103,10 +103,10 @@ class InlineNotice(QFrame):
             f"    border-color: {TEXT_MUTED};"
             "}"
         )
-        self._btn_action.clicked.connect(self._on_action_clicked)
-        layout.addWidget(self._btn_action)
+        self._btn_action.clicked.connect(self._khi_nhan_nut_hanh_dong)
+        bo_cuc.addWidget(self._btn_action)
 
-    def _on_action_clicked(self) -> None:
+    def _khi_nhan_nut_hanh_dong(self) -> None:
         """Điều phối tín hiệu khi người dùng nhấn nút hành động."""
         self.action_clicked.emit()
         self.retry_clicked.emit()
@@ -122,9 +122,9 @@ class InlineNotice(QFrame):
         self._notice_type = str(notice_type).strip().lower()
         self._action_text = action_text
 
-        color = _NOTICE_COLORS.get(self._notice_type, ACCENT)
+        mau_sac = _MAU_THONG_BAO.get(self._notice_type, ACCENT)
         self._indicator_bar.setStyleSheet(
-            f"background-color: {color}; border-radius: 1px; border: none;"
+            f"background-color: {mau_sac}; border-radius: 1px; border: none;"
         )
 
         self._lbl_message.setText(self._message)

@@ -60,23 +60,23 @@ class ChatResponse(BaseModel):
 async def chat_endpoint(req: ChatRequest) -> ChatResponse:
     """Xử lý yêu cầu chat và chuyển tiếp tới DeepSeek Web."""
     try:
-        cfg = nap_cau_hinh_deepseek()
-        prompt = req.message
+        cau_hinh = nap_cau_hinh_deepseek()
+        noi_dung_hoi = req.message
         if req.system_prompt:
-            prompt = f"{req.system_prompt}\n\n{req.message}"
+            noi_dung_hoi = f"{req.system_prompt}\n\n{req.message}"
 
-        async with httpx.AsyncClient(follow_redirects=True, timeout=60.0) as client:
-            answer = await gui_tin_nhan_deepseek(
-                client=client,
-                cfg=cfg,
-                prompt=prompt,
+        async with httpx.AsyncClient(follow_redirects=True, timeout=60.0) as khach_http:
+            cau_tra_loi = await gui_tin_nhan_deepseek(
+                client=khach_http,
+                cfg=cau_hinh,
+                prompt=noi_dung_hoi,
                 thinking_enabled=req.thinking_enabled,
                 force_new_session=req.new_chat,
             )
-        return ChatResponse(response=answer)
-    except Exception as exc:
-        log.error("Lỗi endpoint /chat: %s", exc)
-        raise HTTPException(status_code=500, detail=str(exc)) from exc
+        return ChatResponse(response=cau_tra_loi)
+    except Exception as loi:
+        log.error("Lỗi endpoint /chat: %s", loi)
+        raise HTTPException(status_code=500, detail=str(loi)) from loi
 
 
 @app.get("/health")

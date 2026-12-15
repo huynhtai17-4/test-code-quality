@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import concurrent.futures
 import logging
 from pathlib import Path
 from typing import Any
@@ -26,18 +27,18 @@ from backend.services.analysis_persistence import (
 logger = logging.getLogger(__name__)
 
 
-def _nhan_dien_loai_nguon(source_path: str) -> str:
+def _nhan_dien_loai_nguon(duong_dan_nguon: str) -> str:
     """Tự động suy đoán loại nguồn dựa trên đường dẫn hoặc liên kết."""
-    clean_path = str(source_path).strip().lower()
-    if clean_path.endswith(".zip"):
+    duong_dan_chuan = str(duong_dan_nguon).strip().lower()
+    if duong_dan_chuan.endswith(".zip"):
         return "zip"
-    if clean_path.startswith(("http://", "https://", "git@")):
+    if duong_dan_chuan.startswith(("http://", "https://", "git@")):
         return "github"
     return "local_dir"
 
 
 def _chay_7_bo_quet(
-    working_dir: Path,
+    thu_muc_lam_viec: Path,
 ) -> tuple[
     dict[str, Any],
     dict[str, Any],
@@ -47,81 +48,95 @@ def _chay_7_bo_quet(
     dict[str, Any],
     dict[str, Any],
 ]:
-    """Thực thi 7 bộ quét mã nguồn tĩnh trên thư mục làm việc."""
-    radon_data = metrics_radon.phan_tich_chi_so_thu_muc(working_dir)
-    pylint_data = lint_pylint.kiem_tra_chuan_pylint(working_dir)
-    bandit_data = quet_bao_mat_bandit(working_dir)
-    audit_data = kiem_tra_lo_hong_thu_vien(working_dir)
-    health_data = phan_tich_suc_khoe_du_an(working_dir)
-    flake8_data = lint_flake8.kiem_tra_chuan_flake8(working_dir)
-    malware_data = phan_tich_ma_doc(working_dir)
-    return radon_data, pylint_data, bandit_data, audit_data, health_data, flake8_data, malware_data
+    """Thực thi song song 7 bộ quét mã nguồn tĩnh trên thư mục làm việc."""
+    with concurrent.futures.ThreadPoolExecutor(max_workers=7) as bo_thuc_thi:
+        danh_sach_tac_vu = [
+            bo_thuc_thi.submit(bo_quet, thu_muc_lam_viec)
+            for bo_quet in (
+                metrics_radon.phan_tich_chi_so_thu_muc,
+                lint_pylint.kiem_tra_chuan_pylint,
+                quet_bao_mat_bandit,
+                kiem_tra_lo_hong_thu_vien,
+                phan_tich_suc_khoe_du_an,
+                lint_flake8.kiem_tra_chuan_flake8,
+                phan_tich_ma_doc,
+            )
+        ]
+        return (
+            danh_sach_tac_vu[0].result(),
+            danh_sach_tac_vu[1].result(),
+            danh_sach_tac_vu[2].result(),
+            danh_sach_tac_vu[3].result(),
+            danh_sach_tac_vu[4].result(),
+            danh_sach_tac_vu[5].result(),
+            danh_sach_tac_vu[6].result(),
+        )
 
 
 def _thuc_hien_quet_va_tong_hop(  # pylint: disable=too-many-locals
-    working_dir: Path,
+    thu_muc_lam_viec: Path,
 ) -> tuple[dict[str, Any], dict[str, Any], dict[str, Any]]:
     """Chạy quét các bộ công cụ, tổng hợp kết quả, tính điểm 6 tiêu chí và làm giàu AI."""
-    # Bước 1: Chạy lần lượt 7 bộ quét tĩnh (Radon, Pylint, Bandit, Pip-audit, Health, Flake8, Malware AST)
+    # Bước 1: Chạy song song 7 bộ quét tĩnh (Radon, Pylint, Bandit, Pip-audit, Health, Flake8, Malware AST)
     (
-        radon_data,
-        pylint_data,
-        bandit_data,
-        audit_data,
-        health_data,
-        flake8_data,
-        malware_data,
-    ) = _chay_7_bo_quet(working_dir)
+        du_lieu_radon,
+        du_lieu_pylint,
+        du_lieu_bandit,
+        du_lieu_kiem_tra_goi,
+        du_lieu_suc_khoe,
+        du_lieu_flake8,
+        du_lieu_ma_doc,
+    ) = _chay_7_bo_quet(thu_muc_lam_viec)
 
     # Bước 2: Gom nhóm dữ liệu theo từng tệp tin và thống kê phân bổ lỗi bằng Pandas
-    aggregated = aggregator.tong_hop_ket_qua_phan_tich(
-        radon_data=radon_data,
-        pylint_data=pylint_data,
-        bandit_data=bandit_data,
-        audit_data=audit_data,
-        health_data=health_data,
-        flake8_data=flake8_data,
-        malware_data=malware_data,
-        working_dir=working_dir,
+    ket_qua_tong_hop = aggregator.tong_hop_ket_qua_phan_tich(
+        radon_data=du_lieu_radon,
+        pylint_data=du_lieu_pylint,
+        bandit_data=du_lieu_bandit,
+        audit_data=du_lieu_kiem_tra_goi,
+        health_data=du_lieu_suc_khoe,
+        flake8_data=du_lieu_flake8,
+        malware_data=du_lieu_ma_doc,
+        working_dir=thu_muc_lam_viec,
     )
 
     # Bước 3: Nạp trọng số từ CSDL và tính điểm 6 tiêu chí + điểm tổng kết bằng NumPy
-    weights = nap_trong_so_tu_csdl()
-    criteria_scores = scoring.xay_dung_diem_6_tieu_chi(
-        radon_data=radon_data,
-        bandit_data=bandit_data,
-        pylint_data=pylint_data,
-        health_data=health_data,
-        audit_data=audit_data,
-        malware_data=malware_data,
+    bang_trong_so = nap_trong_so_tu_csdl()
+    diem_6_tieu_chi = scoring.xay_dung_diem_6_tieu_chi(
+        radon_data=du_lieu_radon,
+        bandit_data=du_lieu_bandit,
+        pylint_data=du_lieu_pylint,
+        health_data=du_lieu_suc_khoe,
+        audit_data=du_lieu_kiem_tra_goi,
+        malware_data=du_lieu_ma_doc,
     )
-    score_res = scoring.tinh_diem_tong_ket(criteria_scores, weights)
+    ket_qua_diem = scoring.tinh_diem_tong_ket(diem_6_tieu_chi, bang_trong_so)
 
-    total_files = len(aggregated.get("file_summary", [])) or int(radon_data.get("total_files", 0))
-    total_loc = int(radon_data.get("total_loc", 0))
-    aggregated["total_files"] = total_files
-    aggregated["total_loc"] = total_loc
+    tong_so_tep = len(ket_qua_tong_hop.get("file_summary", [])) or int(du_lieu_radon.get("total_files", 0))
+    tong_so_dong_ma = int(du_lieu_radon.get("total_loc", 0))
+    ket_qua_tong_hop["total_files"] = tong_so_tep
+    ket_qua_tong_hop["total_loc"] = tong_so_dong_ma
 
-    session_summary = {
-        "total_score": float(score_res["total_score"]),
-        "quality_score": float(score_res.get("quality_score", score_res["total_score"])),
-        "security_score": float(score_res.get("security_score", score_res["total_score"])),
-        "grade": str(score_res["grade"]),
-        "criteria_scores": score_res["criteria_scores"],
-        "severity_distribution": aggregated.get("severity_distribution", {}),
-        "total_files": total_files,
-        "total_loc": total_loc,
-        "total_issues": int(aggregated.get("total_issues_count", 0)),
+    tom_tat_phien = {
+        "total_score": float(ket_qua_diem["total_score"]),
+        "quality_score": float(ket_qua_diem.get("quality_score", ket_qua_diem["total_score"])),
+        "security_score": float(ket_qua_diem.get("security_score", ket_qua_diem["total_score"])),
+        "grade": str(ket_qua_diem["grade"]),
+        "criteria_scores": ket_qua_diem["criteria_scores"],
+        "severity_distribution": ket_qua_tong_hop.get("severity_distribution", {}),
+        "total_files": tong_so_tep,
+        "total_loc": tong_so_dong_ma,
+        "total_issues": int(ket_qua_tong_hop.get("total_issues_count", 0)),
     }
     # Bước 4: Gửi tóm tắt phiên sang DeepSeek AI (1 batch) hoặc fallback heuristic nếu AI tắt
-    session_review, enriched_issues = ai_service.danh_gia_ai_toan_phien(
-        session_summary=session_summary,
-        issues=aggregated.get("all_issues", []),
+    nhan_dinh_phien, danh_sach_loi_da_bo_sung = ai_service.danh_gia_ai_toan_phien(
+        session_summary=tom_tat_phien,
+        issues=ket_qua_tong_hop.get("all_issues", []),
     )
-    aggregated["all_issues"] = enriched_issues
-    aggregated["session_review"] = session_review
+    ket_qua_tong_hop["all_issues"] = danh_sach_loi_da_bo_sung
+    ket_qua_tong_hop["session_review"] = nhan_dinh_phien
 
-    return aggregated, score_res, pylint_data
+    return ket_qua_tong_hop, ket_qua_diem, du_lieu_pylint
 
 
 def chay_phan_tich_du_an(
@@ -130,48 +145,51 @@ def chay_phan_tich_du_an(
 ) -> dict[str, Any]:
     """Điều phối toàn bộ quy trình phân tích mã nguồn và lưu kết quả vào CSDL."""
     try:
-        project = project_repository.lay_du_an_theo_id(project_id)
-        if not project:
+        du_an = project_repository.lay_du_an_theo_id(project_id)
+        if not du_an:
             return {"status": "error", "message": "Dự án không tồn tại"}
 
-        source_path = project.get("source_path") or project.get("path") or ""
-        source_type = project.get("source_type") or _nhan_dien_loai_nguon(source_path)
+        duong_dan_nguon = du_an.get("source_path") or du_an.get("path") or ""
+        loai_nguon = du_an.get("source_type") or _nhan_dien_loai_nguon(duong_dan_nguon)
 
-        prep_res = source_loader.chuan_bi_ma_nguon(source_type, source_path, workspace_root)
-        if prep_res.get("status") != "ok":
+        ket_qua_chuan_bi = source_loader.chuan_bi_ma_nguon(loai_nguon, duong_dan_nguon, workspace_root)
+        if ket_qua_chuan_bi.get("status") != "ok":
             return {
                 "status": "error",
-                "message": prep_res.get("message", "Lỗi chuẩn bị mã nguồn"),
+                "message": ket_qua_chuan_bi.get("message", "Lỗi chuẩn bị mã nguồn"),
             }
 
-        working_dir = Path(prep_res["working_dir"]).resolve()
-        cleanup_needed = bool(prep_res.get("cleanup_needed", False))
+        thu_muc_lam_viec = Path(ket_qua_chuan_bi["working_dir"]).resolve()
+        can_don_dep = bool(ket_qua_chuan_bi.get("cleanup_needed", False))
 
         try:
             # Quét mã nguồn và lưu kết quả phiên + toàn bộ lỗi vào MySQL
-            aggregated, score_res, pylint_data = _thuc_hien_quet_va_tong_hop(working_dir)
-            session_id = luu_ket_qua_phan_tich(project_id, aggregated, score_res, pylint_data)
+            ket_qua_tong_hop, ket_qua_diem, du_lieu_pylint = _thuc_hien_quet_va_tong_hop(thu_muc_lam_viec)
+            ma_phien = luu_ket_qua_phan_tich(project_id, ket_qua_tong_hop, ket_qua_diem, du_lieu_pylint)
 
             return {
                 "status": "ok",
-                "session_id": session_id,
+                "session_id": ma_phien,
                 "project_id": project_id,
-                "total_score": float(score_res["total_score"]),
-                "quality_score": float(score_res.get("quality_score", score_res["total_score"])),
-                "security_score": float(score_res.get("security_score", score_res["total_score"])),
-                "grade": str(score_res["grade"]),
-                "criteria_scores": score_res["criteria_scores"],
-                "severity_distribution": aggregated.get("severity_distribution", {}),
-                "top_risk_files": aggregated.get("top_risk_files", []),
-                "file_summary": aggregated.get("file_summary", []),
-                "total_issues": int(aggregated.get("total_issues_count", 0)),
-                "total_files": aggregated.get("total_files", len(aggregated.get("file_summary", []))),
-                "total_loc": int(aggregated.get("total_loc", 0)),
-                "session_review": aggregated.get("session_review", {}),
+                "total_score": float(ket_qua_diem["total_score"]),
+                "quality_score": float(ket_qua_diem.get("quality_score", ket_qua_diem["total_score"])),
+                "security_score": float(ket_qua_diem.get("security_score", ket_qua_diem["total_score"])),
+                "grade": str(ket_qua_diem["grade"]),
+                "criteria_scores": ket_qua_diem["criteria_scores"],
+                "severity_distribution": ket_qua_tong_hop.get("severity_distribution", {}),
+                "top_risk_files": ket_qua_tong_hop.get("top_risk_files", []),
+                "file_summary": ket_qua_tong_hop.get("file_summary", []),
+                "total_issues": int(ket_qua_tong_hop.get("total_issues_count", 0)),
+                "total_files": ket_qua_tong_hop.get(
+                    "total_files",
+                    len(ket_qua_tong_hop.get("file_summary", [])),
+                ),
+                "total_loc": int(ket_qua_tong_hop.get("total_loc", 0)),
+                "session_review": ket_qua_tong_hop.get("session_review", {}),
             }
         finally:
-            if cleanup_needed and working_dir.exists():
-                source_loader.don_dep_thu_muc_tam(working_dir)
-    except Exception as exc:  # pylint: disable=broad-exception-caught
+            if can_don_dep and thu_muc_lam_viec.exists():
+                source_loader.don_dep_thu_muc_tam(thu_muc_lam_viec)
+    except Exception as loi:  # pylint: disable=broad-exception-caught
         logger.exception("Lỗi trong quá trình phân tích dự án %s", project_id)
-        return {"status": "error", "message": str(exc)}
+        return {"status": "error", "message": str(loi)}

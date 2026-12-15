@@ -18,9 +18,9 @@ def cap_nhat_cau_hinh_server(host: str, port: int) -> None:
         port: Cổng TCP máy chủ Backend mới.
     """
     global SERVER_HOST, SERVER_PORT  # pylint: disable=global-statement
-    clean_host = str(host).strip()
-    if clean_host:
-        SERVER_HOST = clean_host
+    dia_chi_sach = str(host).strip()
+    if dia_chi_sach:
+        SERVER_HOST = dia_chi_sach
     SERVER_PORT = int(port)
 
 
@@ -33,9 +33,9 @@ def cap_nhat_cau_hinh_ai_client(endpoint: str, model: str) -> None:
         model: Tên mô hình AI sử dụng (ví dụ: deepseek-chat).
     """
     global AI_ENDPOINT, AI_MODEL  # pylint: disable=global-statement
-    clean_endpoint = str(endpoint).strip()
-    if clean_endpoint:
-        AI_ENDPOINT = clean_endpoint
-    clean_model = str(model).strip()
-    if clean_model:
-        AI_MODEL = clean_model
+    diem_cuoi_sach = str(endpoint).strip()
+    if diem_cuoi_sach:
+        AI_ENDPOINT = diem_cuoi_sach
+    mo_hinh_sach = str(model).strip()
+    if mo_hinh_sach:
+        AI_MODEL = mo_hinh_sach

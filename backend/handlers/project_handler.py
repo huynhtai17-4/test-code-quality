@@ -12,87 +12,87 @@ def xu_ly_tao_du_an(data: dict[str, Any]) -> dict[str, Any]:
     Yêu cầu các trường: 'name', 'source_path' (hoặc 'path').
     """
     try:
-        name = str(data.get("name", "")).strip()
-        if not name:
+        ten_du_an = str(data.get("name", "")).strip()
+        if not ten_du_an:
             return phan_hoi_loi("Tên dự án (name) không được để trống")
 
-        source_path = str(data.get("source_path") or data.get("path") or "").strip()
-        if not source_path:
+        duong_dan_nguon = str(data.get("source_path") or data.get("path") or "").strip()
+        if not duong_dan_nguon:
             return phan_hoi_loi("Đường dẫn mã nguồn (source_path) không được để trống")
 
-        description = data.get("description")
-        language = str(data.get("language") or "python").strip()
+        mo_ta = data.get("description")
+        ngon_ngu = str(data.get("language") or "python").strip()
 
-        proj_id = project_repository.tao_du_an(
-            name=name,
-            path=source_path,
-            description=description,
-            language=language,
+        ma_du_an = project_repository.tao_du_an(
+            name=ten_du_an,
+            path=duong_dan_nguon,
+            description=mo_ta,
+            language=ngon_ngu,
         )
-        return phan_hoi_thanh_cong({"project_id": proj_id})
-    except Exception as exc:  # pylint: disable=broad-exception-caught
-        return phan_hoi_loi(f"Lỗi khi tạo dự án: {exc}")
+        return phan_hoi_thanh_cong({"project_id": ma_du_an})
+    except Exception as loi:  # pylint: disable=broad-exception-caught
+        return phan_hoi_loi(f"Lỗi khi tạo dự án: {loi}")
 
 
-def xu_ly_danh_sach_du_an(_data: dict[str, Any]) -> dict[str, Any]:
+def xu_ly_danh_sach_du_an(_du_lieu: dict[str, Any]) -> dict[str, Any]:
     """Lấy danh sách tất cả các dự án đã đăng ký trong hệ thống."""
     try:
-        projects = project_repository.lay_tat_ca_du_an()
-        for proj in projects:
-            sessions = session_repository.lay_lich_su_phien_theo_du_an(proj["id"], limit=1)
-            if sessions:
-                proj["latest_session"] = sessions[0]
-        return phan_hoi_thanh_cong(projects)
-    except Exception as exc:  # pylint: disable=broad-exception-caught
-        return phan_hoi_loi(f"Lỗi khi lấy danh sách dự án: {exc}")
+        danh_sach_du_an = project_repository.lay_tat_ca_du_an()
+        for du_an in danh_sach_du_an:
+            cac_phien = session_repository.lay_lich_su_phien_theo_du_an(du_an["id"], limit=1)
+            if cac_phien:
+                du_an["latest_session"] = cac_phien[0]
+        return phan_hoi_thanh_cong(danh_sach_du_an)
+    except Exception as loi:  # pylint: disable=broad-exception-caught
+        return phan_hoi_loi(f"Lỗi khi lấy danh sách dự án: {loi}")
 
 
 def xu_ly_chi_tiet_du_an(data: dict[str, Any]) -> dict[str, Any]:
     """Lấy thông tin chi tiết một dự án theo project_id."""
     try:
-        project_id = doc_so_nguyen_duong(data.get("project_id"), "project_id")
-        project = project_repository.lay_du_an_theo_id(project_id)
-        if not project:
-            return phan_hoi_loi(f"Không tìm thấy dự án với ID = {project_id}")
-        sessions = session_repository.lay_lich_su_phien_theo_du_an(project_id, limit=1)
-        if sessions:
-            project["latest_session"] = sessions[0]
-        return phan_hoi_thanh_cong(project)
-    except Exception as exc:  # pylint: disable=broad-exception-caught
-        return phan_hoi_loi(f"Lỗi khi lấy thông tin dự án: {exc}")
+        ma_du_an = doc_so_nguyen_duong(data.get("project_id"), "project_id")
+        du_an = project_repository.lay_du_an_theo_id(ma_du_an)
+        if not du_an:
+            return phan_hoi_loi(f"Không tìm thấy dự án với ID = {ma_du_an}")
+        cac_phien = session_repository.lay_lich_su_phien_theo_du_an(ma_du_an, limit=1)
+        if cac_phien:
+            du_an["latest_session"] = cac_phien[0]
+        return phan_hoi_thanh_cong(du_an)
+    except Exception as loi:  # pylint: disable=broad-exception-caught
+        return phan_hoi_loi(f"Lỗi khi lấy thông tin dự án: {loi}")
 
 
 def xu_ly_cap_nhat_du_an(data: dict[str, Any]) -> dict[str, Any]:
     """Cập nhật thông tin dự án (name, path/source_path, description, language)."""
     try:
-        project_id = doc_so_nguyen_duong(data.get("project_id"), "project_id")
+        ma_du_an = doc_so_nguyen_duong(data.get("project_id"), "project_id")
 
-        fields: dict[str, Any] = {}
+        truong_cap_nhat: dict[str, Any] = {}
         if "name" in data and str(data["name"]).strip():
-            fields["name"] = str(data["name"]).strip()
+            truong_cap_nhat["name"] = str(data["name"]).strip()
         if "path" in data and str(data["path"]).strip():
-            fields["path"] = str(data["path"]).strip()
+            truong_cap_nhat["path"] = str(data["path"]).strip()
         elif "source_path" in data and str(data["source_path"]).strip():
-            fields["path"] = str(data["source_path"]).strip()
+            truong_cap_nhat["path"] = str(data["source_path"]).strip()
         if "description" in data:
-            fields["description"] = data["description"]
+            truong_cap_nhat["description"] = data["description"]
         if "language" in data and str(data["language"]).strip():
-            fields["language"] = str(data["language"]).strip()
+            truong_cap_nhat["language"] = str(data["language"]).strip()
 
-        if not fields:
+        if not truong_cap_nhat:
             return phan_hoi_loi("Không có trường dữ liệu hợp lệ để cập nhật")
 
-        updated = project_repository.cap_nhat_du_an(project_id, **fields)
-        return phan_hoi_thanh_cong({"updated": updated})
-    except Exception as exc:  # pylint: disable=broad-exception-caught
-        return phan_hoi_loi(f"Lỗi khi cập nhật dự án: {exc}")
+        da_cap_nhat = project_repository.cap_nhat_du_an(ma_du_an, **truong_cap_nhat)
+        return phan_hoi_thanh_cong({"updated": da_cap_nhat})
+    except Exception as loi:  # pylint: disable=broad-exception-caught
+        return phan_hoi_loi(f"Lỗi khi cập nhật dự án: {loi}")
 
 
 def xu_ly_xoa_du_an(data: dict[str, Any]) -> dict[str, Any]:
     """Xóa dự án theo project_id (tự động xóa kèm các session và issue liên quan)."""
     try:
-        project_id = doc_so_nguyen_duong(data.get("project_id"), "project_id")
-        deleted = project_repository.xoa_du_an(project_id)
-        return phan_hoi_thanh_cong({"deleted": deleted})
-    except Exception as exc:  # pylint: disable=broad-exception-caught
-        return phan_hoi_loi(f"Lỗi khi xóa dự án: {exc}")
+        ma_du_an = doc_so_nguyen_duong(data.get("project_id"), "project_id")
+        da_xoa = project_repository.xoa_du_an(ma_du_an)
+        return phan_hoi_thanh_cong({"deleted": da_xoa})
+    except Exception as loi:  # pylint: disable=broad-exception-caught
+        return phan_hoi_loi(f"Lỗi khi xóa dự án: {loi}")

@@ -35,8 +35,8 @@ class ProjectDialog(QDialog):
         self._project = project
         self.is_edit_mode = project is not None
 
-        title = "Chỉnh sửa dự án" if self.is_edit_mode else "Thêm dự án mới"
-        self.setWindowTitle(title)
+        tieu_de = "Chỉnh sửa dự án" if self.is_edit_mode else "Thêm dự án mới"
+        self.setWindowTitle(tieu_de)
         self.resize(520, 360)
         self.setStyleSheet(
             f"QDialog {{ background-color: {SURFACE}; border-radius: 8px; }}"
@@ -52,68 +52,68 @@ class ProjectDialog(QDialog):
 
         self._thiet_lap_giao_dien()
         if self._project:
-            self._fill_data(self._project)
+            self._dien_du_lieu(self._project)
 
     def _thiet_lap_giao_dien(self) -> None:
         """Khởi tạo bố cục form nhập liệu."""
-        layout = QVBoxLayout(self)
-        layout.setContentsMargins(24, 20, 24, 20)
-        layout.setSpacing(14)
+        bo_cuc = QVBoxLayout(self)
+        bo_cuc.setContentsMargins(24, 20, 24, 20)
+        bo_cuc.setSpacing(14)
 
-        header_text = "Chỉnh sửa dự án" if self.is_edit_mode else "Thêm dự án mới"
-        lbl_head = QLabel(header_text, self)
-        lbl_head.setStyleSheet(f"font-size: 16px; font-weight: 600; color: {TEXT_MAIN};")
-        layout.addWidget(lbl_head)
+        chu_tieu_de = "Chỉnh sửa dự án" if self.is_edit_mode else "Thêm dự án mới"
+        nhan_tieu_de = QLabel(chu_tieu_de, self)
+        nhan_tieu_de.setStyleSheet(f"font-size: 16px; font-weight: 600; color: {TEXT_MAIN};")
+        bo_cuc.addWidget(nhan_tieu_de)
 
-        form = QFormLayout()
-        form.setSpacing(10)
-        form.setLabelAlignment(Qt.AlignmentFlag.AlignLeft)
+        bieu_mau = QFormLayout()
+        bieu_mau.setSpacing(10)
+        bieu_mau.setLabelAlignment(Qt.AlignmentFlag.AlignLeft)
 
         self._txt_name.setPlaceholderText("Ví dụ: Flask, Django-Shop, Tool-Analyzer...")
-        form.addRow("Tên dự án (*):", self._txt_name)
+        bieu_mau.addRow("Tên dự án (*):", self._txt_name)
 
         self._cbo_source.addItems(["Thư mục cục bộ", "Kho mã nguồn GitHub"])
-        self._cbo_source.currentTextChanged.connect(self._on_source_type_changed)
-        form.addRow("Loại nguồn:", self._cbo_source)
+        self._cbo_source.currentTextChanged.connect(self._khi_doi_loai_nguon)
+        bieu_mau.addRow("Loại nguồn:", self._cbo_source)
 
-        path_box = QHBoxLayout()
+        hop_duong_dan = QHBoxLayout()
         self._txt_path.setPlaceholderText("Ví dụ: D:/Projects/my-python-app")
         self._btn_browse.setCursor(Qt.CursorShape.PointingHandCursor)
-        self._btn_browse.clicked.connect(self._on_browse)
-        path_box.addWidget(self._txt_path, stretch=1)
-        path_box.addWidget(self._btn_browse)
-        form.addRow("Đường dẫn / URL (*):", path_box)
+        self._btn_browse.clicked.connect(self._khi_duyet_thu_muc)
+        hop_duong_dan.addWidget(self._txt_path, stretch=1)
+        hop_duong_dan.addWidget(self._btn_browse)
+        bieu_mau.addRow("Đường dẫn / URL (*):", hop_duong_dan)
 
         self._txt_desc.setFixedHeight(64)
         self._txt_desc.setPlaceholderText("Mô tả ngắn gọn về phạm vi kiểm định của dự án...")
-        form.addRow("Mô tả:", self._txt_desc)
+        bieu_mau.addRow("Mô tả:", self._txt_desc)
 
-        layout.addLayout(form)
+        bo_cuc.addLayout(bieu_mau)
 
         self._lbl_error.setStyleSheet("color: #B42318; font-size: 12px;")
         self._lbl_error.hide()
-        layout.addWidget(self._lbl_error)
-        layout.addStretch()
+        bo_cuc.addWidget(self._lbl_error)
+        bo_cuc.addStretch()
 
-        btn_layout = QHBoxLayout()
-        btn_layout.setSpacing(10)
-        btn_layout.addStretch()
+        bo_cuc_nut = QHBoxLayout()
+        bo_cuc_nut.setSpacing(10)
+        bo_cuc_nut.addStretch()
 
-        btn_cancel = QPushButton("Hủy", self)
-        btn_cancel.clicked.connect(self.reject)
+        nut_huy = QPushButton("Hủy", self)
+        nut_huy.clicked.connect(self.reject)
 
         self._btn_save.setProperty("role", "primary")
         self._btn_save.setCursor(Qt.CursorShape.PointingHandCursor)
         self._btn_save.setDefault(True)
-        self._btn_save.clicked.connect(self._on_save)
+        self._btn_save.clicked.connect(self._khi_luu)
 
-        btn_layout.addWidget(btn_cancel)
-        btn_layout.addWidget(self._btn_save)
-        layout.addLayout(btn_layout)
+        bo_cuc_nut.addWidget(nut_huy)
+        bo_cuc_nut.addWidget(self._btn_save)
+        bo_cuc.addLayout(bo_cuc_nut)
 
         self._txt_name.setFocus()
 
-    def _on_source_type_changed(self, text: str) -> None:
+    def _khi_doi_loai_nguon(self, text: str) -> None:
         """Đổi placeholder và trạng thái nút duyệt theo loại nguồn."""
         if "GitHub" in text:
             self._txt_path.setPlaceholderText("https://github.com/user/repository")
@@ -122,36 +122,36 @@ class ProjectDialog(QDialog):
             self._txt_path.setPlaceholderText("Ví dụ: D:/Projects/my-python-app")
             self._btn_browse.setEnabled(True)
 
-    def _on_browse(self) -> None:
+    def _khi_duyet_thu_muc(self) -> None:
         """Mở hộp thoại chọn thư mục mã nguồn từ máy tính."""
-        folder = QFileDialog.getExistingDirectory(self, "Chọn thư mục mã nguồn Python", "")
-        if folder:
-            self._txt_path.setText(str(folder).replace("\\", "/"))
+        thu_muc = QFileDialog.getExistingDirectory(self, "Chọn thư mục mã nguồn Python", "")
+        if thu_muc:
+            self._txt_path.setText(str(thu_muc).replace("\\", "/"))
 
-    def _fill_data(self, project: dict[str, Any]) -> None:
+    def _dien_du_lieu(self, du_an: dict[str, Any]) -> None:
         """Điền thông tin dự án hiện có khi chỉnh sửa."""
-        self._txt_name.setText(str(project.get("name", "")))
-        path = str(project.get("path") or project.get("source_path") or "")
-        self._txt_path.setText(path)
-        self._txt_desc.setPlainText(str(project.get("description", "")))
+        self._txt_name.setText(str(du_an.get("name", "")))
+        duong_dan = str(du_an.get("path") or du_an.get("source_path") or "")
+        self._txt_path.setText(duong_dan)
+        self._txt_desc.setPlainText(str(du_an.get("description", "")))
 
-        if "github" in path.lower() or "http" in path.lower():
+        if "github" in duong_dan.lower() or "http" in duong_dan.lower():
             self._cbo_source.setCurrentIndex(1)
         else:
             self._cbo_source.setCurrentIndex(0)
 
-    def _on_save(self) -> None:
+    def _khi_luu(self) -> None:
         """Kiểm tra hợp lệ trước khi lưu."""
-        name = self._txt_name.text().strip()
-        path = self._txt_path.text().strip()
+        ten = self._txt_name.text().strip()
+        duong_dan = self._txt_path.text().strip()
 
-        if not name:
+        if not ten:
             self._lbl_error.setText("Tên dự án không được để trống.")
             self._lbl_error.show()
             self._txt_name.setFocus()
             return
 
-        if not path:
+        if not duong_dan:
             self._lbl_error.setText("Đường dẫn mã nguồn hoặc URL không được để trống.")
             self._lbl_error.show()
             self._txt_path.setFocus()
@@ -162,10 +162,10 @@ class ProjectDialog(QDialog):
 
     def get_data(self) -> dict[str, str]:
         """Lấy dữ liệu đã nhập từ form."""
-        source_type = "github" if self._cbo_source.currentIndex() == 1 else "local"
+        loai_nguon = "github" if self._cbo_source.currentIndex() == 1 else "local"
         return {
             "name": self._txt_name.text().strip(),
             "path": self._txt_path.text().strip(),
             "description": self._txt_desc.toPlainText().strip(),
-            "source_type": source_type,
+            "source_type": loai_nguon,
         }

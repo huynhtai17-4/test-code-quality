@@ -52,37 +52,37 @@ class IssueAiBox(QFrame):
 
     def _khoi_tao_giao_dien(self) -> None:
         """Khởi tạo bố cục tiêu đề, phân tích AI và khung mã đề xuất sửa."""
-        ai_layout = QVBoxLayout(self)
-        ai_layout.setContentsMargins(8, 6, 8, 6)
-        ai_layout.setSpacing(6)
+        bo_cuc_ai = QVBoxLayout(self)
+        bo_cuc_ai.setContentsMargins(8, 6, 8, 6)
+        bo_cuc_ai.setSpacing(6)
 
-        ai_header = QHBoxLayout()
-        ai_title = QLabel("Thẩm định & Đề xuất sửa (AI):", self)
-        ai_title.setStyleSheet(
+        tieu_de_ai = QHBoxLayout()
+        nhan_tieu_de_ai = QLabel("Thẩm định & Đề xuất sửa (AI):", self)
+        nhan_tieu_de_ai.setStyleSheet(
             f"font-weight: 600; font-size: 12px; color: {TEXT_MAIN}; border: none;"
         )
         self.lbl_ai_triage.setStyleSheet(
             f"font-size: 11px; font-weight: 600; color: {TEXT_MUTED}; border: none;"
         )
-        ai_header.addWidget(ai_title)
-        ai_header.addWidget(self.lbl_ai_triage)
-        ai_header.addStretch()
+        tieu_de_ai.addWidget(nhan_tieu_de_ai)
+        tieu_de_ai.addWidget(self.lbl_ai_triage)
+        tieu_de_ai.addStretch()
 
         self.btn_copy_patch.setFixedHeight(26)
-        self.btn_copy_patch.clicked.connect(self._on_copy_patch_clicked)
-        ai_header.addWidget(self.btn_copy_patch)
+        self.btn_copy_patch.clicked.connect(self._khi_sao_chep_ma_sua)
+        tieu_de_ai.addWidget(self.btn_copy_patch)
 
         self.btn_explain_ai.setFixedHeight(26)
-        self.btn_explain_ai.clicked.connect(self._on_explain_clicked)
-        ai_header.addWidget(self.btn_explain_ai)
-        ai_layout.addLayout(ai_header)
+        self.btn_explain_ai.clicked.connect(self._khi_yeu_cau_ai_phan_tich)
+        tieu_de_ai.addWidget(self.btn_explain_ai)
+        bo_cuc_ai.addLayout(tieu_de_ai)
 
         self.txt_ai_analysis.setReadOnly(True)
         self.txt_ai_analysis.setStyleSheet(
             "QTextEdit { border: none; background: transparent; font-size: 12px; }"
         )
         self.txt_ai_analysis.setMinimumHeight(40)
-        ai_layout.addWidget(self.txt_ai_analysis, 1)
+        bo_cuc_ai.addWidget(self.txt_ai_analysis, 1)
 
         self.txt_ai_patch.setReadOnly(True)
         self.txt_ai_patch.setFont(lay_phong_chu_code(11))
@@ -91,45 +91,45 @@ class IssueAiBox(QFrame):
             f"QPlainTextEdit {{ background-color: {SURFACE}; "
             f"border: 1px solid {BORDER_SOFT}; border-radius: 3px; }}"
         )
-        ai_layout.addWidget(self.txt_ai_patch, 2)
+        bo_cuc_ai.addWidget(self.txt_ai_patch, 2)
 
-    def _on_copy_patch_clicked(self) -> None:
+    def _khi_sao_chep_ma_sua(self) -> None:
         """Sao chép đoạn mã sửa lỗi do AI đề xuất vào clipboard."""
-        patch_text = self.txt_ai_patch.toPlainText().strip()
-        if patch_text:
-            clipboard = QApplication.clipboard()
-            if clipboard:
-                clipboard.setText(patch_text)
+        ma_sua = self.txt_ai_patch.toPlainText().strip()
+        if ma_sua:
+            bang_nhap = QApplication.clipboard()
+            if bang_nhap:
+                bang_nhap.setText(ma_sua)
 
-    def _on_explain_clicked(self) -> None:
+    def _khi_yeu_cau_ai_phan_tich(self) -> None:
         """Phát tín hiệu yêu cầu AI phân tích lỗi hiện tại."""
         if self._issue_id:
             self.explain_requested.emit(self._issue_id)
 
     def hien_thi_chi_tiet_loi(self, issue: dict[str, Any]) -> None:
         """Cập nhật giao diện thẩm định và bản vá theo bản ghi lỗi hiện tại."""
-        raw_id = issue.get("id") or issue.get("issue_id")
-        self._issue_id = int(raw_id) if raw_id else None
+        ma_tho = issue.get("id") or issue.get("issue_id")
+        self._issue_id = int(ma_tho) if ma_tho else None
 
-        ai_analysis = str(issue.get("ai_analysis") or "").strip()
-        ai_triage = str(issue.get("ai_triage") or "").strip()
-        ai_patch = str(issue.get("ai_patch") or "").strip()
+        phan_tich_ai = str(issue.get("ai_analysis") or "").strip()
+        tham_dinh_ai = str(issue.get("ai_triage") or "").strip()
+        ma_sua_ai = str(issue.get("ai_patch") or "").strip()
 
-        if ai_analysis:
-            triage_label = (
-                "Rủi ro xác nhận" if ai_triage == "confirmed_risk" else "Nghi ngờ báo giả"
+        if phan_tich_ai:
+            nhan_tham_dinh = (
+                "Rủi ro xác nhận" if tham_dinh_ai == "confirmed_risk" else "Nghi ngờ báo giả"
             )
-            self.lbl_ai_triage.setText(f"· Đánh giá: {triage_label}")
-            self.txt_ai_analysis.setPlainText(ai_analysis)
+            self.lbl_ai_triage.setText(f"· Đánh giá: {nhan_tham_dinh}")
+            self.txt_ai_analysis.setPlainText(phan_tich_ai)
             self.txt_ai_analysis.setVisible(True)
             self.btn_explain_ai.setVisible(False)
-            has_patch = bool(ai_patch)
-            if has_patch:
-                self.txt_ai_patch.setPlainText(ai_patch)
+            co_ma_sua = bool(ma_sua_ai)
+            if co_ma_sua:
+                self.txt_ai_patch.setPlainText(ma_sua_ai)
             else:
                 self.txt_ai_patch.clear()
-            self.txt_ai_patch.setVisible(has_patch)
-            self.btn_copy_patch.setVisible(has_patch)
+            self.txt_ai_patch.setVisible(co_ma_sua)
+            self.btn_copy_patch.setVisible(co_ma_sua)
         else:
             self.lbl_ai_triage.setText("· Chưa thẩm định")
             self.txt_ai_analysis.setPlainText(

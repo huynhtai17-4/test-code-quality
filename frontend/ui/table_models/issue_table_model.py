@@ -22,7 +22,7 @@ from frontend.ui.theme import (
     lay_phong_chu_code,
 )
 
-_HEADERS = (
+_TIEU_DE_BANG = (
     "Tệp : Dòng",
     "Mức độ",
     "Trạng thái",
@@ -30,7 +30,7 @@ _HEADERS = (
     "Mô tả tóm tắt",
 )
 
-_SEVERITY_TITLES: dict[str, str] = {
+_NHAN_MUC_DO: dict[str, str] = {
     "critical": "Critical",
     "high": "High",
     "medium": "Medium",
@@ -38,7 +38,7 @@ _SEVERITY_TITLES: dict[str, str] = {
     "info": "Low",
 }
 
-_STATUS_DISPLAY_MAP: dict[str, str] = {
+_BANG_HIEN_THI_TRANG_THAI: dict[str, str] = {
     "open": "● Chưa sửa",
     "in_progress": "● Đang sửa",
     "fixed": "● Đã sửa",
@@ -60,19 +60,19 @@ TOOL_DISPLAY_MAP: dict[str, str] = {
 
 def chuan_hoa_muc_do_loi(sev: Any) -> str:
     """Chuẩn hóa chuỗi mức độ nghiêm trọng."""
-    raw = str(sev or "medium").strip().lower()
-    return _SEVERITY_TITLES.get(raw, "Medium")
+    gia_tri_tho = str(sev or "medium").strip().lower()
+    return _NHAN_MUC_DO.get(gia_tri_tho, "Medium")
 
 
 def dinh_dang_vi_tri_loi(issue: dict[str, Any]) -> str:
     """Định dạng vị trí tệp và dòng dạng filename.py:42."""
-    file_path = str(issue.get("file_path") or issue.get("file") or "").strip()
-    line_no = issue.get("line_number")
-    if line_no is None:
-        line_no = issue.get("line")
-    if line_no is not None and str(line_no).strip():
-        return f"{file_path}:{line_no}"
-    return file_path or "—"
+    duong_dan_tep = str(issue.get("file_path") or issue.get("file") or "").strip()
+    so_dong = issue.get("line_number")
+    if so_dong is None:
+        so_dong = issue.get("line")
+    if so_dong is not None and str(so_dong).strip():
+        return f"{duong_dan_tep}:{so_dong}"
+    return duong_dan_tep or "—"
 
 
 class IssueTableModel(QAbstractTableModel):
@@ -94,7 +94,7 @@ class IssueTableModel(QAbstractTableModel):
 
     def columnCount(self, parent: QModelIndex = QModelIndex()) -> int:  # pylint: disable=invalid-name
         """Số cột dữ liệu cố định (5 cột)."""
-        return 0 if parent.isValid() else len(_HEADERS)
+        return 0 if parent.isValid() else len(_TIEU_DE_BANG)
 
     def headerData(  # pylint: disable=invalid-name
         self,
@@ -104,8 +104,8 @@ class IssueTableModel(QAbstractTableModel):
     ) -> Any:
         """Tiêu đề các cột dữ liệu."""
         if orientation == Qt.Orientation.Horizontal and role == Qt.ItemDataRole.DisplayRole:
-            if 0 <= section < len(_HEADERS):
-                return _HEADERS[section]
+            if 0 <= section < len(_TIEU_DE_BANG):
+                return _TIEU_DE_BANG[section]
         return None
 
     def data(self, index: QModelIndex, role: int = Qt.ItemDataRole.DisplayRole) -> Any:
@@ -113,55 +113,57 @@ class IssueTableModel(QAbstractTableModel):
         if not index.isValid() or not 0 <= index.row() < len(self._issues):
             return None
 
-        issue = self._issues[index.row()]
-        col = index.column()
-        result: Any = None
+        su_co = self._issues[index.row()]
+        cot = index.column()
+        ket_qua: Any = None
 
         if role == Qt.ItemDataRole.DisplayRole:
-            result = self._get_display_data(issue, col)
+            ket_qua = self._lay_du_lieu_hien_thi(su_co, cot)
         elif role == Qt.ItemDataRole.ForegroundRole:
-            result = self._get_foreground_color(issue, col)
-        elif role == Qt.ItemDataRole.FontRole and col == 0:
-            result = self._font_code
+            ket_qua = self._lay_mau_chu(su_co, cot)
+        elif role == Qt.ItemDataRole.FontRole and cot == 0:
+            ket_qua = self._font_code
         elif role == Qt.ItemDataRole.UserRole:
-            result = issue
+            ket_qua = su_co
         elif role == Qt.ItemDataRole.ToolTipRole:
-            result = str(issue.get("message") or "")
+            ket_qua = str(su_co.get("message") or "")
 
-        return result
+        return ket_qua
 
     @staticmethod
-    def _get_display_data(issue: dict[str, Any], col: int) -> str:
+    def _lay_du_lieu_hien_thi(su_co: dict[str, Any], cot: int) -> str:
         """Trích xuất chuỗi hiển thị theo cột."""
-        extractors = (
+        ham_trich_xuat = (
             dinh_dang_vi_tri_loi,
-            lambda it: chuan_hoa_muc_do_loi(it.get("severity")),
-            lambda it: _STATUS_DISPLAY_MAP.get(chuan_hoa_trang_thai_loi(it.get("status")), "● Chưa sửa"),
-            lambda it: TOOL_DISPLAY_MAP.get(
-                str(it.get("tool") or "").strip().lower(),
-                str(it.get("tool") or "").capitalize(),
+            lambda muc: chuan_hoa_muc_do_loi(muc.get("severity")),
+            lambda muc: _BANG_HIEN_THI_TRANG_THAI.get(
+                chuan_hoa_trang_thai_loi(muc.get("status")), "● Chưa sửa"
             ),
-            lambda it: (str(it.get("message") or "").strip().splitlines() or [""])[0],
+            lambda muc: TOOL_DISPLAY_MAP.get(
+                str(muc.get("tool") or "").strip().lower(),
+                str(muc.get("tool") or "").capitalize(),
+            ),
+            lambda muc: (str(muc.get("message") or "").strip().splitlines() or [""])[0],
         )
-        if 0 <= col < len(extractors):
-            return extractors[col](issue)
+        if 0 <= cot < len(ham_trich_xuat):
+            return ham_trich_xuat[cot](su_co)
         return ""
 
     @staticmethod
-    def _get_foreground_color(issue: dict[str, Any], col: int) -> QColor | None:
+    def _lay_mau_chu(su_co: dict[str, Any], cot: int) -> QColor | None:
         """Lấy màu chữ theo mức độ hoặc trạng thái lỗi."""
-        if col == 1:
-            sev_title = chuan_hoa_muc_do_loi(issue.get("severity"))
-            return QColor(SEVERITY_COLORS.get(sev_title, TEXT_MAIN))
-        if col == 2:
-            st_key = chuan_hoa_trang_thai_loi(issue.get("status"))
-            color_map = {
+        if cot == 1:
+            nhan_muc_do = chuan_hoa_muc_do_loi(su_co.get("severity"))
+            return QColor(SEVERITY_COLORS.get(nhan_muc_do, TEXT_MAIN))
+        if cot == 2:
+            ma_trang_thai = chuan_hoa_trang_thai_loi(su_co.get("status"))
+            bang_mau = {
                 "open": STATUS_OPEN,
                 "in_progress": STATUS_IN_PROGRESS,
                 "fixed": STATUS_FIXED,
                 "ignored": STATUS_IGNORED,
             }
-            return QColor(color_map.get(st_key, TEXT_MAIN))
+            return QColor(bang_mau.get(ma_trang_thai, TEXT_MAIN))
         return None
 
     def nap_danh_sach_loi(self, issues: list[dict[str, Any]]) -> None:
@@ -190,32 +192,32 @@ class IssueTableModel(QAbstractTableModel):
         ai_patch: str | None = None,
     ) -> bool:
         """Cập nhật trường trạng thái, ghi chú hoặc thông tin AI của lỗi theo ID."""
-        for row_idx, item in enumerate(self._issues):
-            curr_id = item.get("id") if item.get("id") is not None else item.get("issue_id")
-            if curr_id == issue_id:
+        for chi_so_dong, muc in enumerate(self._issues):
+            ma_hien_tai = muc.get("id") if muc.get("id") is not None else muc.get("issue_id")
+            if ma_hien_tai == issue_id:
                 if status is not None:
-                    item["status"] = chuan_hoa_trang_thai_loi(status)
+                    muc["status"] = chuan_hoa_trang_thai_loi(status)
                 if note is not None:
-                    item["note"] = note
+                    muc["note"] = note
                 if ai_analysis is not None:
-                    item["ai_analysis"] = ai_analysis
+                    muc["ai_analysis"] = ai_analysis
                 if ai_triage is not None:
-                    item["ai_triage"] = ai_triage
+                    muc["ai_triage"] = ai_triage
                 if ai_patch is not None:
-                    item["ai_patch"] = ai_patch
-                top_left = self.index(row_idx, 0)
-                bottom_right = self.index(row_idx, len(_HEADERS) - 1)
-                self.dataChanged.emit(top_left, bottom_right)
+                    muc["ai_patch"] = ai_patch
+                goc_tren_trai = self.index(chi_so_dong, 0)
+                goc_duoi_phai = self.index(chi_so_dong, len(_TIEU_DE_BANG) - 1)
+                self.dataChanged.emit(goc_tren_trai, goc_duoi_phai)
                 return True
         return False
 
     def xoa_dong_loi(self, issue_id: int) -> bool:
         """Xóa một lỗi khỏi danh sách dữ liệu."""
-        for row_idx, item in enumerate(self._issues):
-            curr_id = item.get("id") if item.get("id") is not None else item.get("issue_id")
-            if curr_id == issue_id:
-                self.beginRemoveRows(QModelIndex(), row_idx, row_idx)
-                self._issues.pop(row_idx)
+        for chi_so_dong, muc in enumerate(self._issues):
+            ma_hien_tai = muc.get("id") if muc.get("id") is not None else muc.get("issue_id")
+            if ma_hien_tai == issue_id:
+                self.beginRemoveRows(QModelIndex(), chi_so_dong, chi_so_dong)
+                self._issues.pop(chi_so_dong)
                 self.endRemoveRows()
                 return True
         return False

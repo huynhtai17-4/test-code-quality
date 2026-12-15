@@ -25,7 +25,7 @@ class SocketServer:
         self.port: int = port if port is not None else SERVER_PORT
         self.is_running: bool = False
         self.server_sock: socket.socket | None = None
-        self._lock = threading.Lock()
+        self._khoa_dong_bo = threading.Lock()
 
     def xu_ly_ket_noi_client(
         self,
@@ -43,8 +43,8 @@ class SocketServer:
         try:
             while self.is_running:
                 # Đọc trọn vẹn gói tin JSON từ TCP socket theo giao thức 4-byte độ dài
-                request = protocol.nhan_goi_tin_json(client_sock)
-                if request is None:
+                yeu_cau = protocol.nhan_goi_tin_json(client_sock)
+                if yeu_cau is None:
                     logger.info(
                         "[-] Client %s:%s đã ngắt kết nối",
                         client_addr[0],
@@ -53,21 +53,21 @@ class SocketServer:
                     break
 
                 # Điều phối yêu cầu sang handler tương ứng rồi gửi phản hồi JSON về client
-                response = router.dieu_phoi_yeu_cau(request)
-                send_ok = protocol.gui_goi_tin_json(client_sock, response)
-                if not send_ok:
+                phan_hoi = router.dieu_phoi_yeu_cau(yeu_cau)
+                gui_thanh_cong = protocol.gui_goi_tin_json(client_sock, phan_hoi)
+                if not gui_thanh_cong:
                     logger.warning(
                         "Không thể gửi phản hồi tới client %s:%s",
                         client_addr[0],
                         client_addr[1],
                     )
                     break
-        except Exception as exc:  # pylint: disable=broad-exception-caught
+        except Exception as loi:  # pylint: disable=broad-exception-caught
             logger.error(
                 "Lỗi giao tiếp với client %s:%s: %s",
                 client_addr[0],
                 client_addr[1],
-                exc,
+                loi,
             )
         finally:
             try:
@@ -97,34 +97,34 @@ class SocketServer:
 
             while self.is_running:
                 try:
-                    client_sock, client_addr = self.server_sock.accept()
+                    ket_noi_client, dia_chi_client = self.server_sock.accept()
                 except (TimeoutError, socket.timeout):
                     continue
                 except OSError:
                     break
 
                 # Mỗi client kết nối được xử lý trên một luồng daemon độc lập để không chặn client khác
-                thread = threading.Thread(
+                luong_xu_ly = threading.Thread(
                     target=self.xu_ly_ket_noi_client,
-                    args=(client_sock, client_addr),
+                    args=(ket_noi_client, dia_chi_client),
                     daemon=True,
                 )
-                thread.start()
+                luong_xu_ly.start()
 
         except KeyboardInterrupt:
             print("\n[*] Đang tắt server do nhận tín hiệu ngắt (Ctrl+C)...")
-        except OSError as exc:
-            logger.error("Lỗi socket/port (%s): %s", self.port, exc)
+        except OSError as loi:
+            logger.error("Lỗi socket/port (%s): %s", self.port, loi)
             raise
-        except Exception as exc:  # pylint: disable=broad-exception-caught
-            logger.error("Lỗi máy chủ socket: %s", exc)
+        except Exception as loi:  # pylint: disable=broad-exception-caught
+            logger.error("Lỗi máy chủ socket: %s", loi)
             raise
         finally:
             self.stop()
 
     def stop(self) -> None:
         """Dừng máy chủ và giải phóng socket."""
-        with self._lock:
+        with self._khoa_dong_bo:
             if not self.is_running and self.server_sock is None:
                 return
             self.is_running = False

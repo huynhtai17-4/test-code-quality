@@ -50,107 +50,107 @@ class AnalysisOverviewTab(QWidget):
 
     def _khoi_tao_giao_dien(self) -> None:
         """Khởi tạo bố cục các thẻ mức độ lỗi và hàng thống kê."""
-        v_layout = QVBoxLayout(self)
-        v_layout.setContentsMargins(16, 16, 16, 16)
-        v_layout.setSpacing(16)
+        bo_cuc_doc = QVBoxLayout(self)
+        bo_cuc_doc.setContentsMargins(16, 16, 16, 16)
+        bo_cuc_doc.setSpacing(16)
 
-        v_layout.addLayout(self._create_severity_row())
-        v_layout.addLayout(self._create_metrics_row())
-        v_layout.addWidget(self._create_ai_review_card())
+        bo_cuc_doc.addLayout(self._tao_hang_muc_do_loi())
+        bo_cuc_doc.addLayout(self._tao_hang_chi_so())
+        bo_cuc_doc.addWidget(self._tao_the_nhan_xet_ai())
 
-        jump_bar = QHBoxLayout()
-        jump_bar.addStretch()
-        btn_jump = QPushButton("Xem toàn bộ danh sách lỗi trong bảng Issues →", self)
-        btn_jump.setProperty("role", "primary")
-        btn_jump.setFixedHeight(34)
-        btn_jump.setCursor(Qt.CursorShape.PointingHandCursor)
-        btn_jump.clicked.connect(self.jump_to_issues_requested.emit)
-        jump_bar.addWidget(btn_jump)
-        v_layout.addLayout(jump_bar)
-        v_layout.addStretch()
+        thanh_chuyen = QHBoxLayout()
+        thanh_chuyen.addStretch()
+        nut_chuyen = QPushButton("Xem toàn bộ danh sách lỗi trong bảng Issues →", self)
+        nut_chuyen.setProperty("role", "primary")
+        nut_chuyen.setFixedHeight(34)
+        nut_chuyen.setCursor(Qt.CursorShape.PointingHandCursor)
+        nut_chuyen.clicked.connect(self.jump_to_issues_requested.emit)
+        thanh_chuyen.addWidget(nut_chuyen)
+        bo_cuc_doc.addLayout(thanh_chuyen)
+        bo_cuc_doc.addStretch()
 
-    def _create_severity_row(self) -> QHBoxLayout:
+    def _tao_hang_muc_do_loi(self) -> QHBoxLayout:
         """Tạo hàng 4 thẻ mức độ lỗi."""
-        sev_row = QHBoxLayout()
-        sev_row.setSpacing(14)
+        hang_muc_do = QHBoxLayout()
+        hang_muc_do.setSpacing(14)
 
-        levels = (
+        cac_muc = (
             ("Critical", self._lbl_crit_cnt),
             ("High", self._lbl_high_cnt),
             ("Medium", self._lbl_med_cnt),
             ("Low", self._lbl_low_cnt),
         )
-        for lvl, lbl_w in levels:
-            cell = QFrame(self)
-            cell.setObjectName("StatCard")
-            cell.setStyleSheet(
+        for muc_do, nhan_dem in cac_muc:
+            o_the = QFrame(self)
+            o_the.setObjectName("StatCard")
+            o_the.setStyleSheet(
                 f"QFrame#StatCard {{ background-color: {SURFACE};"
                 f" border: 1px solid {BORDER_SOFT}; border-radius: 6px; }}"
                 f"QLabel {{ border: none; background: transparent; }}"
             )
-            c_layout = QVBoxLayout(cell)
-            c_layout.setContentsMargins(14, 12, 14, 12)
-            c_layout.setSpacing(8)
-            c_layout.setAlignment(Qt.AlignmentFlag.AlignCenter)
+            bo_cuc_the = QVBoxLayout(o_the)
+            bo_cuc_the.setContentsMargins(14, 12, 14, 12)
+            bo_cuc_the.setSpacing(8)
+            bo_cuc_the.setAlignment(Qt.AlignmentFlag.AlignCenter)
 
-            badge = SeverityBadge(lvl, show_vietnamese=True, parent=cell)
-            lbl_w.setStyleSheet(
+            huy_hieu = SeverityBadge(muc_do, show_vietnamese=True, parent=o_the)
+            nhan_dem.setStyleSheet(
                 f"font-size: 24px; font-weight: bold; color: {TEXT_MAIN};"
                 f" border: none; background: transparent;"
             )
 
-            c_layout.addWidget(badge)
-            c_layout.addWidget(lbl_w)
-            sev_row.addWidget(cell)
-        return sev_row
+            bo_cuc_the.addWidget(huy_hieu)
+            bo_cuc_the.addWidget(nhan_dem)
+            hang_muc_do.addWidget(o_the)
+        return hang_muc_do
 
-    def _create_metrics_row(self) -> QHBoxLayout:
+    def _tao_hang_chi_so(self) -> QHBoxLayout:
         """Tạo hàng thống kê số lượng file, LOC và tổng lỗi."""
-        info_row = QHBoxLayout()
-        info_row.setSpacing(14)
+        hang_thong_tin = QHBoxLayout()
+        hang_thong_tin.setSpacing(14)
 
-        metrics = (
+        cac_chi_so = (
             ("Tổng số tệp tin", self._lbl_files),
             ("Tổng số dòng mã", self._lbl_loc),
             ("Tổng số lỗi phát hiện", self._lbl_issues),
         )
-        for title, val_lbl in metrics:
-            item_box = QFrame(self)
-            item_box.setObjectName("StatCard")
-            item_box.setStyleSheet(
+        for tieu_de, nhan_gia_tri in cac_chi_so:
+            hop_muc = QFrame(self)
+            hop_muc.setObjectName("StatCard")
+            hop_muc.setStyleSheet(
                 f"QFrame#StatCard {{ background-color: {SURFACE};"
                 f" border: 1px solid {BORDER_SOFT}; border-radius: 6px; }}"
                 f"QLabel {{ border: none; background: transparent; }}"
             )
-            i_layout = QVBoxLayout(item_box)
-            i_layout.setContentsMargins(16, 12, 16, 12)
-            i_layout.setSpacing(6)
+            bo_cuc_hop = QVBoxLayout(hop_muc)
+            bo_cuc_hop.setContentsMargins(16, 12, 16, 12)
+            bo_cuc_hop.setSpacing(6)
 
-            lbl_t = QLabel(title, item_box)
-            lbl_t.setStyleSheet(
+            nhan_tieu_de = QLabel(tieu_de, hop_muc)
+            nhan_tieu_de.setStyleSheet(
                 f"color: {TEXT_MUTED}; font-size: 12px; font-weight: 500;"
                 f" border: none; background: transparent;"
             )
-            val_lbl.setStyleSheet(
+            nhan_gia_tri.setStyleSheet(
                 f"font-size: 24px; font-weight: bold; color: {TEXT_MAIN};"
                 f" border: none; background: transparent;"
             )
 
-            i_layout.addWidget(lbl_t)
-            i_layout.addWidget(val_lbl)
-            info_row.addWidget(item_box)
-        return info_row
+            bo_cuc_hop.addWidget(nhan_tieu_de)
+            bo_cuc_hop.addWidget(nhan_gia_tri)
+            hang_thong_tin.addWidget(hop_muc)
+        return hang_thong_tin
 
     def cap_nhat_nhan_muc_do_loi(self, sev_dist: dict[str, int]) -> None:
         """Cập nhật số lượng lỗi cho 4 mức độ Critical, High, Medium, Low."""
-        crit = int(sev_dist.get("Critical") or sev_dist.get("critical") or 0)
-        high = int(sev_dist.get("High") or sev_dist.get("high") or 0)
-        med = int(sev_dist.get("Medium") or sev_dist.get("medium") or 0)
-        low = int(sev_dist.get("Low") or sev_dist.get("low") or 0)
-        self._lbl_crit_cnt.setText(str(crit))
-        self._lbl_high_cnt.setText(str(high))
-        self._lbl_med_cnt.setText(str(med))
-        self._lbl_low_cnt.setText(str(low))
+        nghiem_trong = int(sev_dist.get("Critical") or sev_dist.get("critical") or 0)
+        cao = int(sev_dist.get("High") or sev_dist.get("high") or 0)
+        trung_binh = int(sev_dist.get("Medium") or sev_dist.get("medium") or 0)
+        thap = int(sev_dist.get("Low") or sev_dist.get("low") or 0)
+        self._lbl_crit_cnt.setText(str(nghiem_trong))
+        self._lbl_high_cnt.setText(str(cao))
+        self._lbl_med_cnt.setText(str(trung_binh))
+        self._lbl_low_cnt.setText(str(thap))
 
     def cap_nhat_so_luong_tong_quan(
         self,
@@ -167,37 +167,37 @@ class AnalysisOverviewTab(QWidget):
         """Lấy giá trị chuỗi hiển thị tệp tin, LOC và tổng lỗi."""
         return self._lbl_files.text(), self._lbl_loc.text(), self._lbl_issues.text()
 
-    def _create_ai_review_card(self) -> QWidget:
+    def _tao_the_nhan_xet_ai(self) -> QWidget:
         """Tạo khối hiển thị nhận định tổng hợp và lộ trình khắc phục của AI."""
-        card = QFrame(self)
-        card.setObjectName("AiReviewCard")
-        card.setStyleSheet(
+        the = QFrame(self)
+        the.setObjectName("AiReviewCard")
+        the.setStyleSheet(
             f"QFrame#AiReviewCard {{ background-color: {SURFACE};"
             f" border: 1px solid {BORDER_SOFT}; border-radius: 6px; }}"
             f"QLabel {{ border: none; background: transparent; }}"
         )
-        layout = QVBoxLayout(card)
-        layout.setContentsMargins(18, 14, 18, 14)
-        layout.setSpacing(8)
+        bo_cuc = QVBoxLayout(the)
+        bo_cuc.setContentsMargins(18, 14, 18, 14)
+        bo_cuc.setSpacing(8)
 
-        lbl_header = QLabel("Đánh giá tổng hợp & Lộ trình khắc phục (AI)", card)
-        lbl_header.setStyleSheet(f"font-size: 13px; font-weight: 700; color: {TEXT_MAIN};")
-        layout.addWidget(lbl_header)
+        nhan_tieu_de = QLabel("Đánh giá tổng hợp & Lộ trình khắc phục (AI)", the)
+        nhan_tieu_de.setStyleSheet(f"font-size: 13px; font-weight: 700; color: {TEXT_MAIN};")
+        bo_cuc.addWidget(nhan_tieu_de)
 
         self._lbl_ai_overview.setWordWrap(True)
         self._lbl_ai_overview.setStyleSheet(f"font-size: 12px; color: {TEXT_MAIN};")
-        layout.addWidget(self._lbl_ai_overview)
+        bo_cuc.addWidget(self._lbl_ai_overview)
 
         self._lbl_ai_verdict.setWordWrap(True)
         self._lbl_ai_verdict.setStyleSheet(f"font-size: 12px; font-weight: 600; color: {TEXT_MUTED};")
-        layout.addWidget(self._lbl_ai_verdict)
+        bo_cuc.addWidget(self._lbl_ai_verdict)
 
         self._lbl_ai_actions.setWordWrap(True)
         self._lbl_ai_actions.setStyleSheet(f"font-size: 12px; color: {TEXT_MUTED};")
-        layout.addWidget(self._lbl_ai_actions)
+        bo_cuc.addWidget(self._lbl_ai_actions)
 
-        self.ai_review_card = card
-        return card
+        self.ai_review_card = the
+        return the
 
     def cap_nhat_nhan_xet_ai(self, review: dict[str, Any] | None) -> None:
         """Cập nhật nội dung nhận xét và đề xuất hành động từ AI."""
@@ -207,18 +207,20 @@ class AnalysisOverviewTab(QWidget):
             self._lbl_ai_actions.setText("")
             return
 
-        overview = str(review.get("overview") or "").strip()
-        verdict = str(review.get("security_verdict") or "").strip()
-        actions = review.get("priority_actions") or []
+        tong_quan = str(review.get("overview") or "").strip()
+        nhan_dinh = str(review.get("security_verdict") or "").strip()
+        hanh_dong = review.get("priority_actions") or []
 
-        self._lbl_ai_overview.setText(overview or "Chưa có nhận xét tổng quan.")
-        if verdict:
-            self._lbl_ai_verdict.setText(f"Nhận định an ninh: {verdict}")
+        self._lbl_ai_overview.setText(tong_quan or "Chưa có nhận xét tổng quan.")
+        if nhan_dinh:
+            self._lbl_ai_verdict.setText(f"Nhận định an ninh: {nhan_dinh}")
         else:
             self._lbl_ai_verdict.setText("")
 
-        if actions and isinstance(actions, list):
-            actions_text = "Lộ trình ưu tiên:\n" + "\n".join(f"• {act}" for act in actions)
-            self._lbl_ai_actions.setText(actions_text)
+        if hanh_dong and isinstance(hanh_dong, list):
+            van_ban_hanh_dong = "Lộ trình ưu tiên:\n" + "\n".join(
+                f"• {muc}" for muc in hanh_dong
+            )
+            self._lbl_ai_actions.setText(van_ban_hanh_dong)
         else:
             self._lbl_ai_actions.setText("")

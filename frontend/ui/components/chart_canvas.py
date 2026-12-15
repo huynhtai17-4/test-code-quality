@@ -45,18 +45,18 @@ class AnalysisChartCanvas(QWidget):
         self.fig = Figure(figsize=(width, height), dpi=dpi)
         self.canvas = FigureCanvasQTAgg(self.fig)
 
-        layout = QVBoxLayout(self)
-        layout.setContentsMargins(0, 0, 0, 0)
-        layout.addWidget(self.canvas)
+        bo_cuc = QVBoxLayout(self)
+        bo_cuc.setContentsMargins(0, 0, 0, 0)
+        bo_cuc.addWidget(self.canvas)
 
         self.ve_trang_thai_trong("Chưa có dữ liệu biểu đồ")
 
     def ve_trang_thai_trong(self, message: str = "Chưa có dữ liệu biểu đồ") -> None:
         """Hiển thị dòng chữ thông báo giữa canvas khi chưa có dữ liệu."""
         self.fig.clear()
-        ax = self.fig.add_subplot(111)
-        ax.axis("off")
-        ax.text(
+        truc = self.fig.add_subplot(111)
+        truc.axis("off")
+        truc.text(
             0.5,
             0.5,
             message,
@@ -64,44 +64,47 @@ class AnalysisChartCanvas(QWidget):
             va="center",
             color=CHART_TEXT_MUTED,
             fontsize=11,
-            transform=ax.transAxes,
+            transform=truc.transAxes,
         )
         self.canvas.draw()
 
     def ve_bieu_do_tron_muc_do_loi(self, distribution: dict[str, int]) -> None:
         """Vẽ biểu đồ hình vành khuyên (Donut) phân bố 4 mức độ nghiêm trọng của lỗi."""
         self.fig.clear()
-        dist = distribution or {}
-        spec = (
+        phan_bo = distribution or {}
+        dac_ta = (
             ("Critical", "Nghiêm trọng"),
             ("High", "Cao"),
             ("Medium", "Trung bình"),
             ("Low", "Thấp"),
         )
-        raw_items = [
-            (lvl, lbl_vi, int(dist.get(lvl) or dist.get(lvl.lower()) or 0))
-            for lvl, lbl_vi in spec
+        muc_tho = [
+            (muc_do, nhan_vi, int(phan_bo.get(muc_do) or phan_bo.get(muc_do.lower()) or 0))
+            for muc_do, nhan_vi in dac_ta
         ]
-        total = sum(cnt for _, _, cnt in raw_items)
-        if total <= 0:
+        tong = sum(so_luong for _, _, so_luong in muc_tho)
+        if tong <= 0:
             self.ve_trang_thai_trong("Chưa ghi nhận lỗi nào trong dự án")
             return
 
-        active = [(lvl, lbl, cnt) for lvl, lbl, cnt in raw_items if cnt > 0]
-        ax = self.fig.add_subplot(111)
-        ax.pie(
-            [cnt for _, _, cnt in active],
-            labels=[f"{lbl}\n{cnt} ({(cnt / total) * 100:.1f}%)" for _, lbl, cnt in active],
-            colors=[CHART_SEVERITY_COLORS[lvl] for lvl, _, _ in active],
+        muc_hop_le = [(muc_do, nhan, so_luong) for muc_do, nhan, so_luong in muc_tho if so_luong > 0]
+        truc = self.fig.add_subplot(111)
+        truc.pie(
+            [so_luong for _, _, so_luong in muc_hop_le],
+            labels=[
+                f"{nhan}\n{so_luong} ({(so_luong / tong) * 100:.1f}%)"
+                for _, nhan, so_luong in muc_hop_le
+            ],
+            colors=[CHART_SEVERITY_COLORS[muc_do] for muc_do, _, _ in muc_hop_le],
             startangle=140,
             wedgeprops={"width": 0.45, "edgecolor": "#FFFFFF", "linewidth": 1.5},
             textprops={"color": CHART_TEXT_MUTED, "fontsize": 9},
         )
-        ax.set_title("Phân bố mức độ lỗi", pad=12)
+        truc.set_title("Phân bố mức độ lỗi", pad=12)
         try:
             self.fig.tight_layout()
-        except Exception as exc:  # pylint: disable=broad-exception-caught
-            logger.debug("Bỏ qua lỗi căn chỉnh layout biểu đồ tròn: %s", exc)
+        except Exception as ngoai_le:  # pylint: disable=broad-exception-caught
+            logger.debug("Bỏ qua lỗi căn chỉnh layout biểu đồ tròn: %s", ngoai_le)
         self.canvas.draw()
 
     def ve_bieu_do_radar_tieu_chi(self, criteria_scores: dict[str, float]) -> None:
@@ -111,37 +114,37 @@ class AnalysisChartCanvas(QWidget):
             self.ve_trang_thai_trong("Chưa có điểm tiêu chí")
             return
 
-        all_keys = ("complexity", "security", "pylint", "health", "dependency", "malware")
-        keys = all_keys if "malware" in criteria_scores else all_keys[:-1]
+        tat_ca_khoa = ("complexity", "security", "pylint", "health", "dependency", "malware")
+        danh_sach_khoa = tat_ca_khoa if "malware" in criteria_scores else tat_ca_khoa[:-1]
 
-        labels = [CRITERIA_LABELS.get(k, k) for k in keys]
-        raw_vals = [float(criteria_scores.get(k, 0.0)) for k in keys]
+        nhan = [CRITERIA_LABELS.get(khoa, khoa) for khoa in danh_sach_khoa]
+        gia_tri_tho = [float(criteria_scores.get(khoa, 0.0)) for khoa in danh_sach_khoa]
 
-        num_vars = len(keys)
-        angles = [n / float(num_vars) * 2 * math.pi for n in range(num_vars)]
-        angles += angles[:1]
-        values = raw_vals + raw_vals[:1]
+        so_tieu_chi = len(danh_sach_khoa)
+        cac_goc = [chi_so / float(so_tieu_chi) * 2 * math.pi for chi_so in range(so_tieu_chi)]
+        cac_goc += cac_goc[:1]
+        gia_tri = gia_tri_tho + gia_tri_tho[:1]
 
-        ax = self.fig.add_subplot(111, polar=True)
-        ax.set_theta_offset(math.pi / 2)
-        ax.set_theta_direction(-1)
+        truc = self.fig.add_subplot(111, polar=True)
+        truc.set_theta_offset(math.pi / 2)
+        truc.set_theta_direction(-1)
 
-        ax.set_xticks(angles[:-1])
-        ax.set_xticklabels(labels, fontsize=9, color=CHART_TEXT_MUTED)
+        truc.set_xticks(cac_goc[:-1])
+        truc.set_xticklabels(nhan, fontsize=9, color=CHART_TEXT_MUTED)
 
-        ax.set_rlabel_position(0)
-        ax.set_yticks([20, 40, 60, 80, 100])
-        ax.set_yticklabels(["20", "40", "60", "80", "100"], fontsize=8, color=CHART_TEXT_MUTED)
-        ax.set_ylim(0, 100)
+        truc.set_rlabel_position(0)
+        truc.set_yticks([20, 40, 60, 80, 100])
+        truc.set_yticklabels(["20", "40", "60", "80", "100"], fontsize=8, color=CHART_TEXT_MUTED)
+        truc.set_ylim(0, 100)
 
-        ax.plot(angles, values, color=CHART_ACCENT, linewidth=2, linestyle="solid")
-        ax.fill(angles, values, color=CHART_ACCENT, alpha=0.15)
-        ax.set_title(f"Đa giác {num_vars} tiêu chí kiểm định", pad=14)
+        truc.plot(cac_goc, gia_tri, color=CHART_ACCENT, linewidth=2, linestyle="solid")
+        truc.fill(cac_goc, gia_tri, color=CHART_ACCENT, alpha=0.15)
+        truc.set_title(f"Đa giác {so_tieu_chi} tiêu chí kiểm định", pad=14)
 
         try:
             self.fig.tight_layout()
-        except Exception as exc:  # pylint: disable=broad-exception-caught
-            logger.debug("Bỏ qua lỗi căn chỉnh layout biểu đồ radar: %s", exc)
+        except Exception as ngoai_le:  # pylint: disable=broad-exception-caught
+            logger.debug("Bỏ qua lỗi căn chỉnh layout biểu đồ radar: %s", ngoai_le)
         self.canvas.draw()
 
     def ve_bieu_do_top_tep_rui_ro(self, top_files: list[dict[str, Any]]) -> None:
@@ -151,33 +154,35 @@ class AnalysisChartCanvas(QWidget):
             self.ve_trang_thai_trong("Chưa có thống kê tệp tin rủi ro")
             return
 
-        top5 = top_files[:5]
-        names: list[str] = []
-        counts: list[int] = []
+        top_5 = top_files[:5]
+        danh_sach_ten: list[str] = []
+        danh_sach_so_loi: list[int] = []
 
-        for item in top5:
-            raw_name = str(item.get("file", "unknown")).replace("\\", "/")
-            short_name = raw_name if len(raw_name) <= 24 else f"...{raw_name[-21:]}"
-            names.append(short_name)
-            counts.append(int(item.get("total_issues", 0)))
+        for muc in top_5:
+            ten_tho = str(muc.get("file", "unknown")).replace("\\", "/")
+            ten_ngan = ten_tho if len(ten_tho) <= 24 else f"...{ten_tho[-21:]}"
+            danh_sach_ten.append(ten_ngan)
+            danh_sach_so_loi.append(int(muc.get("total_issues", 0)))
 
-        ax = self.fig.add_subplot(111)
-        y_pos = list(range(len(names)))
-        bars = ax.barh(y_pos, counts, color=CHART_ACCENT, height=0.55, edgecolor="none")
-        ax.set_yticks(y_pos)
-        ax.set_yticklabels(names, fontsize=9, color=CHART_TEXT_MUTED)
-        ax.invert_yaxis()
-        ax.set_xlabel("Số lượng lỗi", fontsize=9, color=CHART_TEXT_MUTED)
-        ax.set_title("Top 5 tệp tin rủi ro cao nhất", pad=10)
+        truc = self.fig.add_subplot(111)
+        vi_tri_y = list(range(len(danh_sach_ten)))
+        cac_cot = truc.barh(
+            vi_tri_y, danh_sach_so_loi, color=CHART_ACCENT, height=0.55, edgecolor="none"
+        )
+        truc.set_yticks(vi_tri_y)
+        truc.set_yticklabels(danh_sach_ten, fontsize=9, color=CHART_TEXT_MUTED)
+        truc.invert_yaxis()
+        truc.set_xlabel("Số lượng lỗi", fontsize=9, color=CHART_TEXT_MUTED)
+        truc.set_title("Top 5 tệp tin rủi ro cao nhất", pad=10)
 
-        max_val = max(counts) if counts else 10
-        ax.set_xlim(0, max(max_val * 1.25, 10))
-        ax.bar_label(bars, padding=6, fontsize=9, color=CHART_TEXT_MUTED)
+        gia_tri_toi_da = max(danh_sach_so_loi) if danh_sach_so_loi else 10
+        truc.set_xlim(0, max(gia_tri_toi_da * 1.25, 10))
+        truc.bar_label(cac_cot, padding=6, fontsize=9, color=CHART_TEXT_MUTED)
 
         try:
             self.fig.tight_layout()
-        except Exception as exc:  # pylint: disable=broad-exception-caught
-            logger.debug("Bỏ qua lỗi căn chỉnh layout biểu đồ cột: %s", exc)
+        except Exception as ngoai_le:  # pylint: disable=broad-exception-caught
+            logger.debug("Bỏ qua lỗi căn chỉnh layout biểu đồ cột: %s", ngoai_le)
         self.canvas.draw()
 
     def luu_anh_bieu_do(self, file_path: str) -> bool:
@@ -185,19 +190,19 @@ class AnalysisChartCanvas(QWidget):
         try:
             self.fig.savefig(file_path, dpi=300, bbox_inches="tight")
             return True
-        except Exception as exc:  # pylint: disable=broad-exception-caught
-            logger.error("Lỗi khi lưu biểu đồ ra tệp: %s", exc)
+        except Exception as ngoai_le:  # pylint: disable=broad-exception-caught
+            logger.error("Lỗi khi lưu biểu đồ ra tệp: %s", ngoai_le)
             return False
 
     def xuat_anh_base64_png(self) -> str:
         """Trích xuất ảnh PNG base64 của biểu đồ hiện tại."""
         try:
-            buf = io.BytesIO()
-            self.fig.savefig(buf, format="png", dpi=150, bbox_inches="tight")
-            buf.seek(0)
-            return base64.b64encode(buf.read()).decode("utf-8")
-        except Exception as exc:  # pylint: disable=broad-exception-caught
-            logger.error("Lỗi khi xuất ảnh biểu đồ sang base64: %s", exc)
+            bo_dem = io.BytesIO()
+            self.fig.savefig(bo_dem, format="png", dpi=150, bbox_inches="tight")
+            bo_dem.seek(0)
+            return base64.b64encode(bo_dem.read()).decode("utf-8")
+        except Exception as ngoai_le:  # pylint: disable=broad-exception-caught
+            logger.error("Lỗi khi xuất ảnh biểu đồ sang base64: %s", ngoai_le)
             return ""
 
     def chuyen_sang_anh_base64(self) -> str:

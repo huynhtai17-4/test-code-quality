@@ -13,27 +13,27 @@ def phan_tich_chuoi_tom_tat(raw_summary: Any) -> dict[str, Any]:
     """Chuyển đổi trường summary (chuỗi JSON hoặc dict) thành từ điển an toàn."""
     if isinstance(raw_summary, str):
         try:
-            parsed = json.loads(raw_summary)
-            return parsed if isinstance(parsed, dict) else {}
+            du_lieu_phan_tich = json.loads(raw_summary)
+            return du_lieu_phan_tich if isinstance(du_lieu_phan_tich, dict) else {}
         except (json.JSONDecodeError, TypeError):
             return {}
     return raw_summary if isinstance(raw_summary, dict) else {}
 
 
-def _extract_criteria_scores(
-    data: dict[str, Any],
-    summary: dict[str, Any],
+def _trich_xuat_diem_tieu_chi(
+    du_lieu: dict[str, Any],
+    tom_tat: dict[str, Any],
 ) -> dict[str, float]:
     """Trích xuất điểm 6 tiêu chí kiểm định với giá trị dự phòng cho dữ liệu cũ."""
-    crit_scores = summary.get("criteria_scores") or data.get("criteria_scores")
-    if isinstance(crit_scores, dict) and crit_scores:
-        return {str(k): float(v or 0.0) for k, v in crit_scores.items()}
+    diem_tieu_chi = tom_tat.get("criteria_scores") or du_lieu.get("criteria_scores")
+    if isinstance(diem_tieu_chi, dict) and diem_tieu_chi:
+        return {str(khoa): float(gia_tri or 0.0) for khoa, gia_tri in diem_tieu_chi.items()}
 
-    sec_cnt = float(data.get("security_issues_count") or 0.0)
+    so_loi_bao_mat = float(du_lieu.get("security_issues_count") or 0.0)
     return {
-        "complexity": float(data.get("maintainability_index") or 0.0),
-        "security": max(0.0, 100.0 - sec_cnt * 10) if sec_cnt else 100.0,
-        "pylint": float(data.get("pylint_score") or 0.0) * 10.0,
+        "complexity": float(du_lieu.get("maintainability_index") or 0.0),
+        "security": max(0.0, 100.0 - so_loi_bao_mat * 10) if so_loi_bao_mat else 100.0,
+        "pylint": float(du_lieu.get("pylint_score") or 0.0) * 10.0,
         "health": 80.0,
         "dependency": 90.0,
         "malware": 100.0,
@@ -42,57 +42,59 @@ def _extract_criteria_scores(
 
 def trich_xuat_chi_so_phien(data: dict[str, Any]) -> dict[str, Any]:
     """Chuẩn hóa toàn bộ chỉ số của một phiên phân tích để hiển thị lên giao diện."""
-    summary = phan_tich_chuoi_tom_tat(data.get("summary"))
-    total_score = float(data.get("total_score") or data.get("score") or 0.0)
-    grade = str(data.get("grade") or xep_loai_theo_diem(total_score))
-    crit_scores = _extract_criteria_scores(data, summary)
+    tom_tat = phan_tich_chuoi_tom_tat(data.get("summary"))
+    tong_diem = float(data.get("total_score") or data.get("score") or 0.0)
+    xep_loai = str(data.get("grade") or xep_loai_theo_diem(tong_diem))
+    diem_tieu_chi = _trich_xuat_diem_tieu_chi(data, tom_tat)
 
-    quality_score, security_score = tinh_hai_diem_thanh_phan(
-        crit_scores,
-        summary.get("quality_score") or data.get("quality_score"),
-        summary.get("security_score") or data.get("security_score"),
-        total_score,
+    diem_chat_luong, diem_bao_mat = tinh_hai_diem_thanh_phan(
+        diem_tieu_chi,
+        tom_tat.get("quality_score") or data.get("quality_score"),
+        tom_tat.get("security_score") or data.get("security_score"),
+        tong_diem,
     )
 
-    sev_dist = summary.get("severity_distribution") or data.get("severity_distribution") or {}
-    all_files = (
-        summary.get("file_summary")
-        or summary.get("file_metrics")
+    phan_bo_muc_do = (
+        tom_tat.get("severity_distribution") or data.get("severity_distribution") or {}
+    )
+    tat_ca_tep = (
+        tom_tat.get("file_summary")
+        or tom_tat.get("file_metrics")
         or data.get("file_summary")
         or data.get("file_metrics")
         or data.get("files")
         or []
     )
-    total_files = (
-        summary.get("total_files")
+    tong_so_tep = (
+        tom_tat.get("total_files")
         or data.get("total_files")
         or data.get("files_count")
-        or len(all_files)
+        or len(tat_ca_tep)
     )
-    total_loc = summary.get("total_loc") or data.get("total_loc") or data.get("loc")
-    total_issues = (
+    tong_so_dong = tom_tat.get("total_loc") or data.get("total_loc") or data.get("loc")
+    tong_so_loi = (
         data.get("total_issues")
-        or summary.get("total_issues")
+        or tom_tat.get("total_issues")
         or data.get("total_issues_count")
-        or (sum(int(v) for v in sev_dist.values()) if isinstance(sev_dist, dict) else 0)
+        or (sum(int(gia_tri) for gia_tri in phan_bo_muc_do.values()) if isinstance(phan_bo_muc_do, dict) else 0)
     )
-    top_files = summary.get("top_risk_files") or data.get("top_risk_files") or all_files[:5]
-    session_review = summary.get("session_review") or data.get("session_review") or {}
+    top_tep = tom_tat.get("top_risk_files") or data.get("top_risk_files") or tat_ca_tep[:5]
+    nhan_xet_phien = tom_tat.get("session_review") or data.get("session_review") or {}
 
     return {
         "session_id": data.get("id") or data.get("session_id"),
-        "total_score": total_score,
-        "grade": grade,
-        "crit_scores": crit_scores,
-        "quality_score": quality_score,
-        "security_score": security_score,
-        "sev_dist": sev_dist if isinstance(sev_dist, dict) else {},
-        "total_files": total_files,
-        "total_loc": total_loc,
-        "total_issues": total_issues,
-        "all_files": all_files if isinstance(all_files, list) else [],
-        "top_files": top_files if isinstance(top_files, list) else [],
-        "session_review": session_review if isinstance(session_review, dict) else {},
+        "total_score": tong_diem,
+        "grade": xep_loai,
+        "crit_scores": diem_tieu_chi,
+        "quality_score": diem_chat_luong,
+        "security_score": diem_bao_mat,
+        "sev_dist": phan_bo_muc_do if isinstance(phan_bo_muc_do, dict) else {},
+        "total_files": tong_so_tep,
+        "total_loc": tong_so_dong,
+        "total_issues": tong_so_loi,
+        "all_files": tat_ca_tep if isinstance(tat_ca_tep, list) else [],
+        "top_files": top_tep if isinstance(top_tep, list) else [],
+        "session_review": nhan_xet_phien if isinstance(nhan_xet_phien, dict) else {},
     }
 
 
@@ -106,27 +108,27 @@ def ghep_noi_bao_cao_html(  # pylint: disable=too-many-arguments,too-many-positi
     display_stats: tuple[str, str, str],
 ) -> str:
     """Lắp ráp siêu dữ liệu phiên phân tích và sinh mã HTML báo cáo hoàn chỉnh."""
-    summary = phan_tich_chuoi_tom_tat(data.get("summary"))
-    metrics = trich_xuat_chi_so_phien(data)
-    crit_scores = summary.get("criteria_scores") or metrics["crit_scores"]
-    files_str, loc_str, issues_str = display_stats
+    tom_tat = phan_tich_chuoi_tom_tat(data.get("summary"))
+    chi_so = trich_xuat_chi_so_phien(data)
+    diem_tieu_chi = tom_tat.get("criteria_scores") or chi_so["crit_scores"]
+    chuoi_tep, chuoi_dong, chuoi_loi = display_stats
 
-    report_meta = {
+    sieu_du_lieu_bao_cao = {
         "project_name": project_name,
         "session_id": session_id,
-        "total_score": metrics["total_score"],
-        "grade": metrics["grade"],
-        "quality_score": metrics["quality_score"],
-        "security_score": metrics["security_score"],
-        "sev_dist": metrics["sev_dist"],
-        "files_text": files_str,
-        "loc_text": loc_str,
-        "issues_text": issues_str,
-        "session_review": metrics["session_review"],
+        "total_score": chi_so["total_score"],
+        "grade": chi_so["grade"],
+        "quality_score": chi_so["quality_score"],
+        "security_score": chi_so["security_score"],
+        "sev_dist": chi_so["sev_dist"],
+        "files_text": chuoi_tep,
+        "loc_text": chuoi_dong,
+        "issues_text": chuoi_loi,
+        "session_review": chi_so["session_review"],
     }
     return tao_noi_dung_bao_cao_html(
-        report_meta=report_meta,
-        crit_scores=crit_scores,
+        report_meta=sieu_du_lieu_bao_cao,
+        crit_scores=diem_tieu_chi,
         radar_b64=radar_b64,
         risk_b64=risk_b64,
         crit_high_issues=crit_high_issues,

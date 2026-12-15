@@ -5,11 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 from PyQt6.QtCore import Qt  # pylint: disable=no-name-in-module
-from PyQt6.QtGui import (  # pylint: disable=no-name-in-module
-    QColor,
-    QKeySequence,
-    QShortcut,
-)
+from PyQt6.QtGui import QColor  # pylint: disable=no-name-in-module
 from PyQt6.QtWidgets import (  # pylint: disable=no-name-in-module
     QAbstractItemView,
     QDialog,
@@ -32,7 +28,7 @@ from frontend.ui.theme import (
     dinh_dang_ngay_gio,
 )
 
-_CRITERIA_KEYS = (
+_KHOA_TIEU_CHI = (
     "complexity",
     "security",
     "pylint",
@@ -42,12 +38,12 @@ _CRITERIA_KEYS = (
 )
 
 
-def _format_delta(diff: float) -> tuple[str, QColor]:
+def _dinh_dang_do_lech(do_lech: float) -> tuple[str, QColor]:
     """Tạo chuỗi ký tự hiển thị độ lệch kèm màu sắc trực quan."""
-    if diff > 0.001:
-        return f"▲ +{diff:.2f}", QColor(GRADE_A)
-    if diff < -0.001:
-        return f"▼ {diff:.2f}", QColor(GRADE_F)
+    if do_lech > 0.001:
+        return f"▲ +{do_lech:.2f}", QColor(GRADE_A)
+    if do_lech < -0.001:
+        return f"▼ {do_lech:.2f}", QColor(GRADE_F)
     return "— 0.00", QColor(TEXT_MUTED)
 
 
@@ -69,149 +65,143 @@ class ComparisonDialog(QDialog):  # pylint: disable=too-few-public-methods
         self.setModal(True)
         self.resize(680, 460)
 
-        self.old_sess, self.new_sess = self._order_sessions(session_a, session_b)
+        self.old_sess, self.new_sess = self._sap_xep_phien(session_a, session_b)
         self._khoi_tao_giao_dien()
 
     @staticmethod
-    def _order_sessions(
-        s1: dict[str, Any],
-        s2: dict[str, Any],
+    def _sap_xep_phien(
+        phien_1: dict[str, Any],
+        phien_2: dict[str, Any],
     ) -> tuple[dict[str, Any], dict[str, Any]]:
         """Phân loại phiên quét cũ hơn và mới hơn."""
-        t1 = str(s1.get("started_at") or s1.get("completed_at") or "")
-        t2 = str(s2.get("started_at") or s2.get("completed_at") or "")
-        if t1 and t2 and t1 < t2:
-            return s1, s2
-        if s1.get("id", 0) < s2.get("id", 0):
-            return s1, s2
-        return s2, s1
+        thoi_gian_1 = str(phien_1.get("started_at") or phien_1.get("completed_at") or "")
+        thoi_gian_2 = str(phien_2.get("started_at") or phien_2.get("completed_at") or "")
+        if thoi_gian_1 and thoi_gian_2 and thoi_gian_1 < thoi_gian_2:
+            return phien_1, phien_2
+        if phien_1.get("id", 0) < phien_2.get("id", 0):
+            return phien_1, phien_2
+        return phien_2, phien_1
 
     def _khoi_tao_giao_dien(self) -> None:
         """Xây dựng bảng đối chiếu và nút đóng."""
-        main_layout = QVBoxLayout(self)
-        main_layout.setContentsMargins(20, 18, 20, 18)
-        main_layout.setSpacing(14)
+        bo_cuc_chinh = QVBoxLayout(self)
+        bo_cuc_chinh.setContentsMargins(20, 18, 20, 18)
+        bo_cuc_chinh.setSpacing(14)
 
-        desc_lbl = QLabel(
+        nhan_mo_ta = QLabel(
             "Đối chiếu điểm số 6 tiêu chí chất lượng & an toàn mã nguồn giữa hai lần kiểm định:"
         )
-        desc_lbl.setStyleSheet(f"color: {TEXT_MUTED}; font-size: 13px;")
-        main_layout.addWidget(desc_lbl)
+        nhan_mo_ta.setStyleSheet(f"color: {TEXT_MUTED}; font-size: 13px;")
+        bo_cuc_chinh.addWidget(nhan_mo_ta)
 
-        table = self._build_comparison_table()
-        main_layout.addWidget(table, 1)
+        bang = self._tao_bang_so_sanh()
+        bo_cuc_chinh.addWidget(bang, 1)
 
-        btn_layout = QHBoxLayout()
-        btn_layout.addStretch()
+        bo_cuc_nut = QHBoxLayout()
+        bo_cuc_nut.addStretch()
 
-        btn_close = QPushButton("Đóng")
-        btn_close.setProperty("role", "primary")
-        btn_close.clicked.connect(self.accept)
+        nut_dong = QPushButton("Đóng")
+        nut_dong.setProperty("role", "primary")
+        nut_dong.clicked.connect(self.accept)
 
-        shortcut_esc = QShortcut(QKeySequence("Esc"), self)
-        shortcut_esc.activated.connect(self.accept)
+        bo_cuc_nut.addWidget(nut_dong)
+        bo_cuc_chinh.addLayout(bo_cuc_nut)
 
-        shortcut_enter = QShortcut(QKeySequence("Return"), self)
-        shortcut_enter.activated.connect(self.accept)
-
-        btn_layout.addWidget(btn_close)
-        main_layout.addLayout(btn_layout)
-
-    def _get_comparison_headers(self) -> list[str]:
+    def _lay_tieu_de_so_sanh(self) -> list[str]:
         """Tạo danh sách tiêu đề 4 cột cho bảng so sánh."""
-        old_id = self.old_sess.get("id", "—")
-        new_id = self.new_sess.get("id", "—")
-        old_dt = dinh_dang_ngay_gio(
+        ma_cu = self.old_sess.get("id", "—")
+        ma_moi = self.new_sess.get("id", "—")
+        ngay_cu = dinh_dang_ngay_gio(
             self.old_sess.get("started_at") or self.old_sess.get("completed_at")
         )
-        new_dt = dinh_dang_ngay_gio(
+        ngay_moi = dinh_dang_ngay_gio(
             self.new_sess.get("started_at") or self.new_sess.get("completed_at")
         )
         return [
             "Tiêu chí đánh giá",
-            f"Phiên cũ (#{old_id} · {old_dt})",
-            f"Phiên mới (#{new_id} · {new_dt})",
+            f"Phiên cũ (#{ma_cu} · {ngay_cu})",
+            f"Phiên mới (#{ma_moi} · {ngay_moi})",
             "Độ lệch (Δ)",
         ]
 
-    def _build_comparison_table(self) -> QTableWidget:
+    def _tao_bang_so_sanh(self) -> QTableWidget:
         """Tạo bảng đối chiếu 7 dòng (6 tiêu chí + Điểm tổng kết) x 4 cột."""
-        headers = self._get_comparison_headers()
-        total_rows = len(_CRITERIA_KEYS) + 1
-        table = QTableWidget(total_rows, 4)
-        table.setHorizontalHeaderLabels(headers)
-        table.verticalHeader().setVisible(False)
-        table.setAlternatingRowColors(True)
-        table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
-        table.setSelectionMode(QAbstractItemView.SelectionMode.NoSelection)
+        tieu_de = self._lay_tieu_de_so_sanh()
+        tong_dong = len(_KHOA_TIEU_CHI) + 1
+        bang = QTableWidget(tong_dong, 4)
+        bang.setHorizontalHeaderLabels(tieu_de)
+        bang.verticalHeader().setVisible(False)
+        bang.setAlternatingRowColors(True)
+        bang.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
+        bang.setSelectionMode(QAbstractItemView.SelectionMode.NoSelection)
 
-        header_view = table.horizontalHeader()
-        header_view.setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
-        for i in range(1, 4):
-            header_view.setSectionResizeMode(i, QHeaderView.ResizeMode.ResizeToContents)
+        thanh_tieu_de = bang.horizontalHeader()
+        thanh_tieu_de.setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
+        for chi_so in range(1, 4):
+            thanh_tieu_de.setSectionResizeMode(chi_so, QHeaderView.ResizeMode.ResizeToContents)
 
-        old_scores = lay_diem_6_tieu_chi(self.old_sess)
-        new_scores = lay_diem_6_tieu_chi(self.new_sess)
+        diem_cu = lay_diem_6_tieu_chi(self.old_sess)
+        diem_moi = lay_diem_6_tieu_chi(self.new_sess)
 
-        for row, key in enumerate(_CRITERIA_KEYS):
-            v_old = old_scores.get(key, 0.0)
-            v_new = new_scores.get(key, 0.0)
-            self._fill_comparison_row(
-                table,
-                row,
-                CRITERIA_LABELS.get(key, key),
-                (f"{v_old:.1f}", f"{v_new:.1f}"),
-                v_new - v_old,
+        for dong, khoa in enumerate(_KHOA_TIEU_CHI):
+            gia_tri_cu = diem_cu.get(khoa, 0.0)
+            gia_tri_moi = diem_moi.get(khoa, 0.0)
+            self._dien_dong_so_sanh(
+                bang,
+                dong,
+                CRITERIA_LABELS.get(khoa, khoa),
+                (f"{gia_tri_cu:.1f}", f"{gia_tri_moi:.1f}"),
+                gia_tri_moi - gia_tri_cu,
             )
 
-        self._fill_total_row(table, len(_CRITERIA_KEYS))
-        return table
+        self._dien_dong_tong_ket(bang, len(_KHOA_TIEU_CHI))
+        return bang
 
-    def _fill_total_row(self, table: QTableWidget, row_index: int) -> None:
+    def _dien_dong_tong_ket(self, bang: QTableWidget, chi_so_dong: int) -> None:
         """Điền dòng điểm tổng kết ở hàng cuối cùng."""
-        tot_old = float(self.old_sess.get("total_score") or 0.0)
-        tot_new = float(self.new_sess.get("total_score") or 0.0)
-        grd_old = str(self.old_sess.get("grade") or "—").upper()
-        grd_new = str(self.new_sess.get("grade") or "—").upper()
-        self._fill_comparison_row(
-            table,
-            row_index,
+        tong_cu = float(self.old_sess.get("total_score") or 0.0)
+        tong_moi = float(self.new_sess.get("total_score") or 0.0)
+        xep_loai_cu = str(self.old_sess.get("grade") or "—").upper()
+        xep_loai_moi = str(self.new_sess.get("grade") or "—").upper()
+        self._dien_dong_so_sanh(
+            bang,
+            chi_so_dong,
             "Điểm tổng kết",
-            (f"{tot_old:.1f} ({grd_old})", f"{tot_new:.1f} ({grd_new})"),
-            tot_new - tot_old,
-            is_total=True,
+            (f"{tong_cu:.1f} ({xep_loai_cu})", f"{tong_moi:.1f} ({xep_loai_moi})"),
+            tong_moi - tong_cu,
+            la_tong=True,
         )
 
     @staticmethod
-    def _fill_comparison_row(  # pylint: disable=too-many-arguments,too-many-positional-arguments
-        table: QTableWidget,
-        row: int,
-        name: str,
-        texts: tuple[str, str],
-        diff: float,
-        is_total: bool = False,
+    def _dien_dong_so_sanh(  # pylint: disable=too-many-arguments,too-many-positional-arguments
+        bang: QTableWidget,
+        dong: int,
+        ten: str,
+        van_ban: tuple[str, str],
+        do_lech: float,
+        la_tong: bool = False,
     ) -> None:
         """Điền dữ liệu đối chiếu và định dạng độ lệch màu sắc cho từng dòng."""
-        delta_str, delta_color = _format_delta(diff)
+        chuoi_lech, mau_lech = _dinh_dang_do_lech(do_lech)
 
-        item_name = QTableWidgetItem(name)
-        item_old = QTableWidgetItem(texts[0])
-        item_new = QTableWidgetItem(texts[1])
-        item_delta = QTableWidgetItem(delta_str)
+        o_ten = QTableWidgetItem(ten)
+        o_cu = QTableWidgetItem(van_ban[0])
+        o_moi = QTableWidgetItem(van_ban[1])
+        o_lech = QTableWidgetItem(chuoi_lech)
 
-        align_r = int(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
-        item_old.setTextAlignment(align_r)
-        item_new.setTextAlignment(align_r)
-        item_delta.setTextAlignment(align_r)
-        item_delta.setForeground(delta_color)
+        can_phai = int(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+        o_cu.setTextAlignment(can_phai)
+        o_moi.setTextAlignment(can_phai)
+        o_lech.setTextAlignment(can_phai)
+        o_lech.setForeground(mau_lech)
 
-        if is_total:
-            font = item_name.font()
-            font.setBold(True)
-            for itm in (item_name, item_old, item_new, item_delta):
-                itm.setFont(font)
+        if la_tong:
+            phong = o_ten.font()
+            phong.setBold(True)
+            for o in (o_ten, o_cu, o_moi, o_lech):
+                o.setFont(phong)
 
-        table.setItem(row, 0, item_name)
-        table.setItem(row, 1, item_old)
-        table.setItem(row, 2, item_new)
-        table.setItem(row, 3, item_delta)
+        bang.setItem(dong, 0, o_ten)
+        bang.setItem(dong, 1, o_cu)
+        bang.setItem(dong, 2, o_moi)
+        bang.setItem(dong, 3, o_lech)

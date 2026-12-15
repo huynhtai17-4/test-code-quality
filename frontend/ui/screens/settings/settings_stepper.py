@@ -23,11 +23,11 @@ from frontend.ui.theme import (
     TEXT_MUTED,
 )
 
-_FALLBACK_LABELS: dict[str, str] = {
+_NHAN_DU_PHONG: dict[str, str] = {
     "malware": "Phát hiện mã độc & AST",
 }
 
-_CRITERIA_SUBTITLES: dict[str, str] = {
+_PHU_DE_TIEU_CHI: dict[str, str] = {
     "complexity": "Độ phức tạp Cyclomatic & chỉ số bảo trì (Radon CC/MI)",
     "security": "Lỗ hổng bảo mật & mã độc tiềm ẩn (Bandit)",
     "pylint": "Quy chuẩn cú pháp, cấu trúc & PEP8 (Pylint)",
@@ -39,11 +39,13 @@ _CRITERIA_SUBTITLES: dict[str, str] = {
 
 def create_separator() -> QFrame:
     """Tạo đường phân cách mỏng 1px phẳng theo chuẩn giao diện."""
-    line = QFrame()
-    line.setFrameShape(QFrame.Shape.HLine)
-    line.setFrameShadow(QFrame.Shadow.Plain)
-    line.setStyleSheet(f"color: {BORDER_SOFT}; background-color: {BORDER_SOFT}; max-height: 1px;")
-    return line
+    duong_ke = QFrame()
+    duong_ke.setFrameShape(QFrame.Shape.HLine)
+    duong_ke.setFrameShadow(QFrame.Shadow.Plain)
+    duong_ke.setStyleSheet(
+        f"color: {BORDER_SOFT}; background-color: {BORDER_SOFT}; max-height: 1px;"
+    )
+    return duong_ke
 
 
 def create_criterion_row(
@@ -51,73 +53,75 @@ def create_criterion_row(
     on_changed: Any,
 ) -> tuple[QWidget, QDoubleSpinBox]:
     """Tạo một dòng cấu hình cho từng tiêu chí đánh giá chất lượng."""
-    row_widget = QWidget()
-    row_layout = QHBoxLayout(row_widget)
-    row_layout.setContentsMargins(0, 4, 0, 4)
-    row_layout.setSpacing(12)
+    widget_dong = QWidget()
+    bo_cuc_dong = QHBoxLayout(widget_dong)
+    bo_cuc_dong.setContentsMargins(0, 4, 0, 4)
+    bo_cuc_dong.setSpacing(12)
 
-    name_col = QVBoxLayout()
-    name_col.setSpacing(2)
-    title_text = CRITERIA_LABELS.get(key, _FALLBACK_LABELS.get(key, key))
-    name_lbl = QLabel(title_text)
-    name_lbl.setStyleSheet(f"font-size: 13px; font-weight: 600; color: {TEXT_MAIN};")
-    sub_lbl = QLabel(_CRITERIA_SUBTITLES.get(key, ""))
-    sub_lbl.setStyleSheet(f"font-size: 11px; color: {TEXT_MUTED};")
-    name_col.addWidget(name_lbl)
-    name_col.addWidget(sub_lbl)
+    cot_ten = QVBoxLayout()
+    cot_ten.setSpacing(2)
+    chu_tieu_de = CRITERIA_LABELS.get(key, _NHAN_DU_PHONG.get(key, key))
+    nhan_ten = QLabel(chu_tieu_de)
+    nhan_ten.setStyleSheet(f"font-size: 13px; font-weight: 600; color: {TEXT_MAIN};")
+    nhan_phu_de = QLabel(_PHU_DE_TIEU_CHI.get(key, ""))
+    nhan_phu_de.setStyleSheet(f"font-size: 11px; color: {TEXT_MUTED};")
+    cot_ten.addWidget(nhan_ten)
+    cot_ten.addWidget(nhan_phu_de)
 
-    stepper = QFrame()
-    stepper.setObjectName("CriteriaStepper")
-    stepper.setFixedSize(116, 30)
-    stepper_layout = QHBoxLayout(stepper)
-    stepper_layout.setContentsMargins(0, 0, 0, 0)
-    stepper_layout.setSpacing(0)
+    bo_dieu_chinh = QFrame()
+    bo_dieu_chinh.setObjectName("CriteriaStepper")
+    bo_dieu_chinh.setFixedSize(116, 30)
+    bo_cuc_dieu_chinh = QHBoxLayout(bo_dieu_chinh)
+    bo_cuc_dieu_chinh.setContentsMargins(0, 0, 0, 0)
+    bo_cuc_dieu_chinh.setSpacing(0)
 
-    btn_minus = QPushButton("−")
-    btn_minus.setObjectName("StepperMinus")
-    btn_minus.setFixedSize(30, 30)
-    btn_minus.setCursor(Qt.CursorShape.PointingHandCursor)
+    nut_giam = QPushButton("−")
+    nut_giam.setObjectName("StepperMinus")
+    nut_giam.setFixedSize(30, 30)
+    nut_giam.setCursor(Qt.CursorShape.PointingHandCursor)
 
-    spin = QDoubleSpinBox()
-    spin.setObjectName("StepperSpin")
-    spin.setRange(0.00, 1.00)
-    spin.setSingleStep(0.05)
-    spin.setDecimals(2)
-    spin.setValue(DEFAULT_WEIGHTS.get(key, 0.15))
-    spin.valueChanged.connect(on_changed)
-    spin.setFixedSize(56, 30)
-    spin.setAlignment(Qt.AlignmentFlag.AlignCenter)
+    o_nhap_so = QDoubleSpinBox()
+    o_nhap_so.setObjectName("StepperSpin")
+    o_nhap_so.setRange(0.00, 1.00)
+    o_nhap_so.setSingleStep(0.05)
+    o_nhap_so.setDecimals(2)
+    o_nhap_so.setValue(DEFAULT_WEIGHTS.get(key, 0.15))
+    o_nhap_so.valueChanged.connect(on_changed)
+    o_nhap_so.setFixedSize(56, 30)
+    o_nhap_so.setAlignment(Qt.AlignmentFlag.AlignCenter)
 
-    btn_plus = QPushButton("+")
-    btn_plus.setObjectName("StepperPlus")
-    btn_plus.setFixedSize(30, 30)
-    btn_plus.setCursor(Qt.CursorShape.PointingHandCursor)
+    nut_tang = QPushButton("+")
+    nut_tang.setObjectName("StepperPlus")
+    nut_tang.setFixedSize(30, 30)
+    nut_tang.setCursor(Qt.CursorShape.PointingHandCursor)
 
-    btn_minus.clicked.connect(
-        lambda _checked=False, s=spin: s.setValue(max(0.0, round(s.value() - 0.05, 2)))
+    nut_giam.clicked.connect(
+        lambda _checked=False, s=o_nhap_so: s.setValue(max(0.0, round(s.value() - 0.05, 2)))
     )
-    btn_plus.clicked.connect(
-        lambda _checked=False, s=spin: s.setValue(min(1.0, round(s.value() + 0.05, 2)))
+    nut_tang.clicked.connect(
+        lambda _checked=False, s=o_nhap_so: s.setValue(min(1.0, round(s.value() + 0.05, 2)))
     )
 
-    stepper_layout.addWidget(btn_minus)
-    stepper_layout.addWidget(spin)
-    stepper_layout.addWidget(btn_plus)
+    bo_cuc_dieu_chinh.addWidget(nut_giam)
+    bo_cuc_dieu_chinh.addWidget(o_nhap_so)
+    bo_cuc_dieu_chinh.addWidget(nut_tang)
 
-    row_layout.addLayout(name_col, 1)
-    row_layout.addWidget(stepper, 0, Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
-    return row_widget, spin
+    bo_cuc_dong.addLayout(cot_ten, 1)
+    bo_cuc_dong.addWidget(
+        bo_dieu_chinh, 0, Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter
+    )
+    return widget_dong, o_nhap_so
 
 
 def create_total_weights_card(lbl_val: QLabel, lbl_status: QLabel) -> QFrame:
     """Tạo thẻ tóm tắt và kiểm tra tính hợp lệ của tổng 6 trọng số."""
-    card = QFrame()
-    card.setStyleSheet(
+    the = QFrame()
+    the.setStyleSheet(
         "background-color: #F8FAFC; border: 1px solid #E2E5E9; border-radius: 4px;"
     )
-    box = QHBoxLayout(card)
-    box.setContentsMargins(12, 10, 12, 10)
-    box.setSpacing(14)
+    hop = QHBoxLayout(the)
+    hop.setContentsMargins(12, 10, 12, 10)
+    hop.setSpacing(14)
 
     lbl_val.setStyleSheet(
         f"font-size: 13px; font-weight: 600; color: {TEXT_MAIN}; "
@@ -125,6 +129,6 @@ def create_total_weights_card(lbl_val: QLabel, lbl_status: QLabel) -> QFrame:
     )
     lbl_status.setStyleSheet("font-size: 13px; background: transparent; border: none;")
 
-    box.addWidget(lbl_val)
-    box.addWidget(lbl_status, 1)
-    return card
+    hop.addWidget(lbl_val)
+    hop.addWidget(lbl_status, 1)
+    return the

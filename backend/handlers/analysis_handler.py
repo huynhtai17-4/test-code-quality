@@ -16,25 +16,25 @@ def xu_ly_chay_phan_tich(data: dict[str, Any]) -> dict[str, Any]:
         dict: Phản hồi chuẩn {"status": "ok", "data": ...} hoặc {"status": "error", "message": ...}.
     """
     try:
-        raw_id = data.get("project_id")
-        if raw_id is None:
+        ma_du_an_tho = data.get("project_id")
+        if ma_du_an_tho is None:
             return phan_hoi_loi("project_id không hợp lệ hoặc bị thiếu")
 
         try:
-            project_id = int(raw_id)
-            if project_id <= 0:
+            ma_du_an = int(ma_du_an_tho)
+            if ma_du_an <= 0:
                 return phan_hoi_loi("project_id không hợp lệ hoặc bị thiếu")
         except (ValueError, TypeError):
             return phan_hoi_loi("project_id không hợp lệ hoặc bị thiếu")
 
-        workspace_root = data.get("workspace_root")
-        result = chay_phan_tich_du_an(project_id=project_id, workspace_root=workspace_root)
+        thu_muc_goc = data.get("workspace_root")
+        ket_qua = chay_phan_tich_du_an(project_id=ma_du_an, workspace_root=thu_muc_goc)
 
-        if result.get("status") == "ok":
-            return phan_hoi_thanh_cong(result)
+        if ket_qua.get("status") == "ok":
+            return phan_hoi_thanh_cong(ket_qua)
 
-        error_msg = result.get("message") or "Lỗi phân tích mã nguồn"
-        return phan_hoi_loi(error_msg)
+        thong_bao_loi = ket_qua.get("message") or "Lỗi phân tích mã nguồn"
+        return phan_hoi_loi(thong_bao_loi)
 
-    except Exception as exc:  # pylint: disable=broad-exception-caught
-        return phan_hoi_loi(f"Lỗi không mong muốn khi phân tích: {exc}")
+    except Exception as loi:  # pylint: disable=broad-exception-caught
+        return phan_hoi_loi(f"Lỗi không mong muốn khi phân tích: {loi}")

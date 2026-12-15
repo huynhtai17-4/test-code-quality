@@ -6,7 +6,7 @@ from typing import Any
 from PyQt6.QtGui import QColor, QFont, QFontDatabase, QPalette  # pylint: disable=no-name-in-module
 from PyQt6.QtWidgets import QApplication, QToolTip  # pylint: disable=no-name-in-module
 
-_FONT_STATE: dict[str, bool] = {"registered": False}
+_TRANG_THAI_PHONG: dict[str, bool] = {"registered": False}
 
 
 def khoi_tao_phong_chu_ung_dung(app: Any | None = None) -> str:
@@ -15,50 +15,50 @@ def khoi_tao_phong_chu_ung_dung(app: Any | None = None) -> str:
 
     Ưu tiên áp dụng Geist Mono làm phông mặc định toàn cục cho ứng dụng.
     """
-    fonts_dir = Path(__file__).resolve().parents[2] / "assets" / "fonts"
+    thu_muc_phong = Path(__file__).resolve().parents[2] / "assets" / "fonts"
 
-    if not _FONT_STATE["registered"] and fonts_dir.exists():
-        for font_file in sorted(fonts_dir.glob("*.ttf")):
-            if "[" in font_file.name:
+    if not _TRANG_THAI_PHONG["registered"] and thu_muc_phong.exists():
+        for tep_phong in sorted(thu_muc_phong.glob("*.ttf")):
+            if "[" in tep_phong.name:
                 continue
             try:
-                QFontDatabase.addApplicationFont(str(font_file))
+                QFontDatabase.addApplicationFont(str(tep_phong))
             except (RuntimeError, OSError):
                 pass
-        _FONT_STATE["registered"] = True
+        _TRANG_THAI_PHONG["registered"] = True
 
-    available: set[str] = set()
+    phong_kha_dung: set[str] = set()
     try:
-        available = set(QFontDatabase.families())
+        phong_kha_dung = set(QFontDatabase.families())
     except (RuntimeError, OSError):
-        available = set()
+        phong_kha_dung = set()
 
-    chosen_family = "monospace"
-    for candidate in ("Geist Mono", "JetBrains Mono", "Cascadia Mono", "Consolas"):
-        if candidate in available:
-            chosen_family = candidate
+    ho_phong_duoc_chon = "monospace"
+    for ung_vien in ("Geist Mono", "JetBrains Mono", "Cascadia Mono", "Consolas"):
+        if ung_vien in phong_kha_dung:
+            ho_phong_duoc_chon = ung_vien
             break
 
-    target_app = app or QApplication.instance()
-    if target_app is not None:
+    ung_dung_dich = app or QApplication.instance()
+    if ung_dung_dich is not None:
         try:
-            global_font = QFont(chosen_family, 10)
-            global_font.setStyleHint(QFont.StyleHint.Monospace)
-            target_app.setFont(global_font)
+            phong_toan_cuc = QFont(ho_phong_duoc_chon, 10)
+            phong_toan_cuc.setStyleHint(QFont.StyleHint.Monospace)
+            ung_dung_dich.setFont(phong_toan_cuc)
 
-            pal = target_app.palette()
-            pal.setColor(QPalette.ColorRole.ToolTipBase, QColor("#0F172A"))
-            pal.setColor(QPalette.ColorRole.ToolTipText, QColor("#FFFFFF"))
-            target_app.setPalette(pal)
+            bang_mau = ung_dung_dich.palette()
+            bang_mau.setColor(QPalette.ColorRole.ToolTipBase, QColor("#0F172A"))
+            bang_mau.setColor(QPalette.ColorRole.ToolTipText, QColor("#FFFFFF"))
+            ung_dung_dich.setPalette(bang_mau)
 
-            tip_font = QFont("Segoe UI", 10)
-            tip_font.setPointSize(10)
-            tip_font.setWeight(QFont.Weight.Medium)
-            QToolTip.setFont(tip_font)
+            phong_chu_thich = QFont("Segoe UI", 10)
+            phong_chu_thich.setPointSize(10)
+            phong_chu_thich.setWeight(QFont.Weight.Medium)
+            QToolTip.setFont(phong_chu_thich)
         except (RuntimeError, TypeError):
             pass
 
-    return chosen_family
+    return ho_phong_duoc_chon
 
 
 def lay_phong_chu_code(size: int = 12) -> QFont:
@@ -67,16 +67,16 @@ def lay_phong_chu_code(size: int = 12) -> QFont:
 
     Ưu tiên nạp Geist Mono nếu có, kế tiếp JetBrains Mono -> Cascadia Mono -> Consolas.
     """
-    font_family = khoi_tao_phong_chu_ung_dung()
+    ho_phong = khoi_tao_phong_chu_ung_dung()
 
-    font = QFont(font_family)
+    phong_chu = QFont(ho_phong)
     try:
-        point_size = int(size) if isinstance(size, (int, float)) and size > 0 else 12
+        co_chu = int(size) if isinstance(size, (int, float)) and size > 0 else 12
     except (ValueError, TypeError):
-        point_size = 12
-    font.setPointSize(point_size)
-    font.setStyleHint(QFont.StyleHint.Monospace)
-    return font
+        co_chu = 12
+    phong_chu.setPointSize(co_chu)
+    phong_chu.setStyleHint(QFont.StyleHint.Monospace)
+    return phong_chu
 
 
 __all__ = [

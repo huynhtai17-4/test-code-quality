@@ -7,7 +7,7 @@ import subprocess  # nosec B404
 from pathlib import Path
 from typing import Any
 
-_CRITICAL_KEYWORDS = frozenset({
+_TU_KHOA_NGHIEM_TRONG = frozenset({
     "critical",
     "remote code execution",
     "rce",
@@ -17,7 +17,7 @@ _CRITICAL_KEYWORDS = frozenset({
     "sql injection",
 })
 
-_NETWORK_KEYWORDS = (
+_TU_KHOA_LOI_MANG = (
     "connection",
     "network",
     "timeout",
@@ -30,95 +30,97 @@ _NETWORK_KEYWORDS = (
 )
 
 
-def _xac_dinh_muc_do_cve(description: str, vuln_id: str) -> str:
+def _xac_dinh_muc_do_cve(mo_ta: str, ma_lo_hong: str) -> str:
     """Xác định mức độ nghiêm trọng (Critical hoặc High) dựa trên mã và mô tả lỗi."""
-    text_to_check = f"{vuln_id} {description}".lower()
-    if any(keyword in text_to_check for keyword in _CRITICAL_KEYWORDS):
+    van_ban_kiem_tra = f"{ma_lo_hong} {mo_ta}".lower()
+    if any(tu_khoa in van_ban_kiem_tra for tu_khoa in _TU_KHOA_NGHIEM_TRONG):
         return "Critical"
     return "High"
 
 
 def _dinh_dang_lo_hong_thu_vien(
-    package: str,
-    installed_version: str,
-    vuln: dict[str, Any],
-    rel_file: str,
+    goi_thu_vien: str,
+    phien_ban_cai_dat: str,
+    lo_hong: dict[str, Any],
+    tep_tuong_doi: str,
 ) -> dict[str, Any]:
     """Chuẩn hóa một lỗ hổng CVE từ pip-audit sang định dạng issue chuẩn của hệ thống."""
-    vuln_id = vuln.get("id", "")
-    fix_versions = vuln.get("fix_versions") or []
-    description = vuln.get("description", "")
+    ma_lo_hong = lo_hong.get("id", "")
+    cac_phien_ban_va = lo_hong.get("fix_versions") or []
+    mo_ta = lo_hong.get("description", "")
 
-    severity = _xac_dinh_muc_do_cve(description, vuln_id)
-    fix_str = ", ".join(fix_versions) if fix_versions else "Chưa có bản vá chính thức"
-    message = (
-        f"Thư viện {package}=={installed_version} dính lỗ hổng {vuln_id}. "
-        f"Bản vá khuyến nghị: {fix_str}."
+    muc_do = _xac_dinh_muc_do_cve(mo_ta, ma_lo_hong)
+    chuoi_ban_va = ", ".join(cac_phien_ban_va) if cac_phien_ban_va else "Chưa có bản vá chính thức"
+    thong_bao = (
+        f"Thư viện {goi_thu_vien}=={phien_ban_cai_dat} dính lỗ hổng {ma_lo_hong}. "
+        f"Bản vá khuyến nghị: {chuoi_ban_va}."
     )
 
     return {
         "tool": "pip-audit",
-        "file": rel_file,
+        "file": tep_tuong_doi,
         "line": 0,
-        "test_id": vuln_id,
-        "severity": severity,
-        "package": package,
-        "installed_version": installed_version,
-        "vuln_id": vuln_id,
-        "fix_versions": fix_versions,
-        "description": description,
-        "message": message,
+        "test_id": ma_lo_hong,
+        "severity": muc_do,
+        "package": goi_thu_vien,
+        "installed_version": phien_ban_cai_dat,
+        "vuln_id": ma_lo_hong,
+        "fix_versions": cac_phien_ban_va,
+        "description": mo_ta,
+        "message": thong_bao,
     }
 
 
-def _tim_tep_requirements(target_path: str | Path) -> tuple[Path, Path]:
+def _tim_tep_requirements(duong_dan_muc_tieu: str | Path) -> tuple[Path, Path]:
     """Tìm kiếm file requirements.txt và thư mục gốc của target."""
-    target = Path(target_path).resolve()
-    if target.is_file() and target.name == "requirements.txt":
-        return target, target.parent
-    if target.is_dir():
-        return target / "requirements.txt", target
-    return target / "requirements.txt", target.parent
+    muc_tieu = Path(duong_dan_muc_tieu).resolve()
+    if muc_tieu.is_file() and muc_tieu.name == "requirements.txt":
+        return muc_tieu, muc_tieu.parent
+    if muc_tieu.is_dir():
+        return muc_tieu / "requirements.txt", muc_tieu
+    return muc_tieu / "requirements.txt", muc_tieu.parent
 
 
 def _phan_tich_ket_qua_pip_audit(
-    stdout_content: str,
-    req_file: Path,
-    root_dir: Path,
+    noi_dung_stdout: str,
+    tep_requirements: Path,
+    thu_muc_goc: Path,
 ) -> list[dict[str, Any]]:
     """Giải mã JSON từ pip-audit và trả về danh sách các lỗi đã chuẩn hóa."""
-    if not stdout_content:
+    if not noi_dung_stdout:
         return []
 
-    data = json.loads(stdout_content)
+    du_lieu = json.loads(noi_dung_stdout)
     try:
-        rel_file = str(req_file.relative_to(root_dir)).replace("\\", "/")
+        tep_tuong_doi = str(tep_requirements.relative_to(thu_muc_goc)).replace("\\", "/")
     except ValueError:
-        rel_file = os.path.relpath(str(req_file), str(root_dir)).replace("\\", "/")
+        tep_tuong_doi = os.path.relpath(str(tep_requirements), str(thu_muc_goc)).replace("\\", "/")
 
-    issues: list[dict[str, Any]] = []
-    for dep in data.get("dependencies", []):
-        pkg = dep.get("name", "")
-        ver = dep.get("version", "")
-        for vuln in dep.get("vulns") or []:
-            issues.append(_dinh_dang_lo_hong_thu_vien(pkg, ver, vuln, rel_file))
-    return issues
+    danh_sach_loi: list[dict[str, Any]] = []
+    for phu_thuoc in du_lieu.get("dependencies", []):
+        ten_goi = phu_thuoc.get("name", "")
+        phien_ban = phu_thuoc.get("version", "")
+        for lo_hong in phu_thuoc.get("vulns") or []:
+            danh_sach_loi.append(
+                _dinh_dang_lo_hong_thu_vien(ten_goi, phien_ban, lo_hong, tep_tuong_doi)
+            )
+    return danh_sach_loi
 
 
-def _tao_ket_qua_khi_loi_audit(stderr_content: str) -> dict[str, Any]:
+def _tao_ket_qua_khi_loi_audit(noi_dung_stderr: str) -> dict[str, Any]:
     """Tạo response khi tiến trình pip-audit gặp sự cố mạng hoặc lỗi runtime."""
-    err_lower = stderr_content.lower()
-    if any(k in err_lower for k in _NETWORK_KEYWORDS):
-        msg = (
+    loi_chu_thuong = noi_dung_stderr.lower()
+    if any(tu_khoa in loi_chu_thuong for tu_khoa in _TU_KHOA_LOI_MANG):
+        thong_bao = (
             "Không thể kết nối cơ sở dữ liệu PyPA/CVE (lỗi mạng hoặc máy chủ không phản hồi): "
-            f"{stderr_content}"
+            f"{noi_dung_stderr}"
         )
     else:
-        msg = f"pip-audit kết thúc với cảnh báo: {stderr_content}"
+        thong_bao = f"pip-audit kết thúc với cảnh báo: {noi_dung_stderr}"
 
     return {
         "status": "warning",
-        "message": msg,
+        "message": thong_bao,
         "total_issues": 0,
         "issues": [],
     }
@@ -144,10 +146,10 @@ def kiem_tra_lo_hong_thu_vien(
             "message": str (tùy chọn)
         }
     """
-    req_file, root_dir = _tim_tep_requirements(target_path)
+    tep_requirements, thu_muc_goc = _tim_tep_requirements(target_path)
 
     # 1. Nếu không tìm thấy file requirements.txt, bỏ qua an toàn
-    if not req_file.exists():
+    if not tep_requirements.exists():
         return {
             "status": "ok",
             "message": "Không tìm thấy requirements.txt, bỏ qua kiểm tra CVE phụ thuộc",
@@ -156,13 +158,13 @@ def kiem_tra_lo_hong_thu_vien(
         }
 
     # 2. Dò tìm lệnh thực thi pip-audit
-    pip_audit_exec = shutil.which("pip-audit") or "pip-audit"
-    cmd = [pip_audit_exec, "-r", str(req_file), "-f", "json"]
+    lenh_pip_audit = shutil.which("pip-audit") or "pip-audit"
+    cau_lenh = [lenh_pip_audit, "-r", str(tep_requirements), "-f", "json"]
 
     try:
         # 3. Thực thi an toàn qua subprocess (shell=False)
-        process = subprocess.run(  # nosec B603
-            cmd,
+        tien_trinh = subprocess.run(  # nosec B603
+            cau_lenh,
             capture_output=True,
             text=True,
             timeout=timeout_seconds,
@@ -170,18 +172,18 @@ def kiem_tra_lo_hong_thu_vien(
             shell=False,
         )
 
-        stdout_content = (process.stdout or "").strip()
-        stderr_content = (process.stderr or "").strip()
+        noi_dung_stdout = (tien_trinh.stdout or "").strip()
+        noi_dung_stderr = (tien_trinh.stderr or "").strip()
 
         # Kiểm tra lỗi mạng hoặc mất kết nối máy chủ CVE
-        if process.returncode != 0 and not stdout_content:
-            return _tao_ket_qua_khi_loi_audit(stderr_content)
+        if tien_trinh.returncode != 0 and not noi_dung_stdout:
+            return _tao_ket_qua_khi_loi_audit(noi_dung_stderr)
 
-        issues = _phan_tich_ket_qua_pip_audit(stdout_content, req_file, root_dir)
+        danh_sach_loi = _phan_tich_ket_qua_pip_audit(noi_dung_stdout, tep_requirements, thu_muc_goc)
         return {
             "status": "ok",
-            "total_issues": len(issues),
-            "issues": issues,
+            "total_issues": len(danh_sach_loi),
+            "issues": danh_sach_loi,
         }
 
     except subprocess.TimeoutExpired:
@@ -191,17 +193,17 @@ def kiem_tra_lo_hong_thu_vien(
             "total_issues": 0,
             "issues": [],
         }
-    except FileNotFoundError as exc:
+    except FileNotFoundError as loi:
         return {
             "status": "error",
-            "message": f"Không tìm thấy công cụ pip-audit trên hệ thống: {exc}",
+            "message": f"Không tìm thấy công cụ pip-audit trên hệ thống: {loi}",
             "total_issues": 0,
             "issues": [],
         }
-    except Exception as exc:  # pylint: disable=broad-exception-caught
+    except Exception as loi:  # pylint: disable=broad-exception-caught
         return {
             "status": "error",
-            "message": str(exc),
+            "message": str(loi),
             "total_issues": 0,
             "issues": [],
         }

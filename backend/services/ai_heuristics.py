@@ -11,30 +11,30 @@ def tao_prompt_tong_hop_phien(
     issues: list[dict[str, Any]],
 ) -> str:
     """Đóng gói dữ liệu phân tích 2 lớp (Critical/High đầy đủ + Medium/Low tóm tắt)."""
-    layer1_items: list[dict[str, Any]] = []
-    layer2_items: list[dict[str, Any]] = []
+    danh_sach_lop_1: list[dict[str, Any]] = []
+    danh_sach_lop_2: list[dict[str, Any]] = []
 
-    for idx, iss in enumerate(issues):
-        sev = str(iss.get("severity", "medium")).lower()
-        base_item: dict[str, Any] = {
-            "index": idx,
-            "tool": iss.get("tool", ""),
-            "severity": sev,
-            "rule_code": iss.get("rule_code") or iss.get("test_id") or "",
-            "file": iss.get("file_path") or iss.get("file") or "",
-            "line": iss.get("line_number") or iss.get("line") or 0,
-            "message": iss.get("message", ""),
+    for chi_so, su_co in enumerate(issues):
+        muc_do = str(su_co.get("severity", "medium")).lower()
+        muc_co_ban: dict[str, Any] = {
+            "index": chi_so,
+            "tool": su_co.get("tool", ""),
+            "severity": muc_do,
+            "rule_code": su_co.get("rule_code") or su_co.get("test_id") or "",
+            "file": su_co.get("file_path") or su_co.get("file") or "",
+            "line": su_co.get("line_number") or su_co.get("line") or 0,
+            "message": su_co.get("message", ""),
         }
-        if sev in ("critical", "high"):
-            base_item["code_snippet"] = iss.get("code_snippet") or ""
-            layer1_items.append(base_item)
+        if muc_do in ("critical", "high"):
+            muc_co_ban["code_snippet"] = su_co.get("code_snippet") or ""
+            danh_sach_lop_1.append(muc_co_ban)
         else:
-            layer2_items.append(base_item)
+            danh_sach_lop_2.append(muc_co_ban)
 
-    prompt_data = {
+    du_lieu_prompt = {
         "summary": session_summary,
-        "critical_and_high_issues": layer1_items,
-        "medium_and_low_summary": layer2_items,
+        "critical_and_high_issues": danh_sach_lop_1,
+        "medium_and_low_summary": danh_sach_lop_2,
     }
     return (
         "Bạn là chuyên gia thẩm định chất lượng mã nguồn và an toàn phần mềm Python.\n"
@@ -54,7 +54,7 @@ def tao_prompt_tong_hop_phien(
         "    }\n"
         "  ]\n"
         "}\n\n"
-        f"DỮ LIỆU ĐẦU VÀO:\n{json.dumps(prompt_data, ensure_ascii=False, indent=2)}"
+        f"DỮ LIỆU ĐẦU VÀO:\n{json.dumps(du_lieu_prompt, ensure_ascii=False, indent=2)}"
     )
 
 
@@ -78,55 +78,64 @@ def tao_prompt_mot_loi(issue: dict[str, Any]) -> str:
 
 def goi_y_sua_loi_du_phong(issue: dict[str, Any]) -> dict[str, str]:
     """Tạo phân tích và gợi ý bản vá heuristic nội bộ cho lỗi cụ thể."""
-    msg = str(issue.get("message", "")).lower()
-    tool = str(issue.get("tool", "")).lower()
-    rule = str(issue.get("rule_code") or "").lower()
+    thong_bao = str(issue.get("message", "")).lower()
+    cong_cu = str(issue.get("tool", "")).lower()
+    ma_quy_tac = str(issue.get("rule_code") or "").lower()
 
-    if any(k in msg or k in rule for k in ("eval", "exec", "ast.literal_eval")):
-        analysis = (
+    if any(tu_khoa in thong_bao or tu_khoa in ma_quy_tac for tu_khoa in ("eval", "exec", "ast.literal_eval")):
+        phan_tich = (
             "Phát hiện hành vi gọi hàm thực thi mã động (eval/exec). "
             "Đây là lỗ hổng nghiêm trọng có thể dẫn đến thực thi mã từ xa (RCE)."
         )
-        patch = (
+        ban_va = (
             "# Khuyến nghị: Thay thế hàm thực thi động bằng ast.literal_eval an toàn\n"
             "import ast\n"
             "safe_result = ast.literal_eval(user_input_string)"
         )
-    elif any(k in msg or k in rule for k in ("shell=true", "os.system", "subprocess", "popen")):
-        analysis = (
+    elif any(
+        tu_khoa in thong_bao or tu_khoa in ma_quy_tac
+        for tu_khoa in ("shell=true", "os.system", "subprocess", "popen")
+    ):
+        phan_tich = (
             "Lệnh hệ điều hành được gọi kèm shell=True hoặc qua chuỗi nối thô, "
             "tiềm ẩn nguy cơ chèn lệnh hệ thống (Command Injection)."
         )
-        patch = (
+        ban_va = (
             "# Khuyến nghị: Sử dụng subprocess.run với danh sách tham số và shell=False\n"
             "import subprocess\n"
             "subprocess.run(['command', 'arg1', 'arg2'], check=True, shell=False)"
         )
-    elif any(k in msg or k in rule for k in ("password", "secret", "token", "key", "entropy")):
-        analysis = (
+    elif any(
+        tu_khoa in thong_bao or tu_khoa in ma_quy_tac
+        for tu_khoa in ("password", "secret", "token", "key", "entropy")
+    ):
+        phan_tich = (
             "Phát hiện chuỗi bí mật, token hoặc hằng số có độ hỗn loạn Shannon Entropy cao. "
             "Cần tránh hardcode thông tin nhạy cảm vào mã nguồn."
         )
-        patch = (
+        ban_va = (
             "# Khuyến nghị: Đọc khóa bí mật từ biến môi trường thông qua tệp .env\n"
             "import os\n"
             "api_key = os.getenv('APP_SECRET_KEY', 'default_dev_key')"
         )
-    elif any(k in msg or k in rule for k in ("sql", "select", "insert", "update", "delete")):
-        analysis = (
+    elif any(
+        tu_khoa in thong_bao or tu_khoa in ma_quy_tac
+        for tu_khoa in ("sql", "select", "insert", "update", "delete")
+    ):
+        phan_tich = (
             "Truy vấn cơ sở dữ liệu có dấu hiệu định dạng chuỗi trực tiếp, "
             "tiềm ẩn nguy cơ SQL Injection nghiêm trọng."
         )
-        patch = (
+        ban_va = (
             "# Khuyến nghị: Sử dụng câu lệnh SQL tham số hóa (Parameterized Query)\n"
             "cursor.execute('SELECT * FROM users WHERE username = %s;', (username,))"
         )
     else:
-        analysis = (
-            f"Cảnh báo vi phạm từ công cụ {tool.upper()} (Mã kiểm thử: {rule or 'N/A'}). "
+        phan_tich = (
+            f"Cảnh báo vi phạm từ công cụ {cong_cu.upper()} (Mã kiểm thử: {ma_quy_tac or 'N/A'}). "
             "Khuyến nghị rà soát kiểm tra tính toàn vẹn và quy chuẩn lập trình."
         )
-        patch = (
+        ban_va = (
             "# Khuyến nghị xử lý: Tuân thủ quy chuẩn PEP8 và bọc khối try/except phù hợp\n"
             "try:\n"
             "    # Thực thi an toàn\n"
@@ -135,7 +144,7 @@ def goi_y_sua_loi_du_phong(issue: dict[str, Any]) -> dict[str, str]:
             "    logger.error('Xử lý ngoại lệ an toàn: %s', exc)"
         )
 
-    return {"analysis": analysis, "triage": "confirmed_risk", "fixed_code": patch}
+    return {"analysis": phan_tich, "triage": "confirmed_risk", "fixed_code": ban_va}
 
 
 def danh_gia_du_phong_khi_tat_ai(
@@ -143,27 +152,27 @@ def danh_gia_du_phong_khi_tat_ai(
     issues: list[dict[str, Any]],
 ) -> tuple[dict[str, Any], list[dict[str, Any]]]:
     """Cung cấp nhận định tổng thể và bản vá dự phòng khi máy chủ AI ngoại tuyến."""
-    total_score = float(session_summary.get("total_score") or 0.0)
-    grade = str(session_summary.get("grade") or "C")
-    quality_score = float(session_summary.get("quality_score") or total_score)
-    security_score = float(session_summary.get("security_score") or total_score)
+    diem_tong = float(session_summary.get("total_score") or 0.0)
+    xep_hang = str(session_summary.get("grade") or "C")
+    diem_chat_luong = float(session_summary.get("quality_score") or diem_tong)
+    diem_bao_mat = float(session_summary.get("security_score") or diem_tong)
 
-    has_crit = any(
-        str(iss.get("severity", "")).lower() in ("critical", "high") for iss in issues
+    co_loi_nghiem_trong = any(
+        str(su_co.get("severity", "")).lower() in ("critical", "high") for su_co in issues
     )
-    verdict = (
+    ket_luan_bao_mat = (
         "Cần ưu tiên xử lý các cảnh báo an ninh mức độ Critical và High trước khi triển khai."
-        if has_crit
+        if co_loi_nghiem_trong
         else "Dự án không có lỗ hổng bảo mật nghiêm trọng cao, trạng thái mã nguồn tương đối an toàn."
     )
 
-    session_review = {
+    nhan_dinh_phien = {
         "overview": (
-            f"Dự án đạt {total_score:.1f}/100 điểm tổng thể (Xếp loại {grade}). "
-            f"Điểm chất lượng mã nguồn: {quality_score:.1f}/100; "
-            f"Điểm an toàn bảo mật: {security_score:.1f}/100."
+            f"Dự án đạt {diem_tong:.1f}/100 điểm tổng thể (Xếp loại {xep_hang}). "
+            f"Điểm chất lượng mã nguồn: {diem_chat_luong:.1f}/100; "
+            f"Điểm an toàn bảo mật: {diem_bao_mat:.1f}/100."
         ),
-        "security_verdict": verdict,
+        "security_verdict": ket_luan_bao_mat,
         "priority_actions": [
             "Xử lý dứt điểm các đoạn mã thực thi động và gọi lệnh shell hệ thống.",
             "Cập nhật các gói thư viện phụ thuộc có lỗ hổng CVE công bố.",
@@ -171,12 +180,12 @@ def danh_gia_du_phong_khi_tat_ai(
         ],
     }
 
-    for iss in issues:
-        sev = str(iss.get("severity", "")).lower()
-        if sev in ("critical", "high") and not iss.get("ai_analysis"):
-            fix_data = goi_y_sua_loi_du_phong(iss)
-            iss["ai_analysis"] = fix_data["analysis"]
-            iss["ai_triage"] = fix_data["triage"]
-            iss["ai_patch"] = fix_data["fixed_code"]
+    for su_co in issues:
+        muc_do = str(su_co.get("severity", "")).lower()
+        if muc_do in ("critical", "high") and not su_co.get("ai_analysis"):
+            du_lieu_sua_loi = goi_y_sua_loi_du_phong(su_co)
+            su_co["ai_analysis"] = du_lieu_sua_loi["analysis"]
+            su_co["ai_triage"] = du_lieu_sua_loi["triage"]
+            su_co["ai_patch"] = du_lieu_sua_loi["fixed_code"]
 
-    return session_review, issues
+    return nhan_dinh_phien, issues

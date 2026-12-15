@@ -6,9 +6,10 @@ ai_analysis, ai_triage, ai_patch) và chuẩn hóa 6 tiêu chí chấm điểm c
 
 from __future__ import annotations
 
-import importlib
 import logging
 from typing import Any
+
+from backend.data.database.connection import lay_ket_noi_mysql
 
 logger = logging.getLogger(__name__)
 
@@ -52,23 +53,11 @@ CANONICAL_SCORING_CONFIGS: tuple[tuple[str, str, float, str], ...] = (
 )
 
 CANONICAL_CONFIG_MAP: dict[str, tuple[str, float, str]] = {
-    key: (name, weight, desc) for key, name, weight, desc in CANONICAL_SCORING_CONFIGS
+    khoa: (ten, trong_so, mo_ta) for khoa, ten, trong_so, mo_ta in CANONICAL_SCORING_CONFIGS
 }
-CANONICAL_KEYS: tuple[str, ...] = tuple(item[0] for item in CANONICAL_SCORING_CONFIGS)
+CANONICAL_KEYS: tuple[str, ...] = tuple(muc[0] for muc in CANONICAL_SCORING_CONFIGS)
 
-LEGACY_KEY_MAP: dict[str, str] = {
-    "radon_mi": "complexity",
-    "radon_cc": "complexity",
-    "maintainability": "complexity",
-    "bandit": "security",
-    "code_style": "pylint",
-    "project_health": "health",
-    "pip_audit": "dependency",
-    "pip-audit": "dependency",
-    "malware_ast": "malware",
-}
-
-_ISSUE_COLUMN_DDL_MYSQL: dict[str, str] = {
+_DDL_THEM_COT_ISSUES_MYSQL: dict[str, str] = {
     "code_snippet": "ALTER TABLE issues ADD COLUMN code_snippet TEXT NULL;",
     "remediation": "ALTER TABLE issues ADD COLUMN remediation TEXT NULL;",
     "ai_analysis": "ALTER TABLE issues ADD COLUMN ai_analysis TEXT NULL;",
@@ -76,16 +65,16 @@ _ISSUE_COLUMN_DDL_MYSQL: dict[str, str] = {
     "ai_patch": "ALTER TABLE issues ADD COLUMN ai_patch TEXT NULL;",
 }
 
-_DELETE_NON_CANONICAL_SQL = (
+_SQL_XOA_CAU_HINH_CU = (
     "DELETE FROM scoring_config "
     "WHERE metric_key NOT IN ('complexity', 'security', 'pylint', 'health', 'dependency', 'malware')"
 )
 
-_UPDATE_CANONICAL_MYSQL = (
+_SQL_CAP_NHAT_CHUAN_MYSQL = (
     "UPDATE scoring_config SET metric_name = %s, weight = %s, description = %s, is_active = 1 "
     "WHERE metric_key = %s"
 )
-_INSERT_CANONICAL_MYSQL = (
+_SQL_THEM_CHUAN_MYSQL = (
     "INSERT INTO scoring_config (metric_key, metric_name, weight, description, is_active) "
     "VALUES (%s, %s, %s, %s, 1)"
 )
@@ -94,103 +83,109 @@ _INSERT_CANONICAL_MYSQL = (
 def _lay_danh_sach_cot_bang_issues(cursor: Any) -> set[str]:
     """Lấy tập tên cột hiện có của bảng issues trong MySQL."""
     cursor.execute("SHOW COLUMNS FROM issues;")
-    return {str(row[0]) for row in cursor.fetchall()}
+    return {str(dong[0]) for dong in cursor.fetchall()}
 
 
 def _bo_sung_cot_thieu_bang_issues(cursor: Any) -> None:
     """Đảm bảo bảng issues có đủ các cột trích đoạn mã, hướng dẫn sửa và AI."""
-    existing_cols = _lay_danh_sach_cot_bang_issues(cursor)
-    if not existing_cols:
+    cac_cot_hien_co = _lay_danh_sach_cot_bang_issues(cursor)
+    if not cac_cot_hien_co:
         return
 
-    for col_name, alter_sql in _ISSUE_COLUMN_DDL_MYSQL.items():
-        if col_name not in existing_cols:
-            logger.info("Di trú bảng issues: bổ sung cột '%s'", col_name)
-            cursor.execute(alter_sql)
+    for ten_cot, cau_lenh_sua in _DDL_THEM_COT_ISSUES_MYSQL.items():
+        if ten_cot not in cac_cot_hien_co:
+            logger.info("Di trú bảng issues: bổ sung cột '%s'", ten_cot)
+            cursor.execute(cau_lenh_sua)
 
 
-def _chuan_hoa_trong_so_csdl(weights: dict[str, float]) -> dict[str, float]:
+def _chuan_hoa_trong_so_csdl(bang_trong_so: dict[str, float]) -> dict[str, float]:
     """Chuẩn hóa bộ 6 trọng số về tổng bằng đúng 1.00."""
-    total = sum(max(0.0, float(weights.get(k, 0.0))) for k in CANONICAL_KEYS)
-    if total <= 0.0:
-        return {key: default_w for key, _, default_w, _ in CANONICAL_SCORING_CONFIGS}
+    tong = sum(max(0.0, float(bang_trong_so.get(khoa, 0.0))) for khoa in CANONICAL_KEYS)
+    if tong <= 0.0:
+        return {
+            khoa: trong_so_mac_dinh
+            for khoa, _, trong_so_mac_dinh, _ in CANONICAL_SCORING_CONFIGS
+        }
 
-    normalized = {
-        key: round(max(0.0, float(weights.get(key, 0.0))) / total, 2)
-        for key in CANONICAL_KEYS
+    da_chuan_hoa = {
+        khoa: round(max(0.0, float(bang_trong_so.get(khoa, 0.0))) / tong, 2)
+        for khoa in CANONICAL_KEYS
     }
-    diff = round(1.00 - sum(normalized.values()), 2)
-    if diff != 0.0:
-        first_key = CANONICAL_KEYS[0]
-        normalized[first_key] = round(max(0.0, normalized[first_key] + diff), 2)
-    return normalized
+    chenh_lech = round(1.00 - sum(da_chuan_hoa.values()), 2)
+    if chenh_lech != 0.0:
+        khoa_dau = CANONICAL_KEYS[0]
+        da_chuan_hoa[khoa_dau] = round(max(0.0, da_chuan_hoa[khoa_dau] + chenh_lech), 2)
+    return da_chuan_hoa
 
 
 def _cap_nhat_cau_hinh_chuan(
     cursor: Any,
-    metric_key: str,
-    weight: float,
+    khoa_tieu_chi: str,
+    trong_so: float,
 ) -> None:
     """Cập nhật hoặc chèn mới một tiêu chí chuẩn vào bảng scoring_config."""
-    metric_name, default_weight, description = CANONICAL_CONFIG_MAP[metric_key]
-    resolved_weight = default_weight if weight < 0 else weight
+    ten_tieu_chi, trong_so_mac_dinh, mo_ta = CANONICAL_CONFIG_MAP[khoa_tieu_chi]
+    trong_so_ap_dung = trong_so_mac_dinh if trong_so < 0 else trong_so
 
     cursor.execute(
-        _UPDATE_CANONICAL_MYSQL,
-        (metric_name, resolved_weight, description, metric_key),
+        _SQL_CAP_NHAT_CHUAN_MYSQL,
+        (ten_tieu_chi, trong_so_ap_dung, mo_ta, khoa_tieu_chi),
     )
     if cursor.rowcount == 0:
         cursor.execute(
-            _INSERT_CANONICAL_MYSQL,
-            (metric_key, metric_name, resolved_weight, description),
+            _SQL_THEM_CHUAN_MYSQL,
+            (khoa_tieu_chi, ten_tieu_chi, trong_so_ap_dung, mo_ta),
         )
 
 
 def _cap_nhat_bang_cau_hinh_diem(cursor: Any) -> None:
     """Đồng bộ hóa bảng scoring_config về đúng 6 tiêu chí chuẩn có tổng trọng số = 1.00."""
     cursor.execute("SELECT metric_key, weight FROM scoring_config;")
-    rows = cursor.fetchall()
-    existing: dict[str, float] = {str(row[0]).strip(): float(row[1]) for row in rows}
+    cac_dong = cursor.fetchall()
+    hien_co: dict[str, float] = {str(dong[0]).strip(): float(dong[1]) for dong in cac_dong}
 
-    has_legacy = any(key not in CANONICAL_CONFIG_MAP for key in existing)
-    missing_keys = [key for key in CANONICAL_KEYS if key not in existing]
-    canonical_sum = sum(existing[key] for key in CANONICAL_KEYS if key in existing)
-    needs_normalize = bool(existing) and abs(canonical_sum - 1.00) > 0.02
+    co_khoa_cu = any(khoa not in CANONICAL_CONFIG_MAP for khoa in hien_co)
+    cac_khoa_thieu = [khoa for khoa in CANONICAL_KEYS if khoa not in hien_co]
+    tong_chuan = sum(hien_co[khoa] for khoa in CANONICAL_KEYS if khoa in hien_co)
+    can_chuan_hoa = bool(hien_co) and abs(tong_chuan - 1.00) > 0.02
 
-    if not existing:
+    if not hien_co:
         logger.info("Khởi tạo 6 tiêu chí chấm điểm chuẩn trong scoring_config.")
-        for key, _, default_w, _ in CANONICAL_SCORING_CONFIGS:
-            _cap_nhat_cau_hinh_chuan(cursor, key, default_w)
+        for khoa, _, trong_so_mac_dinh, _ in CANONICAL_SCORING_CONFIGS:
+            _cap_nhat_cau_hinh_chuan(cursor, khoa, trong_so_mac_dinh)
         return
 
-    if not has_legacy and not missing_keys and not needs_normalize:
+    if not co_khoa_cu and not cac_khoa_thieu and not can_chuan_hoa:
         return
 
     logger.info(
         "Di trú scoring_config (legacy=%s, missing=%s, sum=%.2f).",
-        has_legacy,
-        missing_keys,
-        canonical_sum,
+        co_khoa_cu,
+        cac_khoa_thieu,
+        tong_chuan,
     )
-    if has_legacy:
-        cursor.execute(_DELETE_NON_CANONICAL_SQL)
-        target_weights = {key: default_w for key, _, default_w, _ in CANONICAL_SCORING_CONFIGS}
-    else:
-        raw_weights = {
-            key: existing.get(key, CANONICAL_CONFIG_MAP[key][1])
-            for key in CANONICAL_KEYS
+    if co_khoa_cu:
+        cursor.execute(_SQL_XOA_CAU_HINH_CU)
+        trong_so_dich = {
+            khoa: trong_so_mac_dinh
+            for khoa, _, trong_so_mac_dinh, _ in CANONICAL_SCORING_CONFIGS
         }
-        target_weights = _chuan_hoa_trong_so_csdl(raw_weights)
+    else:
+        trong_so_tho = {
+            khoa: hien_co.get(khoa, CANONICAL_CONFIG_MAP[khoa][1])
+            for khoa in CANONICAL_KEYS
+        }
+        trong_so_dich = _chuan_hoa_trong_so_csdl(trong_so_tho)
 
-    for key in CANONICAL_KEYS:
-        _cap_nhat_cau_hinh_chuan(cursor, key, target_weights[key])
+    for khoa in CANONICAL_KEYS:
+        _cap_nhat_cau_hinh_chuan(cursor, khoa, trong_so_dich[khoa])
 
 
 def chay_cap_nhat_csdl(conn: Any = None) -> None:
     """Thực thi an toàn toàn bộ bước di trú lược đồ MySQL (idempotent).
 
     Có thể truyền kết nối MySQL sẵn có hoặc gọi không tham số
-    để tự động mở kết nối từ connection.get_connection().
+    để tự động mở kết nối từ connection.lay_ket_noi_mysql().
     """
     if conn is not None:
         cursor = conn.cursor()
@@ -205,7 +200,5 @@ def chay_cap_nhat_csdl(conn: Any = None) -> None:
             cursor.close()
         return
 
-    # Nạp động connection để tránh vòng lặp import giữa database.connection và migrations
-    conn_module = importlib.import_module("backend.data.database.connection")
-    with conn_module.lay_ket_noi_mysql() as active_conn:
+    with lay_ket_noi_mysql() as active_conn:
         chay_cap_nhat_csdl(conn=active_conn)

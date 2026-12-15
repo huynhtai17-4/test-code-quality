@@ -28,12 +28,12 @@ def tinh_diem_bao_mat(severity_counts: dict[str, int]) -> float:
 
     Công thức: max(0.0, 100.0 - (10*Critical + 5*High + 2*Medium + 0.5*Low))
     """
-    counts = np.array(
-        [max(0, int(severity_counts.get(sev, 0))) for sev in SEVERITY_ORDER],
+    bo_dem = np.array(
+        [max(0, int(severity_counts.get(muc_do, 0))) for muc_do in SEVERITY_ORDER],
         dtype=float,
     )
-    penalty = float(np.dot(counts, PENALTY_COEFFICIENTS))
-    return float(np.clip(100.0 - penalty, 0.0, 100.0))
+    diem_phat = float(np.dot(bo_dem, PENALTY_COEFFICIENTS))
+    return float(np.clip(100.0 - diem_phat, 0.0, 100.0))
 
 
 def tinh_diem_thu_vien(dependency_counts: dict[str, int]) -> float:
@@ -51,51 +51,51 @@ def xep_loai_diem(score: float) -> str:
 
     A >= 90.0, B >= 75.0, C >= 60.0, D >= 40.0, còn lại F.
     """
-    bounded_score = float(np.clip(score, 0.0, 100.0))
-    if bounded_score >= 90.0:
+    diem_gioi_han = float(np.clip(score, 0.0, 100.0))
+    if diem_gioi_han >= 90.0:
         return "A"
-    if bounded_score >= 75.0:
+    if diem_gioi_han >= 75.0:
         return "B"
-    if bounded_score >= 60.0:
+    if diem_gioi_han >= 60.0:
         return "C"
-    if bounded_score >= 40.0:
+    if diem_gioi_han >= 40.0:
         return "D"
     return "F"
 
 
-def _dem_loi_theo_muc_do(issues: list[dict[str, Any]]) -> dict[str, int]:
+def _dem_loi_theo_muc_do(danh_sach_loi: list[dict[str, Any]]) -> dict[str, int]:
     """Đếm số lượng lỗi theo từng mức độ nghiêm trọng từ danh sách issue."""
-    counts = {sev: 0 for sev in SEVERITY_ORDER}
-    for item in issues:
-        if not isinstance(item, dict):
+    bo_dem = {muc_do: 0 for muc_do in SEVERITY_ORDER}
+    for muc in danh_sach_loi:
+        if not isinstance(muc, dict):
             continue
-        raw_sev = str(item.get("severity", "Low")).strip().capitalize()
-        if raw_sev in counts:
-            counts[raw_sev] += 1
-        elif raw_sev.upper() == "CRITICAL":
-            counts["Critical"] += 1
-        elif raw_sev.upper() == "HIGH":
-            counts["High"] += 1
-        elif raw_sev.upper() == "MEDIUM":
-            counts["Medium"] += 1
+        muc_do_tho = str(muc.get("severity", "Low")).strip().capitalize()
+        if muc_do_tho in bo_dem:
+            bo_dem[muc_do_tho] += 1
+        elif muc_do_tho.upper() == "CRITICAL":
+            bo_dem["Critical"] += 1
+        elif muc_do_tho.upper() == "HIGH":
+            bo_dem["High"] += 1
+        elif muc_do_tho.upper() == "MEDIUM":
+            bo_dem["Medium"] += 1
         else:
-            counts["Low"] += 1
-    return counts
+            bo_dem["Low"] += 1
+    return bo_dem
 
 
-def _trich_xuat_diem_do_phuc_tap(radon_data: dict[str, Any]) -> float:
+def _trich_xuat_diem_do_phuc_tap(du_lieu_radon: dict[str, Any]) -> float:
     """Trích xuất và chuẩn hóa điểm độ phức tạp / bảo trì từ kết quả Radon (0 - 100)."""
-    mi_raw = radon_data.get("avg_maintainability")
-    if mi_raw is not None:
-        score = float(mi_raw)
+    chi_so_mi_tho = du_lieu_radon.get("avg_maintainability")
+    if chi_so_mi_tho is not None:
+        diem = float(chi_so_mi_tho)
     else:
-        files = radon_data.get("files") or []
-        mi_values = [
-            float(f["mi"]) for f in files
-            if isinstance(f, dict) and f.get("mi") is not None
+        danh_sach_tep = du_lieu_radon.get("files") or []
+        cac_gia_tri_mi = [
+            float(tep["mi"]) for tep in danh_sach_tep
+            if isinstance(tep, dict) and tep.get("mi") is not None
         ]
-        score = float(np.mean(mi_values)) if mi_values else 100.0
-    return float(np.clip(score, 0.0, 100.0))
+        diem = float(np.mean(cac_gia_tri_mi)) if cac_gia_tri_mi else 100.0
+    return float(np.clip(diem, 0.0, 100.0))
 
 
 def xay_dung_diem_6_tieu_chi(
@@ -115,9 +115,9 @@ def xay_dung_diem_6_tieu_chi(
     - dependency: Trừ lùi từ lỗi Pip-audit qua calculate_dependency_score.
     - malware: Trừ lùi từ lỗi mã độc AST qua calculate_malware_score.
     """
-    pylint_val = float(pylint_data.get("score", pylint_data.get("pylint_score", 10.0)))
-    health_val = float(health_data.get("health_score", 100.0))
-    malware_score = (
+    diem_pylint = float(pylint_data.get("score", pylint_data.get("pylint_score", 10.0)))
+    diem_suc_khoe = float(health_data.get("health_score", 100.0))
+    diem_ma_doc = (
         tinh_diem_ma_doc(_dem_loi_theo_muc_do(malware_data.get("issues", [])))
         if malware_data and isinstance(malware_data, dict)
         else 100.0
@@ -126,38 +126,38 @@ def xay_dung_diem_6_tieu_chi(
     return {
         "complexity": round(_trich_xuat_diem_do_phuc_tap(radon_data), 2),
         "security": round(tinh_diem_bao_mat(_dem_loi_theo_muc_do(bandit_data.get("issues", []))), 2),
-        "pylint": round(float(np.clip(pylint_val * 10.0, 0.0, 100.0)), 2),
-        "health": round(float(np.clip(health_val, 0.0, 100.0)), 2),
+        "pylint": round(float(np.clip(diem_pylint * 10.0, 0.0, 100.0)), 2),
+        "health": round(float(np.clip(diem_suc_khoe, 0.0, 100.0)), 2),
         "dependency": round(tinh_diem_thu_vien(_dem_loi_theo_muc_do(audit_data.get("issues", []))), 2),
-        "malware": round(malware_score, 2),
+        "malware": round(diem_ma_doc, 2),
     }
 
 
 def _chuan_bi_vector_trong_so(
-    criteria_scores: dict[str, float],
-    weights_dict: dict[str, float],
+    diem_tieu_chi: dict[str, float],
+    bang_trong_so: dict[str, float],
 ) -> tuple[np.ndarray, np.ndarray]:
     """Tạo các vector scores và weights tương ứng theo thứ tự chuẩn CRITERIA_KEYS."""
-    scores_list: list[float] = []
-    weights_list: list[float] = []
+    ds_diem: list[float] = []
+    ds_trong_so: list[float] = []
 
-    for key in CRITERIA_KEYS:
-        default_score = 100.0 if key == "malware" else 0.0
-        score_val = float(criteria_scores.get(key, default_score))
-        weight_val = float(weights_dict.get(key, DEFAULT_WEIGHTS.get(key, 0.15)))
-        scores_list.append(score_val)
-        weights_list.append(max(0.0, weight_val))
+    for khoa in CRITERIA_KEYS:
+        diem_mac_dinh = 100.0 if khoa == "malware" else 0.0
+        gia_tri_diem = float(diem_tieu_chi.get(khoa, diem_mac_dinh))
+        gia_tri_trong_so = float(bang_trong_so.get(khoa, DEFAULT_WEIGHTS.get(khoa, 0.15)))
+        ds_diem.append(gia_tri_diem)
+        ds_trong_so.append(max(0.0, gia_tri_trong_so))
 
-    scores_vec = np.array(scores_list, dtype=float)
-    weights_vec = np.array(weights_list, dtype=float)
+    vector_diem = np.array(ds_diem, dtype=float)
+    vector_trong_so = np.array(ds_trong_so, dtype=float)
 
-    sum_weights = float(np.sum(weights_vec))
-    if sum_weights > 0:
-        normalized_weights = weights_vec / sum_weights
+    tong_trong_so = float(np.sum(vector_trong_so))
+    if tong_trong_so > 0:
+        trong_so_chuan_hoa = vector_trong_so / tong_trong_so
     else:
-        normalized_weights = np.ones(len(CRITERIA_KEYS), dtype=float) / len(CRITERIA_KEYS)
+        trong_so_chuan_hoa = np.ones(len(CRITERIA_KEYS), dtype=float) / len(CRITERIA_KEYS)
 
-    return scores_vec, normalized_weights
+    return vector_diem, trong_so_chuan_hoa
 
 
 def tinh_diem_chat_luong_code(
@@ -165,15 +165,19 @@ def tinh_diem_chat_luong_code(
     weights_dict: dict[str, float] | None = None,
 ) -> float:
     """Tính điểm chất lượng mã nguồn tổng hợp từ complexity, pylint và health (thang 0-100)."""
-    weights = weights_dict if weights_dict else DEFAULT_WEIGHTS
-    scores = np.array([float(criteria_scores.get(k, 100.0)) for k in QUALITY_KEYS], dtype=float)
-    raw_w = np.array(
-        [max(0.0, float(weights.get(k, DEFAULT_WEIGHTS.get(k, 0.15)))) for k in QUALITY_KEYS],
+    trong_so = weights_dict if weights_dict else DEFAULT_WEIGHTS
+    vector_diem = np.array([float(criteria_scores.get(khoa, 100.0)) for khoa in QUALITY_KEYS], dtype=float)
+    trong_so_tho = np.array(
+        [max(0.0, float(trong_so.get(khoa, DEFAULT_WEIGHTS.get(khoa, 0.15)))) for khoa in QUALITY_KEYS],
         dtype=float,
     )
-    sum_w = float(np.sum(raw_w))
-    norm_w = raw_w / sum_w if sum_w > 0 else np.ones(len(QUALITY_KEYS), dtype=float) / len(QUALITY_KEYS)
-    return float(np.clip(np.dot(scores, norm_w), 0.0, 100.0))
+    tong_trong_so = float(np.sum(trong_so_tho))
+    trong_so_chuan = (
+        trong_so_tho / tong_trong_so
+        if tong_trong_so > 0
+        else np.ones(len(QUALITY_KEYS), dtype=float) / len(QUALITY_KEYS)
+    )
+    return float(np.clip(np.dot(vector_diem, trong_so_chuan), 0.0, 100.0))
 
 
 def tinh_diem_nhom_an_toan(
@@ -181,15 +185,19 @@ def tinh_diem_nhom_an_toan(
     weights_dict: dict[str, float] | None = None,
 ) -> float:
     """Tính điểm an toàn bảo mật tổng hợp từ security (Bandit), dependency và malware (thang 0-100)."""
-    weights = weights_dict if weights_dict else DEFAULT_WEIGHTS
-    scores = np.array([float(criteria_scores.get(k, 100.0)) for k in SECURITY_KEYS], dtype=float)
-    raw_w = np.array(
-        [max(0.0, float(weights.get(k, DEFAULT_WEIGHTS.get(k, 0.15)))) for k in SECURITY_KEYS],
+    trong_so = weights_dict if weights_dict else DEFAULT_WEIGHTS
+    vector_diem = np.array([float(criteria_scores.get(khoa, 100.0)) for khoa in SECURITY_KEYS], dtype=float)
+    trong_so_tho = np.array(
+        [max(0.0, float(trong_so.get(khoa, DEFAULT_WEIGHTS.get(khoa, 0.15)))) for khoa in SECURITY_KEYS],
         dtype=float,
     )
-    sum_w = float(np.sum(raw_w))
-    norm_w = raw_w / sum_w if sum_w > 0 else np.ones(len(SECURITY_KEYS), dtype=float) / len(SECURITY_KEYS)
-    return float(np.clip(np.dot(scores, norm_w), 0.0, 100.0))
+    tong_trong_so = float(np.sum(trong_so_tho))
+    trong_so_chuan = (
+        trong_so_tho / tong_trong_so
+        if tong_trong_so > 0
+        else np.ones(len(SECURITY_KEYS), dtype=float) / len(SECURITY_KEYS)
+    )
+    return float(np.clip(np.dot(vector_diem, trong_so_chuan), 0.0, 100.0))
 
 
 def tinh_diem_tong_ket(
@@ -206,33 +214,33 @@ def tinh_diem_tong_ket(
         dict chứa điểm tổng kết, chất lượng, bảo mật, xếp loại, điểm thành phần và trọng số đã dùng.
     """
     # Chuẩn bị vector điểm 6 tiêu chí và vector trọng số (đã chuẩn hóa tổng = 1.0)
-    raw_weights = weights_config if weights_config else DEFAULT_WEIGHTS
-    scores_vec, normalized_weights = _chuan_bi_vector_trong_so(criteria_scores, raw_weights)
+    trong_so_tho = weights_config if weights_config else DEFAULT_WEIGHTS
+    vector_diem, trong_so_chuan_hoa = _chuan_bi_vector_trong_so(criteria_scores, trong_so_tho)
 
     # Nhân vô hướng bằng NumPy để ra điểm tổng kết trong khoảng [0.0, 100.0]
-    total_score = float(np.clip(np.dot(scores_vec, normalized_weights), 0.0, 100.0))
-    rounded_total = round(total_score, 2)
-    grade = xep_loai_diem(rounded_total)
+    diem_tong_ket = float(np.clip(np.dot(vector_diem, trong_so_chuan_hoa), 0.0, 100.0))
+    tong_ket_lam_tron = round(diem_tong_ket, 2)
+    xep_loai = xep_loai_diem(tong_ket_lam_tron)
 
     # Tính tách bạch 2 hệ điểm: Chất lượng Code và An toàn Bảo mật
-    quality_score = tinh_diem_chat_luong_code(criteria_scores, raw_weights)
-    security_score = tinh_diem_nhom_an_toan(criteria_scores, raw_weights)
+    diem_chat_luong = tinh_diem_chat_luong_code(criteria_scores, trong_so_tho)
+    diem_an_toan = tinh_diem_nhom_an_toan(criteria_scores, trong_so_tho)
 
-    weights_used = {
-        key: round(float(normalized_weights[i]), 4)
-        for i, key in enumerate(CRITERIA_KEYS)
+    trong_so_da_dung = {
+        khoa: round(float(trong_so_chuan_hoa[chi_so]), 4)
+        for chi_so, khoa in enumerate(CRITERIA_KEYS)
     }
 
-    normalized_criteria = {
-        key: round(float(scores_vec[i]), 2)
-        for i, key in enumerate(CRITERIA_KEYS)
+    tieu_chi_chuan_hoa = {
+        khoa: round(float(vector_diem[chi_so]), 2)
+        for chi_so, khoa in enumerate(CRITERIA_KEYS)
     }
 
     return {
-        "total_score": rounded_total,
-        "quality_score": round(quality_score, 2),
-        "security_score": round(security_score, 2),
-        "grade": grade,
-        "criteria_scores": normalized_criteria,
-        "weights_used": weights_used,
+        "total_score": tong_ket_lam_tron,
+        "quality_score": round(diem_chat_luong, 2),
+        "security_score": round(diem_an_toan, 2),
+        "grade": xep_loai,
+        "criteria_scores": tieu_chi_chuan_hoa,
+        "weights_used": trong_so_da_dung,
     }

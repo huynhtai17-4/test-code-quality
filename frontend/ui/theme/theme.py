@@ -4,9 +4,9 @@ import datetime
 from pathlib import Path
 from typing import Any
 
-from frontend.ui.theme import chart_style as _chart_style
-from frontend.ui.theme import colors as _colors
-from frontend.ui.theme import fonts as _fonts
+from frontend.ui.theme import chart_style as _kieu_bieu_do
+from frontend.ui.theme import colors as _mau_sac
+from frontend.ui.theme import fonts as _phong_chu
 from frontend.ui.theme.chart_style import (
     CHART_ACCENT,
     CHART_BORDER,
@@ -50,15 +50,15 @@ from frontend.ui.theme.fonts import lay_phong_chu_code, khoi_tao_phong_chu_ung_d
 
 def nap_tep_giao_dien_qss() -> str:
     """Nạp nội dung file stylesheet QSS cho toàn bộ ứng dụng."""
-    qss_path = Path(__file__).resolve().parent / "style.qss"
-    if not qss_path.exists():
+    duong_dan_qss = Path(__file__).resolve().parent / "style.qss"
+    if not duong_dan_qss.exists():
         return ""
     try:
-        with open(qss_path, "r", encoding="utf-8") as file:
-            content = file.read()
-            icons_dir = Path(__file__).resolve().parents[2] / "assets" / "icons"
-            chevron_path = (icons_dir / "chevron_down.png").as_posix()
-            return content.replace("__CHEVRON_DOWN_PATH__", chevron_path)
+        with open(duong_dan_qss, "r", encoding="utf-8") as tep:
+            noi_dung = tep.read()
+            thu_muc_bieu_tuong = Path(__file__).resolve().parents[2] / "assets" / "icons"
+            duong_dan_mui_ten = (thu_muc_bieu_tuong / "chevron_down.png").as_posix()
+            return noi_dung.replace("__CHEVRON_DOWN_PATH__", duong_dan_mui_ten)
     except OSError:
         return ""
 
@@ -67,27 +67,27 @@ def dinh_dang_ngay_gio(raw_dt: Any) -> str:
     """Định dạng chuỗi ngày giờ sang dd/MM/yyyy HH:mm hoặc —."""
     if not raw_dt:
         return "—"
-    dt_str = str(raw_dt).strip()
-    if not dt_str:
+    chuoi_ngay = str(raw_dt).strip()
+    if not chuoi_ngay:
         return "—"
     try:
-        if "T" in dt_str:
-            clean_str = dt_str.split(".", maxsplit=1)[0]
-            dt_obj = datetime.datetime.fromisoformat(clean_str)
-            return dt_obj.strftime("%d/%m/%Y %H:%M")
-        if " " in dt_str:
-            clean_str = dt_str.split(".", maxsplit=1)[0]
-            dt_obj = datetime.datetime.strptime(clean_str, "%Y-%m-%d %H:%M:%S")
-            return dt_obj.strftime("%d/%m/%Y %H:%M")
+        if "T" in chuoi_ngay:
+            chuoi_sach = chuoi_ngay.split(".", maxsplit=1)[0]
+            doi_tuong_ngay = datetime.datetime.fromisoformat(chuoi_sach)
+            return doi_tuong_ngay.strftime("%d/%m/%Y %H:%M")
+        if " " in chuoi_ngay:
+            chuoi_sach = chuoi_ngay.split(".", maxsplit=1)[0]
+            doi_tuong_ngay = datetime.datetime.strptime(chuoi_sach, "%Y-%m-%d %H:%M:%S")
+            return doi_tuong_ngay.strftime("%d/%m/%Y %H:%M")
     except (ValueError, TypeError):
         pass
-    return dt_str[:16]
+    return chuoi_ngay[:16]
 
 
 __all__ = [
-    *_colors.__all__,
-    *_fonts.__all__,
-    *_chart_style.__all__,
+    *_mau_sac.__all__,
+    *_phong_chu.__all__,
+    *_kieu_bieu_do.__all__,
     "dinh_dang_ngay_gio",
     "nap_tep_giao_dien_qss",
 ]

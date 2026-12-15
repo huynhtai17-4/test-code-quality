@@ -4,24 +4,24 @@ from __future__ import annotations
 
 from typing import Any
 
-_GRADE_A = "#1E7A4C"
-_GRADE_B = "#4C8A2E"
-_GRADE_C = "#B38A00"
-_GRADE_D = "#D9622B"
-_GRADE_F = "#B42318"
+_MAU_XEP_LOAI_A = "#1E7A4C"
+_MAU_XEP_LOAI_B = "#4C8A2E"
+_MAU_XEP_LOAI_C = "#B38A00"
+_MAU_XEP_LOAI_D = "#D9622B"
+_MAU_XEP_LOAI_F = "#B42318"
 
 
 def lay_mau_theo_diem(score: float) -> str:
     """Trả về mã màu chuẩn theo thang điểm (A-F)."""
     if score >= 90.0:
-        return _GRADE_A
+        return _MAU_XEP_LOAI_A
     if score >= 75.0:
-        return _GRADE_B
+        return _MAU_XEP_LOAI_B
     if score >= 60.0:
-        return _GRADE_C
+        return _MAU_XEP_LOAI_C
     if score >= 40.0:
-        return _GRADE_D
-    return _GRADE_F
+        return _MAU_XEP_LOAI_D
+    return _MAU_XEP_LOAI_F
 
 
 def xep_loai_theo_diem(score: float) -> str:
@@ -45,23 +45,31 @@ def tinh_hai_diem_thanh_phan(
 ) -> tuple[float, float]:
     """Tính toán hoặc trích xuất fallback cho cặp chỉ số chất lượng và bảo mật."""
     if raw_q is None:
-        q_vals = [
-            float(crit_scores[k])
-            for k in ("complexity", "pylint", "health")
-            if k in crit_scores
+        ds_diem_chat_luong = [
+            float(crit_scores[khoa])
+            for khoa in ("complexity", "pylint", "health")
+            if khoa in crit_scores
         ]
-        q_score = (sum(q_vals) / len(q_vals)) if q_vals else fallback
+        diem_chat_luong = (
+            sum(ds_diem_chat_luong) / len(ds_diem_chat_luong)
+            if ds_diem_chat_luong
+            else fallback
+        )
     else:
-        q_score = float(raw_q)
+        diem_chat_luong = float(raw_q)
 
     if raw_s is None:
-        s_vals = [
-            float(crit_scores[k])
-            for k in ("security", "dependency", "malware")
-            if k in crit_scores
+        ds_diem_bao_mat = [
+            float(crit_scores[khoa])
+            for khoa in ("security", "dependency", "malware")
+            if khoa in crit_scores
         ]
-        s_score = (sum(s_vals) / len(s_vals)) if s_vals else fallback
+        diem_bao_mat = (
+            sum(ds_diem_bao_mat) / len(ds_diem_bao_mat)
+            if ds_diem_bao_mat
+            else fallback
+        )
     else:
-        s_score = float(raw_s)
+        diem_bao_mat = float(raw_s)
 
-    return q_score, s_score
+    return diem_chat_luong, diem_bao_mat

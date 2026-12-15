@@ -17,28 +17,28 @@ log = logging.getLogger("deepseek")
 
 async def tao_phien_chat_moi(client: httpx.AsyncClient, cfg: dict[str, Any]) -> str:
     """Tạo một phiên trò chuyện mới trên chat.deepseek.com và lưu lại session_id."""
-    url = "https://chat.deepseek.com/api/v0/chat_session/create"
-    headers = tao_headers_http(cfg)
-    cookies = lay_cookies_http(cfg)
+    duong_dan = "https://chat.deepseek.com/api/v0/chat_session/create"
+    tieu_de_http = tao_headers_http(cfg)
+    cookie_http = lay_cookies_http(cfg)
 
-    res = await client.post(
-        url,
+    phan_hoi = await client.post(
+        duong_dan,
         json={"character_id": None},
-        headers=headers,
-        cookies=cookies,
+        headers=tieu_de_http,
+        cookies=cookie_http,
     )
-    res.raise_for_status()
-    data = res.json()
+    phan_hoi.raise_for_status()
+    du_lieu = phan_hoi.json()
 
-    biz = data.get("data", {}).get("biz_data", {})
-    session_id = biz.get("id") or biz.get("chat_session", {}).get("id")
-    if not session_id:
-        raise RuntimeError(f"Không thể tạo phiên chat mới: {data}")
+    du_lieu_nghiep_vu = du_lieu.get("data", {}).get("biz_data", {})
+    ma_phien = du_lieu_nghiep_vu.get("id") or du_lieu_nghiep_vu.get("chat_session", {}).get("id")
+    if not ma_phien:
+        raise RuntimeError(f"Không thể tạo phiên chat mới: {du_lieu}")
 
-    log.info("Đã tạo phiên chat mới: %s", session_id)
-    cfg["chat_session_id"] = session_id
+    log.info("Đã tạo phiên chat mới: %s", ma_phien)
+    cfg["chat_session_id"] = ma_phien
     luu_cau_hinh_deepseek(cfg)
-    return str(session_id)
+    return str(ma_phien)
 
 
 async def lay_hoac_tao_phien_chat(

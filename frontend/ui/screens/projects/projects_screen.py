@@ -42,8 +42,8 @@ class ProjectsView(QWidget):
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self._viewmodel = ProjectViewModel(self)
-        self._viewmodel.projects_loaded.connect(self._on_projects_loaded)
-        self._viewmodel.error_occurred.connect(self._on_projects_failed)
+        self._viewmodel.projects_loaded.connect(self._khi_tai_du_an_xong)
+        self._viewmodel.error_occurred.connect(self._khi_tai_du_an_loi)
         self._viewmodel.status_message.connect(self.status_message.emit)
 
         self._table_model = ProjectTableModel([], self)
@@ -65,56 +65,58 @@ class ProjectsView(QWidget):
 
     def _thiet_lap_giao_dien(self) -> None:
         """Khởi tạo toàn bộ giao diện màn hình Dự án."""
-        layout = QVBoxLayout(self)
-        layout.setContentsMargins(32, 28, 32, 24)
-        layout.setSpacing(16)
+        bo_cuc = QVBoxLayout(self)
+        bo_cuc.setContentsMargins(32, 28, 32, 24)
+        bo_cuc.setSpacing(16)
 
-        header = PageHeader("Dự án", "Quản lý và kiểm định chất lượng các kho mã nguồn mở", self)
-        btn_reload = QPushButton("Làm mới", self)
-        btn_reload.setCursor(Qt.CursorShape.PointingHandCursor)
-        btn_reload.clicked.connect(self.tai_danh_sach_du_an)
-        btn_add = QPushButton("+ Thêm dự án", self)
-        btn_add.setProperty("role", "primary")
-        btn_add.setCursor(Qt.CursorShape.PointingHandCursor)
-        btn_add.clicked.connect(self.mo_hop_thoai_them_du_an)
-        header.them_nut_hanh_dong(btn_reload)
-        header.them_nut_hanh_dong(btn_add)
-        layout.addWidget(header)
+        tieu_de_trang = PageHeader(
+            "Dự án", "Quản lý và kiểm định chất lượng các kho mã nguồn mở", self
+        )
+        nut_lam_moi = QPushButton("Làm mới", self)
+        nut_lam_moi.setCursor(Qt.CursorShape.PointingHandCursor)
+        nut_lam_moi.clicked.connect(self.tai_danh_sach_du_an)
+        nut_them = QPushButton("+ Thêm dự án", self)
+        nut_them.setProperty("role", "primary")
+        nut_them.setCursor(Qt.CursorShape.PointingHandCursor)
+        nut_them.clicked.connect(self.mo_hop_thoai_them_du_an)
+        tieu_de_trang.them_nut_hanh_dong(nut_lam_moi)
+        tieu_de_trang.them_nut_hanh_dong(nut_them)
+        bo_cuc.addWidget(tieu_de_trang)
 
-        layout.addWidget(self._create_filter_bar())
-        layout.addSpacing(6)
+        bo_cuc.addWidget(self._tao_thanh_bo_loc())
+        bo_cuc.addSpacing(6)
         self._notice.retry_clicked.connect(self.tai_danh_sach_du_an)
         self._notice.hide()
-        layout.addWidget(self._notice)
+        bo_cuc.addWidget(self._notice)
 
-        stack_container = QWidget(self)
-        self._stack_layout = QStackedLayout(stack_container)
+        khung_chong = QWidget(self)
+        self._stack_layout = QStackedLayout(khung_chong)
         self._stack_layout.setContentsMargins(0, 0, 0, 0)
 
-        table_panel = Panel(self)
-        panel_layout = QVBoxLayout(table_panel)
-        panel_layout.setContentsMargins(0, 0, 0, 0)
-        self._configure_table_view()
-        panel_layout.addWidget(self._table_view)
-        self._stack_layout.addWidget(table_panel)
+        khung_bang = Panel(self)
+        bo_cuc_bang = QVBoxLayout(khung_bang)
+        bo_cuc_bang.setContentsMargins(0, 0, 0, 0)
+        self._cau_hinh_bang()
+        bo_cuc_bang.addWidget(self._table_view)
+        self._stack_layout.addWidget(khung_bang)
 
-        empty = EmptyState(
+        trang_thai_trong = EmptyState(
             "Chưa có dự án nào",
             "Thêm dự án đầu tiên để bắt đầu phân tích chất lượng và an toàn mã nguồn.",
             "Thêm dự án",
             self,
         )
-        empty.action_clicked.connect(self.mo_hop_thoai_them_du_an)
-        self._stack_layout.addWidget(empty)
-        layout.addWidget(stack_container, stretch=1)
-        layout.addWidget(self._create_action_bar())
+        trang_thai_trong.action_clicked.connect(self.mo_hop_thoai_them_du_an)
+        self._stack_layout.addWidget(trang_thai_trong)
+        bo_cuc.addWidget(khung_chong, stretch=1)
+        bo_cuc.addWidget(self._tao_thanh_hanh_dong())
 
-    def _create_filter_bar(self) -> QWidget:
+    def _tao_thanh_bo_loc(self) -> QWidget:
         """Tạo thanh công cụ tìm kiếm và lọc nguồn dự án."""
-        toolbar = QWidget(self)
-        h_layout = QHBoxLayout(toolbar)
-        h_layout.setContentsMargins(0, 0, 0, 8)
-        h_layout.setSpacing(10)
+        thanh_cong_cu = QWidget(self)
+        bo_cuc_ngang = QHBoxLayout(thanh_cong_cu)
+        bo_cuc_ngang.setContentsMargins(0, 0, 0, 8)
+        bo_cuc_ngang.setSpacing(10)
 
         self._search_input.setPlaceholderText("Tìm theo tên hoặc đường dẫn...")
         self._search_input.setFixedHeight(36)
@@ -123,138 +125,146 @@ class ProjectsView(QWidget):
         self._source_combo.setFixedHeight(36)
         self._source_combo.currentTextChanged.connect(self._proxy_model.loc_du_an_theo_nguon)
 
-        h_layout.addWidget(self._search_input, stretch=1)
-        h_layout.addWidget(self._source_combo)
-        return toolbar
+        bo_cuc_ngang.addWidget(self._search_input, stretch=1)
+        bo_cuc_ngang.addWidget(self._source_combo)
+        return thanh_cong_cu
 
-    def _configure_table_view(self) -> None:
+    def _cau_hinh_bang(self) -> None:
         """Cấu hình bảng hiển thị danh sách dự án."""
         self._table_view.setModel(self._proxy_model)
         chuan_hoa_giao_dien_bang(self._table_view, stretch_col=2, numeric_cols=(4,))
-        self._table_view.doubleClicked.connect(self._on_row_double_clicked)
+        self._table_view.doubleClicked.connect(self._khi_nhap_dup_dong)
         self._table_view.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
-        self._table_view.customContextMenuRequested.connect(self._show_context_menu)
-        sel_model = self._table_view.selectionModel()
-        if sel_model:
-            sel_model.selectionChanged.connect(self._on_selection_changed)
+        self._table_view.customContextMenuRequested.connect(self._hien_menu_ngu_canh)
+        mo_hinh_chon = self._table_view.selectionModel()
+        if mo_hinh_chon:
+            mo_hinh_chon.selectionChanged.connect(self._khi_thay_doi_lua_chon)
 
-    def _create_action_bar(self) -> QWidget:
+    def _tao_thanh_hanh_dong(self) -> QWidget:
         """Tạo thanh hành động ở chân bảng (Phân tích, Sửa, Xóa)."""
-        action_bar = QWidget(self)
-        h_layout = QHBoxLayout(action_bar)
-        h_layout.setContentsMargins(0, 4, 0, 0)
-        h_layout.setSpacing(10)
+        thanh_hanh_dong = QWidget(self)
+        bo_cuc_ngang = QHBoxLayout(thanh_hanh_dong)
+        bo_cuc_ngang.setContentsMargins(0, 4, 0, 0)
+        bo_cuc_ngang.setSpacing(10)
 
         self._btn_analyze.setCursor(Qt.CursorShape.PointingHandCursor)
-        self._btn_analyze.clicked.connect(self._on_analyze_project)
-        self._btn_edit.clicked.connect(self._on_edit_project)
+        self._btn_analyze.clicked.connect(self._khi_phan_tich_du_an)
+        self._btn_edit.clicked.connect(self._khi_sua_du_an)
         self._btn_delete.setProperty("role", "danger")
-        self._btn_delete.clicked.connect(self._on_delete_project)
+        self._btn_delete.clicked.connect(self._khi_xoa_du_an)
         self._lbl_count.setStyleSheet(f"color: {TEXT_MUTED}; font-size: 12px;")
 
-        for btn in (self._btn_analyze, self._btn_edit, self._btn_delete):
-            btn.setEnabled(False)
-            h_layout.addWidget(btn)
-        h_layout.addStretch()
-        h_layout.addWidget(self._lbl_count)
-        return action_bar
+        for nut in (self._btn_analyze, self._btn_edit, self._btn_delete):
+            nut.setEnabled(False)
+            bo_cuc_ngang.addWidget(nut)
+        bo_cuc_ngang.addStretch()
+        bo_cuc_ngang.addWidget(self._lbl_count)
+        return thanh_hanh_dong
 
     def lay_du_an_dang_chon(self) -> dict[str, Any] | None:
         """Lấy bản ghi dự án hiện đang được chọn trên bảng."""
-        sel = self._table_view.selectionModel()
-        indexes = sel.selectedRows() if sel and sel.hasSelection() else []
-        if not indexes:
+        vung_chon = self._table_view.selectionModel()
+        cac_chi_muc = vung_chon.selectedRows() if vung_chon and vung_chon.hasSelection() else []
+        if not cac_chi_muc:
             return None
-        return self._table_model.lay_chi_tiet_du_an(self._proxy_model.mapToSource(indexes[0]).row())
+        return self._table_model.lay_chi_tiet_du_an(
+            self._proxy_model.mapToSource(cac_chi_muc[0]).row()
+        )
 
-    def _on_selection_changed(self) -> None:
+    def _khi_thay_doi_lua_chon(self) -> None:
         """Kích hoạt các nút hành động và phát tín hiệu chọn dự án."""
-        selected = self.lay_du_an_dang_chon()
-        has_sel = selected is not None
-        self._btn_analyze.setEnabled(has_sel)
-        self._btn_analyze.setProperty("role", "primary" if has_sel else "")
+        du_an_chon = self.lay_du_an_dang_chon()
+        co_lua_chon = du_an_chon is not None
+        self._btn_analyze.setEnabled(co_lua_chon)
+        self._btn_analyze.setProperty("role", "primary" if co_lua_chon else "")
         self._btn_analyze.style().unpolish(self._btn_analyze)
         self._btn_analyze.style().polish(self._btn_analyze)
-        self._btn_edit.setEnabled(has_sel)
-        self._btn_delete.setEnabled(has_sel)
-        if selected is not None:
-            self.project_selected.emit(selected)
+        self._btn_edit.setEnabled(co_lua_chon)
+        self._btn_delete.setEnabled(co_lua_chon)
+        if du_an_chon is not None:
+            self.project_selected.emit(du_an_chon)
 
     def tai_danh_sach_du_an(self) -> None:
         """Kích hoạt ViewModel nạp danh sách dự án từ máy chủ."""
         self._viewmodel.tai_danh_sach_du_an()
 
-    def _on_projects_loaded(self, projects: list[dict[str, Any]]) -> None:
+    def _khi_tai_du_an_xong(self, danh_sach_du_an: list[dict[str, Any]]) -> None:
         """Cập nhật giao diện khi danh sách dự án tải về thành công."""
         self._notice.hide()
-        self._table_model.nap_danh_sach_du_an(projects)
-        self._lbl_count.setText(f"Tổng số: {len(projects)} dự án")
+        self._table_model.nap_danh_sach_du_an(danh_sach_du_an)
+        self._lbl_count.setText(f"Tổng số: {len(danh_sach_du_an)} dự án")
         if self._stack_layout:
-            self._stack_layout.setCurrentIndex(0 if projects else 1)
+            self._stack_layout.setCurrentIndex(0 if danh_sach_du_an else 1)
 
-    def _on_projects_failed(self, error_msg: str) -> None:
+    def _khi_tai_du_an_loi(self, thong_bao_loi: str) -> None:
         """Hiển thị thông báo lỗi khi gọi API thất bại."""
         self._notice.hien_thi_thong_bao(
-            f"Không thể kết nối máy chủ: {error_msg}", notice_type="error", action_text="Thử lại"
+            f"Không thể kết nối máy chủ: {thong_bao_loi}",
+            notice_type="error",
+            action_text="Thử lại",
         )
 
     def mo_hop_thoai_them_du_an(self) -> None:
         """Hiển thị hộp thoại thêm mới dự án và gửi dữ liệu tới ViewModel."""
-        dialog = ProjectDialog(parent=self)
-        if dialog.exec() == QDialog.DialogCode.Accepted:
-            self._viewmodel.tao_du_an(dialog.get_data())
+        hop_thoai = ProjectDialog(parent=self)
+        if hop_thoai.exec() == QDialog.DialogCode.Accepted:
+            self._viewmodel.tao_du_an(hop_thoai.get_data())
 
-    def _on_edit_project(self) -> None:
+    def _khi_sua_du_an(self) -> None:
         """Hiển thị hộp thoại chỉnh sửa thông tin dự án đang chọn."""
-        proj = self.lay_du_an_dang_chon()
-        if not proj:
+        du_an = self.lay_du_an_dang_chon()
+        if not du_an:
             return
-        dialog = ProjectDialog(project=proj, parent=self)
-        if dialog.exec() == QDialog.DialogCode.Accepted:
-            self._viewmodel.cap_nhat_du_an(int(proj["id"]), dialog.get_data())
+        hop_thoai = ProjectDialog(project=du_an, parent=self)
+        if hop_thoai.exec() == QDialog.DialogCode.Accepted:
+            self._viewmodel.cap_nhat_du_an(int(du_an["id"]), hop_thoai.get_data())
 
-    def _on_delete_project(self) -> None:
+    def _khi_xoa_du_an(self) -> None:
         """Hiển thị xác nhận xóa và yêu cầu ViewModel xóa dự án."""
-        proj = self.lay_du_an_dang_chon()
-        if not proj:
+        du_an = self.lay_du_an_dang_chon()
+        if not du_an:
             return
-        proj_name = str(proj.get("name") or "Dự án")
-        confirm = QMessageBox(self)
-        confirm.setWindowTitle("Xác nhận xóa dự án")
-        confirm.setText(f"Xóa dự án <b>{proj_name}</b> và toàn bộ dữ liệu phân tích liên quan?")
-        confirm.setInformativeText("Thao tác này không thể hoàn tác.")
-        btn_del = confirm.addButton("Xóa dự án", QMessageBox.ButtonRole.DestructiveRole)
-        btn_del.setProperty("role", "danger-solid")
-        confirm.setDefaultButton(confirm.addButton("Giữ lại", QMessageBox.ButtonRole.RejectRole))
-        confirm.exec()
-        if confirm.clickedButton() == btn_del:
-            self._viewmodel.xoa_du_an(int(proj["id"]), proj_name)
+        ten_du_an = str(du_an.get("name") or "Dự án")
+        hop_xac_nhan = QMessageBox(self)
+        hop_xac_nhan.setWindowTitle("Xác nhận xóa dự án")
+        hop_xac_nhan.setText(
+            f"Xóa dự án <b>{ten_du_an}</b> và toàn bộ dữ liệu phân tích liên quan?"
+        )
+        hop_xac_nhan.setInformativeText("Thao tác này không thể hoàn tác.")
+        nut_xoa = hop_xac_nhan.addButton("Xóa dự án", QMessageBox.ButtonRole.DestructiveRole)
+        nut_xoa.setProperty("role", "danger-solid")
+        hop_xac_nhan.setDefaultButton(
+            hop_xac_nhan.addButton("Giữ lại", QMessageBox.ButtonRole.RejectRole)
+        )
+        hop_xac_nhan.exec()
+        if hop_xac_nhan.clickedButton() == nut_xoa:
+            self._viewmodel.xoa_du_an(int(du_an["id"]), ten_du_an)
 
-    def _on_analyze_project(self) -> None:
+    def _khi_phan_tich_du_an(self) -> None:
         """Chuyển sang tab phân tích cho dự án đang được chọn."""
-        proj = self.lay_du_an_dang_chon()
-        if proj:
-            self.open_analysis.emit(proj)
-            self.status_message.emit(f"Mở phiên phân tích cho dự án: {proj.get('name')}")
+        du_an = self.lay_du_an_dang_chon()
+        if du_an:
+            self.open_analysis.emit(du_an)
+            self.status_message.emit(f"Mở phiên phân tích cho dự án: {du_an.get('name')}")
 
-    def _on_row_double_clicked(self, _index: QModelIndex) -> None:
+    def _khi_nhap_dup_dong(self, _chi_muc: QModelIndex) -> None:
         """Nhấp đúp chuột vào một dòng để mở phân tích ngay."""
-        self._on_analyze_project()
+        self._khi_phan_tich_du_an()
 
-    def _show_context_menu(self, pos: Any) -> None:
+    def _hien_menu_ngu_canh(self, vi_tri: Any) -> None:
         """Hiển thị menu ngữ cảnh chuột phải trên bảng dự án."""
         if not self.lay_du_an_dang_chon():
             return
-        menu = QMenu(self)
-        actions = {
-            menu.addAction("Phân tích dự án"): self._on_analyze_project,
-            menu.addAction("Chỉnh sửa thông tin"): self._on_edit_project,
+        trinh_don = QMenu(self)
+        cac_hanh_dong = {
+            trinh_don.addAction("Phân tích dự án"): self._khi_phan_tich_du_an,
+            trinh_don.addAction("Chỉnh sửa thông tin"): self._khi_sua_du_an,
         }
-        menu.addSeparator()
-        actions[menu.addAction("Xóa dự án")] = self._on_delete_project
-        chosen = menu.exec(self._table_view.viewport().mapToGlobal(pos))
-        if chosen in actions:
-            actions[chosen]()
+        trinh_don.addSeparator()
+        cac_hanh_dong[trinh_don.addAction("Xóa dự án")] = self._khi_xoa_du_an
+        muc_chon = trinh_don.exec(self._table_view.viewport().mapToGlobal(vi_tri))
+        if muc_chon in cac_hanh_dong:
+            cac_hanh_dong[muc_chon]()
 
 
 ProjectsScreen = ProjectsView

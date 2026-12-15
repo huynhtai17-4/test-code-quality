@@ -65,56 +65,56 @@ class ManualIssueDialog(QDialog):  # pylint: disable=too-few-public-methods
         self.error_label.setStyleSheet(f"color: {SEV_CRITICAL}; font-size: 12px;")
         self.error_label.setVisible(False)
 
-        self._init_layout()
+        self._khoi_tao_bo_cuc()
 
-    def _init_layout(self) -> None:
+    def _khoi_tao_bo_cuc(self) -> None:
         """Thiết lập bố cục form nhập liệu và nút thao tác."""
-        main_layout = QVBoxLayout(self)
-        main_layout.setSpacing(12)
-        main_layout.setContentsMargins(20, 20, 20, 20)
+        bo_cuc_chinh = QVBoxLayout(self)
+        bo_cuc_chinh.setSpacing(12)
+        bo_cuc_chinh.setContentsMargins(20, 20, 20, 20)
 
-        form_layout = QFormLayout()
-        form_layout.setSpacing(10)
-        form_layout.setLabelAlignment(Qt.AlignmentFlag.AlignRight)
+        bo_cuc_bieu_mau = QFormLayout()
+        bo_cuc_bieu_mau.setSpacing(10)
+        bo_cuc_bieu_mau.setLabelAlignment(Qt.AlignmentFlag.AlignRight)
 
-        form_layout.addRow("Đường dẫn tệp (*):", self.file_edit)
-        form_layout.addRow("Số dòng:", self.line_spin)
-        form_layout.addRow("Mức độ nghiêm trọng:", self.sev_combo)
-        form_layout.addRow("Tiêu đề / Mã kiểm thử:", self.rule_edit)
-        form_layout.addRow("Mô tả chi tiết (*):", self.message_edit)
-        form_layout.addRow("Ghi chú khắc phục:", self.note_edit)
+        bo_cuc_bieu_mau.addRow("Đường dẫn tệp (*):", self.file_edit)
+        bo_cuc_bieu_mau.addRow("Số dòng:", self.line_spin)
+        bo_cuc_bieu_mau.addRow("Mức độ nghiêm trọng:", self.sev_combo)
+        bo_cuc_bieu_mau.addRow("Tiêu đề / Mã kiểm thử:", self.rule_edit)
+        bo_cuc_bieu_mau.addRow("Mô tả chi tiết (*):", self.message_edit)
+        bo_cuc_bieu_mau.addRow("Ghi chú khắc phục:", self.note_edit)
 
-        main_layout.addLayout(form_layout)
-        main_layout.addWidget(self.error_label)
+        bo_cuc_chinh.addLayout(bo_cuc_bieu_mau)
+        bo_cuc_chinh.addWidget(self.error_label)
 
-        btn_layout = QHBoxLayout()
-        btn_layout.addStretch()
+        bo_cuc_nut = QHBoxLayout()
+        bo_cuc_nut.addStretch()
 
-        btn_cancel = QPushButton("Hủy")
-        btn_cancel.clicked.connect(self.reject)
+        nut_huy = QPushButton("Hủy")
+        nut_huy.clicked.connect(self.reject)
 
-        btn_save = QPushButton("Lưu lỗi")
-        btn_save.setProperty("role", "primary")
-        btn_save.clicked.connect(self._on_save)
+        nut_luu = QPushButton("Lưu lỗi")
+        nut_luu.setProperty("role", "primary")
+        nut_luu.clicked.connect(self._khi_luu)
 
-        btn_layout.addWidget(btn_cancel)
-        btn_layout.addWidget(btn_save)
-        main_layout.addLayout(btn_layout)
+        bo_cuc_nut.addWidget(nut_huy)
+        bo_cuc_nut.addWidget(nut_luu)
+        bo_cuc_chinh.addLayout(bo_cuc_nut)
 
         self.file_edit.setFocus()
 
-    def _on_save(self) -> None:
+    def _khi_luu(self) -> None:
         """Xác thực tính hợp lệ của dữ liệu trước khi hoàn tất."""
-        file_path = self.file_edit.text().strip()
-        message = self.message_edit.toPlainText().strip()
+        duong_dan_tep = self.file_edit.text().strip()
+        mo_ta = self.message_edit.toPlainText().strip()
 
-        if not file_path:
+        if not duong_dan_tep:
             self.error_label.setText("Đường dẫn tệp tin không được để trống.")
             self.error_label.setVisible(True)
             self.file_edit.setFocus()
             return
 
-        if not message:
+        if not mo_ta:
             self.error_label.setText("Mô tả chi tiết lỗ hổng không được để trống.")
             self.error_label.setVisible(True)
             self.message_edit.setFocus()

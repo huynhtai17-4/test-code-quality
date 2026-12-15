@@ -54,14 +54,14 @@ class SocketClient:
             return True
 
         try:
-            sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-            sock.settimeout(self.timeout)
-            sock.connect((self.host, self.port))
-            self.sock = sock
+            ket_noi_moi = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+            ket_noi_moi.settimeout(self.timeout)
+            ket_noi_moi.connect((self.host, self.port))
+            self.sock = ket_noi_moi
             logger.info("Đã kết nối thành công tới %s:%s", self.host, self.port)
             return True
-        except (ConnectionRefusedError, TimeoutError, OSError) as exc:
-            logger.warning("Không thể kết nối tới %s:%s: %s", self.host, self.port, exc)
+        except (ConnectionRefusedError, TimeoutError, OSError) as ngoai_le:
+            logger.warning("Không thể kết nối tới %s:%s: %s", self.host, self.port, ngoai_le)
             self.close()
             return False
 
@@ -92,27 +92,27 @@ class SocketClient:
                 "message": "Kết nối socket chưa được khởi tạo",
             }
 
-        request_payload = {
+        goi_tin_yeu_cau = {
             "action": str(action).strip(),
             "data": data if isinstance(data, dict) else {},
         }
 
-        if not protocol.gui_goi_tin_json(self.sock, request_payload):
+        if not protocol.gui_goi_tin_json(self.sock, goi_tin_yeu_cau):
             self.close()
             return {
                 "status": "error",
                 "message": "Lỗi đường truyền khi gửi yêu cầu tới máy chủ",
             }
 
-        response = protocol.nhan_goi_tin_json(self.sock)
-        if response is None:
+        phan_hoi = protocol.nhan_goi_tin_json(self.sock)
+        if phan_hoi is None:
             self.close()
             return {
                 "status": "error",
                 "message": "Mất kết nối với máy chủ khi chờ phản hồi",
             }
 
-        return response
+        return phan_hoi
 
     def close(self) -> None:
         """Đóng kết nối socket một cách an toàn."""

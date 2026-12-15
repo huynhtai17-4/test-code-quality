@@ -29,7 +29,7 @@ class AnalysisSession:  # pylint: disable=too-many-instance-attributes
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> "AnalysisSession":
         """Khởi tạo đối tượng AnalysisSession từ dữ liệu JSON/dict của API."""
-        raw_summary = data.get("summary")
+        tom_tat_tho = data.get("summary")
         return cls(
             id=data.get("id") or data.get("session_id"),
             project_id=int(data.get("project_id") or 0),
@@ -43,7 +43,7 @@ class AnalysisSession:  # pylint: disable=too-many-instance-attributes
             security_issues_count=int(data.get("security_issues_count") or 0),
             total_score=data.get("total_score"),
             grade=data.get("grade"),
-            summary=raw_summary if isinstance(raw_summary, dict) else {},
+            summary=tom_tat_tho if isinstance(tom_tat_tho, dict) else {},
             started_at=data.get("started_at"),
             completed_at=data.get("completed_at"),
         )

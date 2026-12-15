@@ -23,7 +23,7 @@ class Project:  # pylint: disable=too-many-instance-attributes
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> "Project":
         """Khởi tạo đối tượng Project từ dữ liệu JSON/dict của API."""
-        latest = data.get("latest_session")
+        phien_moi_nhat = data.get("latest_session")
         return cls(
             id=data.get("id"),
             name=str(data.get("name") or ""),
@@ -31,7 +31,7 @@ class Project:  # pylint: disable=too-many-instance-attributes
             description=data.get("description"),
             language=str(data.get("language") or "python"),
             source_type=str(data.get("source_type") or "local"),
-            latest_session=latest if isinstance(latest, dict) else None,
+            latest_session=phien_moi_nhat if isinstance(phien_moi_nhat, dict) else None,
             created_at=data.get("created_at"),
             updated_at=data.get("updated_at"),
         )

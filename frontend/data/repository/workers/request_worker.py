@@ -25,35 +25,35 @@ class RequestWorker(QThread):
         **kwargs: Any,
     ) -> None:
         super().__init__(parent)
-        self._api_func = api_func
-        self._args = args
-        self._kwargs = kwargs
-        self._is_cancelled: bool = False
+        self._ham_api = api_func
+        self._tham_so_vi_tri = args
+        self._tham_so_tu_khoa = kwargs
+        self._da_huy: bool = False
 
     def cancel(self) -> None:
         """Đánh dấu hủy tác vụ để ngăn phát tín hiệu finished/failed sau khi hủy."""
-        self._is_cancelled = True
+        self._da_huy = True
 
     @property
     def is_cancelled(self) -> bool:
         """Trả về True nếu tác vụ nền đã được yêu cầu hủy."""
-        return self._is_cancelled
+        return self._da_huy
 
     def run(self) -> None:
         """Thực thi hàm API trong luồng phụ và phát tín hiệu an toàn về giao diện chính."""
-        if self._is_cancelled:
+        if self._da_huy:
             return
         try:
-            response = self._api_func(*self._args, **self._kwargs)
-            if self._is_cancelled:
+            phan_hoi = self._ham_api(*self._tham_so_vi_tri, **self._tham_so_tu_khoa)
+            if self._da_huy:
                 return
-            if isinstance(response, dict) and response.get("status") == "error":
-                error_msg = str(response.get("message") or "Yêu cầu từ máy chủ thất bại")
-                self.failed.emit(error_msg)
-            elif isinstance(response, dict):
-                self.finished.emit(response)
+            if isinstance(phan_hoi, dict) and phan_hoi.get("status") == "error":
+                thong_bao_loi = str(phan_hoi.get("message") or "Yêu cầu từ máy chủ thất bại")
+                self.failed.emit(thong_bao_loi)
+            elif isinstance(phan_hoi, dict):
+                self.finished.emit(phan_hoi)
             else:
-                self.finished.emit({"status": "ok", "data": response})
-        except Exception as exc:  # pylint: disable=broad-exception-caught
-            if not self._is_cancelled:
-                self.failed.emit(str(exc))
+                self.finished.emit({"status": "ok", "data": phan_hoi})
+        except Exception as ngoai_le:  # pylint: disable=broad-exception-caught
+            if not self._da_huy:
+                self.failed.emit(str(ngoai_le))

@@ -25,7 +25,7 @@ from frontend.utils.score_utils import (
     lay_mau_theo_diem,
 )
 
-_CRITERIA_KEYS = (
+_KHOA_TIEU_CHI = (
     "complexity",
     "security",
     "pylint",
@@ -55,99 +55,99 @@ class AnalysisScoreBlock(QFrame):
 
     def _khoi_tao_giao_dien(self) -> None:
         """Khởi tạo bố cục 3 cột: Xếp loại, 2 Thẻ chỉ số và 6 Thanh tiêu chí."""
-        h_layout = QHBoxLayout(self)
-        h_layout.setContentsMargins(20, 16, 20, 16)
-        h_layout.setSpacing(20)
+        bo_cuc_ngang = QHBoxLayout(self)
+        bo_cuc_ngang.setContentsMargins(20, 16, 20, 16)
+        bo_cuc_ngang.setSpacing(20)
 
         # Cột 1: GradeLabel
-        left_col = QWidget(self)
-        left_col.setFixedWidth(200)
-        left_layout = QVBoxLayout(left_col)
-        left_layout.setContentsMargins(0, 0, 0, 0)
-        left_layout.addWidget(self._grade_label, alignment=Qt.AlignmentFlag.AlignCenter)
-        h_layout.addWidget(left_col)
+        cot_trai = QWidget(self)
+        cot_trai.setFixedWidth(200)
+        bo_cuc_trai = QVBoxLayout(cot_trai)
+        bo_cuc_trai.setContentsMargins(0, 0, 0, 0)
+        bo_cuc_trai.addWidget(self._grade_label, alignment=Qt.AlignmentFlag.AlignCenter)
+        bo_cuc_ngang.addWidget(cot_trai)
 
         # Cột 2: Chất lượng Code & An toàn Bảo mật
-        dual_col = QWidget(self)
-        dual_col.setFixedWidth(240)
-        dual_layout = QVBoxLayout(dual_col)
-        dual_layout.setContentsMargins(0, 0, 0, 0)
-        dual_layout.setSpacing(10)
+        cot_giua = QWidget(self)
+        cot_giua.setFixedWidth(240)
+        bo_cuc_giua = QVBoxLayout(cot_giua)
+        bo_cuc_giua.setContentsMargins(0, 0, 0, 0)
+        bo_cuc_giua.setSpacing(10)
 
-        card_qual, self._lbl_quality_val = self._create_flat_card(
+        the_chat_luong, self._lbl_quality_val = self._tao_the_phang(
             "Chất lượng Code",
             "Cấu trúc, PEP8, độ phức tạp",
-            dual_col,
+            cot_giua,
         )
-        card_sec, self._lbl_security_val = self._create_flat_card(
+        the_bao_mat, self._lbl_security_val = self._tao_the_phang(
             "An toàn Bảo mật",
             "SAST, CVE, hành vi mã độc",
-            dual_col,
+            cot_giua,
         )
-        dual_layout.addWidget(card_qual)
-        dual_layout.addWidget(card_sec)
-        h_layout.addWidget(dual_col)
+        bo_cuc_giua.addWidget(the_chat_luong)
+        bo_cuc_giua.addWidget(the_bao_mat)
+        bo_cuc_ngang.addWidget(cot_giua)
 
         # Đường phân cách dọc
-        v_line = QFrame(self)
-        v_line.setFixedWidth(1)
-        v_line.setStyleSheet(f"background-color: {BORDER_SOFT}; border: none;")
-        h_layout.addWidget(v_line)
+        duong_doc = QFrame(self)
+        duong_doc.setFixedWidth(1)
+        duong_doc.setStyleSheet(f"background-color: {BORDER_SOFT}; border: none;")
+        bo_cuc_ngang.addWidget(duong_doc)
 
         # Cột 3: 6 thanh tiêu chí ScoreBar
-        right_col = QWidget(self)
-        right_layout = QVBoxLayout(right_col)
-        right_layout.setContentsMargins(0, 0, 0, 0)
-        right_layout.setSpacing(8)
+        cot_phai = QWidget(self)
+        bo_cuc_phai = QVBoxLayout(cot_phai)
+        bo_cuc_phai.setContentsMargins(0, 0, 0, 0)
+        bo_cuc_phai.setSpacing(8)
 
-        for key in _CRITERIA_KEYS:
-            score_bar = ScoreBar(key, score=0.0, parent=right_col)
-            self._score_bars[key] = score_bar
-            right_layout.addWidget(score_bar)
+        for khoa in _KHOA_TIEU_CHI:
+            thanh_diem = ScoreBar(khoa, score=0.0, parent=cot_phai)
+            self._score_bars[khoa] = thanh_diem
+            bo_cuc_phai.addWidget(thanh_diem)
 
-        h_layout.addWidget(right_col, stretch=1)
+        bo_cuc_ngang.addWidget(cot_phai, stretch=1)
 
     @staticmethod
-    def _create_flat_card(
-        title: str,
-        subtitle: str,
-        parent: QWidget,
+    def _tao_the_phang(
+        tieu_de: str,
+        phu_de: str,
+        cha: QWidget,
     ) -> tuple[QFrame, QLabel]:
         """Tạo thẻ chỉ số phẳng nền SURFACE, viền BORDER_SOFT, bo góc 6px."""
-        card = QFrame(parent)
-        card.setStyleSheet(
+        the = QFrame(cha)
+        the.setStyleSheet(
             f"QFrame {{ background-color: {SURFACE}; border: 1px solid {BORDER_SOFT}; "
             f"border-radius: 6px; }} QLabel {{ border: none; background: transparent; }}"
         )
-        vbox = QVBoxLayout(card)
-        vbox.setContentsMargins(12, 8, 12, 8)
-        vbox.setSpacing(2)
+        bo_cuc_doc = QVBoxLayout(the)
+        bo_cuc_doc.setContentsMargins(12, 8, 12, 8)
+        bo_cuc_doc.setSpacing(2)
 
-        lbl_title = QLabel(title, card)
-        lbl_title.setStyleSheet(f"color: {TEXT_MUTED}; font-size: 11px; font-weight: 600;")
+        nhan_tieu_de = QLabel(tieu_de, the)
+        nhan_tieu_de.setStyleSheet(f"color: {TEXT_MUTED}; font-size: 11px; font-weight: 600;")
 
-        lbl_score = QLabel("— / 100", card)
-        lbl_score.setFont(lay_phong_chu_code(14))
-        lbl_score.setStyleSheet(f"color: {TEXT_MAIN}; font-weight: bold;")
+        nhan_diem = QLabel("— / 100", the)
+        nhan_diem.setFont(lay_phong_chu_code(14))
+        nhan_diem.setStyleSheet(f"color: {TEXT_MAIN}; font-weight: bold;")
 
-        lbl_sub = QLabel(subtitle, card)
-        lbl_sub.setStyleSheet(f"color: {TEXT_MUTED}; font-size: 10px;")
+        nhan_phu_de = QLabel(phu_de, the)
+        nhan_phu_de.setStyleSheet(f"color: {TEXT_MUTED}; font-size: 10px;")
 
-        vbox.addWidget(lbl_title)
-        vbox.addWidget(lbl_score)
-        vbox.addWidget(lbl_sub)
-        return card, lbl_score
+        bo_cuc_doc.addWidget(nhan_tieu_de)
+        bo_cuc_doc.addWidget(nhan_diem)
+        bo_cuc_doc.addWidget(nhan_phu_de)
+        return the, nhan_diem
 
     @staticmethod
-    def _set_metric_label(label: QLabel | None, score: float) -> None:
+    def _cap_nhat_nhan_chi_so(nhan: QLabel | None, diem: float) -> None:
         """Cập nhật giá trị hiển thị và màu sắc cho thẻ chỉ số."""
-        if not label:
+        if not nhan:
             return
-        clamped = max(0.0, min(100.0, score))
-        color = lay_mau_theo_diem(clamped)
-        grade = xep_loai_theo_diem(clamped)
-        label.setText(f"{clamped:.1f} / 100  ({grade})")
-        label.setStyleSheet(f"color: {color}; font-weight: bold;")
+        diem_gioi_han = max(0.0, min(100.0, diem))
+        mau_sac = lay_mau_theo_diem(diem_gioi_han)
+        xep_loai = xep_loai_theo_diem(diem_gioi_han)
+        nhan.setText(f"{diem_gioi_han:.1f} / 100  ({xep_loai})")
+        nhan.setStyleSheet(f"color: {mau_sac}; font-weight: bold;")
 
     def cap_nhat_khoi_diem_so(
         self,
@@ -159,8 +159,8 @@ class AnalysisScoreBlock(QFrame):
     ) -> None:
         """Cập nhật toàn bộ điểm tổng kết, xếp loại và các tiêu chí chi tiết."""
         self._grade_label.dat_xep_loai_va_diem(grade, total_score)
-        self._set_metric_label(self._lbl_quality_val, quality_score)
-        self._set_metric_label(self._lbl_security_val, security_score)
+        self._cap_nhat_nhan_chi_so(self._lbl_quality_val, quality_score)
+        self._cap_nhat_nhan_chi_so(self._lbl_security_val, security_score)
 
-        for key, score_bar in self._score_bars.items():
-            score_bar.dat_diem_thanh_tieu_chi(float(crit_scores.get(key, 0.0)))
+        for khoa, thanh_diem in self._score_bars.items():
+            thanh_diem.dat_diem_thanh_tieu_chi(float(crit_scores.get(khoa, 0.0)))

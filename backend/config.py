@@ -15,24 +15,24 @@ else:
     load_dotenv()
 
 
-def _get_int_env(key: str, default: int) -> int:
+def _doc_bien_moi_truong_so_nguyen(ten_bien: str, gia_tri_mac_dinh: int) -> int:
     """Chuyển đổi biến môi trường sang int có fallback mặc định an toàn."""
-    value = os.getenv(key)
-    if value is None or not str(value).strip():
-        return default
+    gia_tri = os.getenv(ten_bien)
+    if gia_tri is None or not str(gia_tri).strip():
+        return gia_tri_mac_dinh
     try:
-        return int(value)
+        return int(gia_tri)
     except ValueError:
-        return default
+        return gia_tri_mac_dinh
 
 
 # Cấu hình Socket Server
 SERVER_HOST: str = os.getenv("SERVER_HOST", "127.0.0.1")
-SERVER_PORT: int = _get_int_env("SERVER_PORT", 8000)
+SERVER_PORT: int = _doc_bien_moi_truong_so_nguyen("SERVER_PORT", 8000)
 
 # Cấu hình Database MySQL
 DB_HOST: str = os.getenv("DB_HOST", "127.0.0.1")
-DB_PORT: int = _get_int_env("DB_PORT", 3306)
+DB_PORT: int = _doc_bien_moi_truong_so_nguyen("DB_PORT", 3306)
 DB_USER: str = os.getenv("DB_USER", "root")
 DB_PASSWORD: str = os.getenv("DB_PASSWORD", "")
 DB_DATABASE: str = os.getenv("DB_NAME") or os.getenv("DB_DATABASE", "code_quality_db")

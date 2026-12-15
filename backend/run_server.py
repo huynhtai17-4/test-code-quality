@@ -16,6 +16,7 @@ from backend.config import DB_DATABASE, DB_HOST, DB_PORT, SERVER_HOST, SERVER_PO
 from backend.data.database.migrations import chay_cap_nhat_csdl
 from backend.network.socket_server import SocketServer
 
+# Cấu hình ghi Log
 logging.basicConfig(
     level=logging.INFO,
     format="%(asctime)s [%(levelname)s] %(message)s",
@@ -26,21 +27,21 @@ logger = logging.getLogger("run_server")
 
 def _in_thong_tin_khoi_dong() -> None:
     """In giao diện banner thông tin khởi động hệ thống trực quan."""
-    line = "=" * 70
-    sub_line = "-" * 70
-    banner = f"""
-{line}
+    duong_vien = "=" * 70
+    duong_ke_phu = "-" * 70
+    khung_thong_tin = f"""
+{duong_vien}
    CODE QUALITY & SECURITY ANALYZER - BACKEND SERVER
-{line}
+{duong_vien}
   [*] Địa chỉ lắng nghe : {SERVER_HOST}:{SERVER_PORT}
   [*] CSDL MySQL        : {DB_HOST}:{DB_PORT} (Database: {DB_DATABASE})
   [*] Kiến trúc xử lý   : Multi-threaded TCP Socket Server (Framing)
   [*] Bộ công cụ hỗ trợ : Radon, Pylint, Bandit, Pip-audit, Project Health, Malware AST
-{sub_line}
+{duong_ke_phu}
   [i] Hướng dẫn: Nhấn Ctrl+C để dừng máy chủ an toàn.
-{line}
+{duong_vien}
 """
-    print(banner)
+    print(khung_thong_tin)
 
 
 def main() -> None:
@@ -49,35 +50,35 @@ def main() -> None:
 
     try:
         chay_cap_nhat_csdl()
-    except Exception as exc:  # pylint: disable=broad-exception-caught
-        logger.warning("Cảnh báo di trú CSDL khi khởi động: %s", exc)
+    except Exception as loi:  # pylint: disable=broad-exception-caught
+        logger.warning("Cảnh báo di trú CSDL khi khởi động: %s", loi)
 
-    server = SocketServer(host=SERVER_HOST, port=SERVER_PORT)
+    may_chu = SocketServer(host=SERVER_HOST, port=SERVER_PORT)
 
-    def _shutdown_handler(signum: int, _frame: Any) -> None:
+    def _xu_ly_tat_may_chu(ma_tin_hieu: int, _khung_ngan_xep: Any) -> None:
         """Xử lý tín hiệu ngắt từ hệ điều hành (SIGINT, SIGTERM)."""
-        print(f"\n[*] Đã nhận tín hiệu dừng hệ thống ({signum}). Đang tắt máy chủ...")
-        server.stop()
+        print(f"\n[*] Đã nhận tín hiệu dừng hệ thống ({ma_tin_hieu}). Đang tắt máy chủ...")
+        may_chu.stop()
         print("[+] Máy chủ đã dừng và giải phóng tài nguyên. Tạm biệt!")
         sys.exit(0)
 
-    signal.signal(signal.SIGINT, _shutdown_handler)
+    signal.signal(signal.SIGINT, _xu_ly_tat_may_chu)
     if hasattr(signal, "SIGTERM"):
-        signal.signal(signal.SIGTERM, _shutdown_handler)
+        signal.signal(signal.SIGTERM, _xu_ly_tat_may_chu)
 
     try:
-        server.start()
-    except OSError as exc:
+        may_chu.start()
+    except OSError as loi:
         print("\n" + "!" * 70)
         print("[-] CẢNH BÁO LỖI KHỞI ĐỘNG MÁY CHỦ (OSError):")
-        print(f"    Chi tiết: {exc}")
+        print(f"    Chi tiết: {loi}")
         print(f"    -> Cổng {SERVER_PORT} có thể đang bị ứng dụng khác chiếm dụng.")
         print("    -> Gợi ý: Hãy kiểm tra tiến trình đang sử dụng hoặc thay đổi")
         print("              biến SERVER_PORT trong tệp cấu hình 'backend/.env'.")
         print("!" * 70 + "\n")
         sys.exit(1)
-    except Exception as exc:  # pylint: disable=broad-exception-caught
-        logger.exception("Lỗi không mong muốn trong tiến trình chính: %s", exc)
+    except Exception as loi:  # pylint: disable=broad-exception-caught
+        logger.exception("Lỗi không mong muốn trong tiến trình chính: %s", loi)
         sys.exit(1)
 
 

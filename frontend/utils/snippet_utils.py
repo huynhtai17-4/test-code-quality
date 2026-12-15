@@ -14,34 +14,38 @@ def chuan_bi_cac_dong_ma(snippet_raw: Any, target_line: int) -> list[tuple[int, 
     danh sách chuỗi có sẵn tiền tố `42 | code`, hoặc dict chứa khóa `"lines"`.
     """
     if isinstance(snippet_raw, str):
-        raw_lines: list[Any] = snippet_raw.splitlines()
+        cac_dong_tho: list[Any] = snippet_raw.splitlines()
     elif isinstance(snippet_raw, (list, tuple)):
-        raw_lines = list(snippet_raw)
+        cac_dong_tho = list(snippet_raw)
     elif isinstance(snippet_raw, dict):
-        lines_val = snippet_raw.get("lines", [])
-        raw_lines = lines_val.splitlines() if isinstance(lines_val, str) else list(lines_val)
+        gia_tri_cac_dong = snippet_raw.get("lines", [])
+        cac_dong_tho = (
+            gia_tri_cac_dong.splitlines()
+            if isinstance(gia_tri_cac_dong, str)
+            else list(gia_tri_cac_dong)
+        )
     else:
-        raw_lines = []
+        cac_dong_tho = []
 
-    result: list[tuple[int, str]] = []
-    start_line = max(1, target_line - 3) if target_line > 0 else 1
+    ket_qua: list[tuple[int, str]] = []
+    dong_bat_dau = max(1, target_line - 3) if target_line > 0 else 1
 
-    for idx, item in enumerate(raw_lines):
-        if isinstance(item, (list, tuple)) and len(item) == 2:
+    for chi_so, muc in enumerate(cac_dong_tho):
+        if isinstance(muc, (list, tuple)) and len(muc) == 2:
             try:
-                line_no = int(item[0])
-                text = str(item[1])
-                result.append((line_no, f"{line_no} | {text}"))
+                so_dong = int(muc[0])
+                noi_dung = str(muc[1])
+                ket_qua.append((so_dong, f"{so_dong} | {noi_dung}"))
                 continue
             except (ValueError, TypeError):
                 pass
-        line_str = str(item)
-        match = re.match(r"^\s*(\d+)\s*[|:]\s*(.*)$", line_str)
-        if match:
-            line_no = int(match.group(1))
-            content = match.group(2)
-            result.append((line_no, f"{line_no} | {content}"))
+        chuoi_dong = str(muc)
+        khop = re.match(r"^\s*(\d+)\s*[|:]\s*(.*)$", chuoi_dong)
+        if khop:
+            so_dong = int(khop.group(1))
+            noi_dung_dong = khop.group(2)
+            ket_qua.append((so_dong, f"{so_dong} | {noi_dung_dong}"))
         else:
-            line_no = start_line + idx
-            result.append((line_no, f"{line_no} | {line_str}"))
-    return result
+            so_dong = dong_bat_dau + chi_so
+            ket_qua.append((so_dong, f"{so_dong} | {chuoi_dong}"))
+    return ket_qua

@@ -42,61 +42,61 @@ TOOL_CATEGORY_MAP: dict[str, str] = {
     "malware_ast": "security",
 }
 
-_VALID_SEVERITIES = frozenset({"info", "low", "medium", "high", "critical"})
+_MUC_DO_HOP_LE = frozenset({"info", "low", "medium", "high", "critical"})
 
 
 def nap_trong_so_tu_csdl() -> dict[str, float]:
     """Nạp bảng trọng số từ cơ sở dữ liệu và ánh xạ cả khóa chuẩn lẫn khóa cũ."""
-    weights: dict[str, float] = {}
+    bang_trong_so: dict[str, float] = {}
     try:
-        configs = config_repository.lay_tat_ca_cau_hinh(active_only=True)
-        for item in configs:
-            raw_key = str(item.get("metric_key", "")).strip().lower()
-            target_key = WEIGHT_KEY_MAPPING.get(raw_key, raw_key)
-            weight_val = float(item.get("weight", 0.0))
-            weights[target_key] = weights.get(target_key, 0.0) + weight_val
-    except Exception as exc:  # pylint: disable=broad-exception-caught
-        logger.warning("Không thể nạp trọng số từ CSDL (%s), dùng mặc định.", exc)
-    return weights
+        danh_sach_cau_hinh = config_repository.lay_tat_ca_cau_hinh(active_only=True)
+        for muc in danh_sach_cau_hinh:
+            khoa_tho = str(muc.get("metric_key", "")).strip().lower()
+            khoa_chuan = WEIGHT_KEY_MAPPING.get(khoa_tho, khoa_tho)
+            gia_tri_trong_so = float(muc.get("weight", 0.0))
+            bang_trong_so[khoa_chuan] = bang_trong_so.get(khoa_chuan, 0.0) + gia_tri_trong_so
+    except Exception as loi:  # pylint: disable=broad-exception-caught
+        logger.warning("Không thể nạp trọng số từ CSDL (%s), dùng mặc định.", loi)
+    return bang_trong_so
 
 
 def chuyen_doi_loi_sang_csdl(raw_issues: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """Chuyển đổi danh sách lỗi sang cấu trúc bảng issues (bao gồm code_snippet, remediation)."""
-    db_issues: list[dict[str, Any]] = []
+    danh_sach_loi_csdl: list[dict[str, Any]] = []
 
-    for item in raw_issues:
-        raw_sev = str(item.get("severity", "medium")).strip().lower()
-        severity = raw_sev if raw_sev in _VALID_SEVERITIES else "medium"
+    for muc in raw_issues:
+        muc_do_tho = str(muc.get("severity", "medium")).strip().lower()
+        muc_do = muc_do_tho if muc_do_tho in _MUC_DO_HOP_LE else "medium"
 
-        tool = str(item.get("tool") or "unknown").strip()
-        file_path = str(item.get("file_path") or item.get("file") or ".").replace("\\", "/")
-        rule_code = item.get("rule_code") or item.get("test_id") or ""
-        line_no = item.get("line_number")
-        if line_no is None and "line" in item:
-            line_no = item["line"]
+        cong_cu = str(muc.get("tool") or "unknown").strip()
+        duong_dan_tep = str(muc.get("file_path") or muc.get("file") or ".").replace("\\", "/")
+        ma_quy_tac = muc.get("rule_code") or muc.get("test_id") or ""
+        so_dong = muc.get("line_number")
+        if so_dong is None and "line" in muc:
+            so_dong = muc["line"]
 
-        category = item.get("category") or TOOL_CATEGORY_MAP.get(tool, "quality")
-        snippet = item.get("code_snippet")
-        remediation = item.get("remediation") or item.get("recommendation")
+        danh_muc = muc.get("category") or TOOL_CATEGORY_MAP.get(cong_cu, "quality")
+        doan_ma = muc.get("code_snippet")
+        huong_dan_sua = muc.get("remediation") or muc.get("recommendation")
 
-        db_issues.append({
-            "tool": tool,
-            "rule_code": rule_code,
-            "severity": severity,
-            "category": category,
-            "file_path": file_path,
-            "line_number": line_no,
-            "column_number": item.get("column_number"),
-            "message": str(item.get("message", "")),
-            "code_snippet": str(snippet) if snippet else None,
-            "remediation": str(remediation) if remediation else None,
-            "status": item.get("status", "open"),
-            "note": item.get("note"),
-            "ai_analysis": item.get("ai_analysis"),
-            "ai_triage": item.get("ai_triage"),
-            "ai_patch": item.get("ai_patch"),
+        danh_sach_loi_csdl.append({
+            "tool": cong_cu,
+            "rule_code": ma_quy_tac,
+            "severity": muc_do,
+            "category": danh_muc,
+            "file_path": duong_dan_tep,
+            "line_number": so_dong,
+            "column_number": muc.get("column_number"),
+            "message": str(muc.get("message", "")),
+            "code_snippet": str(doan_ma) if doan_ma else None,
+            "remediation": str(huong_dan_sua) if huong_dan_sua else None,
+            "status": muc.get("status", "open"),
+            "note": muc.get("note"),
+            "ai_analysis": muc.get("ai_analysis"),
+            "ai_triage": muc.get("ai_triage"),
+            "ai_patch": muc.get("ai_patch"),
         })
-    return db_issues
+    return danh_sach_loi_csdl
 
 
 def luu_ket_qua_phan_tich(
@@ -106,59 +106,59 @@ def luu_ket_qua_phan_tich(
     pylint_data: dict[str, Any],
 ) -> int:
     """Lưu trữ kết quả phiên quét và toàn bộ lỗi phát hiện được vào CSDL."""
-    total_score = float(score_res["total_score"])
-    grade = str(score_res["grade"])
-    criteria = score_res["criteria_scores"]
-    severity_dist = aggregated.get("severity_distribution", {})
-    total_files = aggregated.get("total_files", len(aggregated.get("file_summary", [])))
+    diem_tong = float(score_res["total_score"])
+    xep_hang = str(score_res["grade"])
+    diem_tieu_chi = score_res["criteria_scores"]
+    phan_bo_muc_do = aggregated.get("severity_distribution", {})
+    tong_so_tep = aggregated.get("total_files", len(aggregated.get("file_summary", [])))
 
-    summary_payload = {
-        "total_score": total_score,
-        "quality_score": float(score_res.get("quality_score", total_score)),
-        "security_score": float(score_res.get("security_score", total_score)),
-        "grade": grade,
-        "criteria_scores": criteria,
-        "severity_distribution": severity_dist,
+    du_lieu_tom_tat = {
+        "total_score": diem_tong,
+        "quality_score": float(score_res.get("quality_score", diem_tong)),
+        "security_score": float(score_res.get("security_score", diem_tong)),
+        "grade": xep_hang,
+        "criteria_scores": diem_tieu_chi,
+        "severity_distribution": phan_bo_muc_do,
         "top_risk_files": aggregated.get("top_risk_files", []),
         "file_summary": aggregated.get("file_summary", []),
         "weights_used": score_res.get("weights_used", {}),
-        "total_files": total_files,
+        "total_files": tong_so_tep,
         "total_loc": int(aggregated.get("total_loc", 0)),
         "total_issues": int(aggregated.get("total_issues_count", 0)),
         "session_review": aggregated.get("session_review", {}),
     }
-    summary_json = json.dumps(summary_payload, ensure_ascii=False)
+    chuoi_tom_tat_json = json.dumps(du_lieu_tom_tat, ensure_ascii=False)
 
-    session_id = session_repository.tao_phien_quet(
+    ma_phien = session_repository.tao_phien_quet(
         project_id=project_id,
-        total_score=total_score,
-        grade=grade,
-        summary=summary_json,
+        total_score=diem_tong,
+        grade=xep_hang,
+        summary=chuoi_tom_tat_json,
         status="completed",
     )
 
-    metric_update = {
-        "total_files": total_files,
+    chi_so_cap_nhat = {
+        "total_files": tong_so_tep,
         "total_loc": int(aggregated.get("total_loc", 0)),
         "total_issues": int(aggregated.get("total_issues_count", 0)),
-        "maintainability_index": criteria.get("complexity"),
+        "maintainability_index": diem_tieu_chi.get("complexity"),
         "pylint_score": pylint_data.get("score") or pylint_data.get("pylint_score"),
         "security_issues_count": (
-            severity_dist.get("Critical", 0) + severity_dist.get("High", 0)
+            phan_bo_muc_do.get("Critical", 0) + phan_bo_muc_do.get("High", 0)
         ),
-        "summary": summary_json,
+        "summary": chuoi_tom_tat_json,
     }
-    valid_metrics = {k: v for k, v in metric_update.items() if v is not None}
+    chi_so_hop_le = {khoa: gia_tri for khoa, gia_tri in chi_so_cap_nhat.items() if gia_tri is not None}
     session_repository.cap_nhat_ket_qua_phien(
-        session_id=session_id,
-        total_score=total_score,
-        grade=grade,
+        session_id=ma_phien,
+        total_score=diem_tong,
+        grade=xep_hang,
         status="completed",
-        metrics=valid_metrics,
+        metrics=chi_so_hop_le,
     )
 
-    db_issues = chuyen_doi_loi_sang_csdl(aggregated.get("all_issues", []))
-    if db_issues:
-        issue_repository.bulk_create_issues(session_id, db_issues)
+    danh_sach_loi_csdl = chuyen_doi_loi_sang_csdl(aggregated.get("all_issues", []))
+    if danh_sach_loi_csdl:
+        issue_repository.them_nhieu_loi(ma_phien, danh_sach_loi_csdl)
 
-    return session_id
+    return ma_phien

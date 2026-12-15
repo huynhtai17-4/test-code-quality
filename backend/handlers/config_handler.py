@@ -13,47 +13,47 @@ def xu_ly_lay_cau_hinh(data: dict[str, Any]) -> dict[str, Any]:
     Tùy chọn: active_only (bool, mặc định False).
     """
     try:
-        active_only = bool(data.get("active_only", False))
-        configs = config_repository.lay_tat_ca_cau_hinh(active_only=active_only)
-        return phan_hoi_thanh_cong(configs)
-    except Exception as exc:  # pylint: disable=broad-exception-caught
-        return phan_hoi_loi(f"Lỗi khi đọc cấu hình trọng số: {exc}")
+        chi_lay_dang_bat = bool(data.get("active_only", False))
+        danh_sach_cau_hinh = config_repository.lay_tat_ca_cau_hinh(active_only=chi_lay_dang_bat)
+        return phan_hoi_thanh_cong(danh_sach_cau_hinh)
+    except Exception as loi:  # pylint: disable=broad-exception-caught
+        return phan_hoi_loi(f"Lỗi khi đọc cấu hình trọng số: {loi}")
 
 
-def _doc_bang_trong_so(data: dict[str, Any]) -> dict[str, float]:
+def _doc_bang_trong_so(du_lieu: dict[str, Any]) -> dict[str, float]:
     """Trích xuất và kiểm tra tính hợp lệ của dữ liệu trọng số từ yêu cầu."""
-    weights_dict: dict[str, float] = {}
+    bang_trong_so: dict[str, float] = {}
 
-    if "weights" in data and isinstance(data["weights"], dict):
-        for key, val in data["weights"].items():
-            weight_float = float(val)
-            if weight_float < 0 or weight_float > 100:
-                raise ValueError(f"Trọng số của '{key}' phải từ 0 đến 100: {val}")
-            weights_dict[str(key).strip()] = weight_float
+    if "weights" in du_lieu and isinstance(du_lieu["weights"], dict):
+        for ma_tieu_chi, gia_tri in du_lieu["weights"].items():
+            trong_so_so_thuc = float(gia_tri)
+            if trong_so_so_thuc < 0 or trong_so_so_thuc > 100:
+                raise ValueError(f"Trọng số của '{ma_tieu_chi}' phải từ 0 đến 100: {gia_tri}")
+            bang_trong_so[str(ma_tieu_chi).strip()] = trong_so_so_thuc
 
-    elif "weights" in data and isinstance(data["weights"], list):
-        for item in data["weights"]:
-            if isinstance(item, dict):
-                key = str(item.get("metric_key") or item.get("criterion") or "").strip()
-                val = float(item.get("weight", 0.0))
-                if not key:
+    elif "weights" in du_lieu and isinstance(du_lieu["weights"], list):
+        for muc in du_lieu["weights"]:
+            if isinstance(muc, dict):
+                ma_tieu_chi = str(muc.get("metric_key") or muc.get("criterion") or "").strip()
+                gia_tri = float(muc.get("weight", 0.0))
+                if not ma_tieu_chi:
                     raise ValueError(
                         "Mỗi tiêu chí trong danh sách phải có tên (metric_key/criterion)"
                     )
-                if val < 0 or val > 100:
-                    raise ValueError(f"Trọng số của '{key}' phải từ 0 đến 100: {val}")
-                weights_dict[key] = val
+                if gia_tri < 0 or gia_tri > 100:
+                    raise ValueError(f"Trọng số của '{ma_tieu_chi}' phải từ 0 đến 100: {gia_tri}")
+                bang_trong_so[ma_tieu_chi] = gia_tri
 
-    elif ("metric_key" in data or "criterion" in data) and "weight" in data:
-        key = str(data.get("metric_key") or data.get("criterion") or "").strip()
-        val = float(data["weight"])
-        if not key:
+    elif ("metric_key" in du_lieu or "criterion" in du_lieu) and "weight" in du_lieu:
+        ma_tieu_chi = str(du_lieu.get("metric_key") or du_lieu.get("criterion") or "").strip()
+        gia_tri = float(du_lieu["weight"])
+        if not ma_tieu_chi:
             raise ValueError("Tên tiêu chí (metric_key / criterion) không được để trống")
-        if val < 0 or val > 100:
-            raise ValueError(f"Trọng số của '{key}' phải từ 0 đến 100: {val}")
-        weights_dict[key] = val
+        if gia_tri < 0 or gia_tri > 100:
+            raise ValueError(f"Trọng số của '{ma_tieu_chi}' phải từ 0 đến 100: {gia_tri}")
+        bang_trong_so[ma_tieu_chi] = gia_tri
 
-    return weights_dict
+    return bang_trong_so
 
 
 def xu_ly_cap_nhat_cau_hinh(data: dict[str, Any]) -> dict[str, Any]:
@@ -64,36 +64,36 @@ def xu_ly_cap_nhat_cau_hinh(data: dict[str, Any]) -> dict[str, Any]:
     - Cập nhật nhiều: {'weights': {key: weight, ...}} hoặc list các dict.
     """
     try:
-        weights_dict = _doc_bang_trong_so(data)
-        if not weights_dict:
+        bang_trong_so = _doc_bang_trong_so(data)
+        if not bang_trong_so:
             return phan_hoi_loi("Không tìm thấy dữ liệu trọng số hợp lệ cần cập nhật")
 
-        if len(weights_dict) == 1:
-            key, val = next(iter(weights_dict.items()))
-            updated = config_repository.cap_nhat_trong_so(key, val)
-            return phan_hoi_thanh_cong({"updated": updated, "updated_count": 1 if updated else 0})
+        if len(bang_trong_so) == 1:
+            ma_tieu_chi, gia_tri = next(iter(bang_trong_so.items()))
+            da_cap_nhat = config_repository.cap_nhat_trong_so(ma_tieu_chi, gia_tri)
+            return phan_hoi_thanh_cong({"updated": da_cap_nhat, "updated_count": 1 if da_cap_nhat else 0})
 
-        updated_count = config_repository.cap_nhat_nhieu_trong_so(weights_dict)
-        return phan_hoi_thanh_cong({"updated": updated_count > 0, "updated_count": updated_count})
-    except Exception as exc:  # pylint: disable=broad-exception-caught
-        return phan_hoi_loi(f"Lỗi khi cập nhật trọng số: {exc}")
+        so_luong_cap_nhat = config_repository.cap_nhat_nhieu_trong_so(bang_trong_so)
+        return phan_hoi_thanh_cong({"updated": so_luong_cap_nhat > 0, "updated_count": so_luong_cap_nhat})
+    except Exception as loi:  # pylint: disable=broad-exception-caught
+        return phan_hoi_loi(f"Lỗi khi cập nhật trọng số: {loi}")
 
 
 def xu_ly_cap_nhat_cau_hinh_ai(data: dict[str, Any]) -> dict[str, Any]:
     """Cập nhật cấu hình runtime cho dịch vụ AI (endpoint và model)."""
     try:
-        raw_endpoint = data.get("endpoint")
-        raw_model = data.get("model")
+        dia_chi_ai_tho = data.get("endpoint")
+        ten_mo_hinh_tho = data.get("model")
 
-        endpoint = str(raw_endpoint).strip() if raw_endpoint is not None else None
-        model = str(raw_model).strip() if raw_model is not None else None
+        dia_chi_ai = str(dia_chi_ai_tho).strip() if dia_chi_ai_tho is not None else None
+        ten_mo_hinh = str(ten_mo_hinh_tho).strip() if ten_mo_hinh_tho is not None else None
 
-        if not endpoint and not model:
+        if not dia_chi_ai and not ten_mo_hinh:
             return phan_hoi_loi("Cần cung cấp ít nhất một trường 'endpoint' hoặc 'model'")
 
-        updated_cfg = ai_service.cap_nhat_cau_hinh_ai(endpoint=endpoint, model=model)
-        return phan_hoi_thanh_cong(updated_cfg)
-    except ValueError as exc:
-        return phan_hoi_loi(str(exc))
-    except Exception as exc:  # pylint: disable=broad-exception-caught
-        return phan_hoi_loi(f"Lỗi khi cập nhật cấu hình AI: {exc}")
+        cau_hinh_moi = ai_service.cap_nhat_cau_hinh_ai(endpoint=dia_chi_ai, model=ten_mo_hinh)
+        return phan_hoi_thanh_cong(cau_hinh_moi)
+    except ValueError as loi:
+        return phan_hoi_loi(str(loi))
+    except Exception as loi:  # pylint: disable=broad-exception-caught
+        return phan_hoi_loi(f"Lỗi khi cập nhật cấu hình AI: {loi}")

@@ -26,40 +26,40 @@ async def giai_ma_xac_thuc_pow(
     target_path: str = "/api/v0/chat/completion",
 ) -> str:
     """Tạo và giải PoW Challenge cho đường dẫn API chỉ định."""
-    res = await client.post(
+    phan_hoi = await client.post(
         "https://chat.deepseek.com/api/v0/chat/create_pow_challenge",
         json={"target_path": target_path},
         headers=tao_headers_http(cfg),
         cookies=lay_cookies_http(cfg),
     )
-    res.raise_for_status()
-    data = res.json()
+    phan_hoi.raise_for_status()
+    du_lieu = phan_hoi.json()
 
-    raw_challenge = data.get("data", {}).get("biz_data", {}).get("challenge")
-    if not raw_challenge:
-        raise RuntimeError(f"DeepSeek PoW Error: Không nhận được challenge ({data})")
+    thu_thach_tho = du_lieu.get("data", {}).get("biz_data", {}).get("challenge")
+    if not thu_thach_tho:
+        raise RuntimeError(f"DeepSeek PoW Error: Không nhận được challenge ({du_lieu})")
 
-    algorithm = raw_challenge.get("algorithm")
-    if algorithm != "DeepSeekHashV1":
-        raise RuntimeError(f"Thuật toán PoW không hỗ trợ: {algorithm}")
+    thuat_toan = thu_thach_tho.get("algorithm")
+    if thuat_toan != "DeepSeekHashV1":
+        raise RuntimeError(f"Thuật toán PoW không hỗ trợ: {thuat_toan}")
 
-    challenge_obj = Challenge(
-        algorithm=algorithm,
-        challenge=raw_challenge["challenge"],
-        salt=raw_challenge["salt"],
-        signature=raw_challenge["signature"],
-        difficulty=raw_challenge["difficulty"],
-        expire_at=raw_challenge["expire_at"],
+    doi_tuong_thu_thach = Challenge(
+        algorithm=thuat_toan,
+        challenge=thu_thach_tho["challenge"],
+        salt=thu_thach_tho["salt"],
+        signature=thu_thach_tho["signature"],
+        difficulty=thu_thach_tho["difficulty"],
+        expire_at=thu_thach_tho["expire_at"],
     )
 
-    pow_obj = {
-        "algorithm": algorithm,
-        "challenge": raw_challenge["challenge"],
-        "salt": raw_challenge["salt"],
-        "answer": int(solver.solve(challenge_obj).answer),
-        "signature": raw_challenge["signature"],
+    du_lieu_pow = {
+        "algorithm": thuat_toan,
+        "challenge": thu_thach_tho["challenge"],
+        "salt": thu_thach_tho["salt"],
+        "answer": int(solver.solve(doi_tuong_thu_thach).answer),
+        "signature": thu_thach_tho["signature"],
         "target_path": target_path,
     }
 
-    compact_json = json.dumps(pow_obj, separators=(",", ":"), ensure_ascii=False)
-    return base64.b64encode(compact_json.encode("utf-8")).decode("ascii")
+    chuoi_json_gon = json.dumps(du_lieu_pow, separators=(",", ":"), ensure_ascii=False)
+    return base64.b64encode(chuoi_json_gon.encode("utf-8")).decode("ascii")

@@ -1,62 +1,25 @@
-"""Module quản lý kết nối cơ sở dữ liệu MySQL qua Connection Pool."""
+"""Module quản lý kết nối cơ sở dữ liệu MySQL trực tiếp qua mysql.connector.connect."""
 
 from __future__ import annotations
 
-import logging
-import threading
 from contextlib import contextmanager
 from typing import Any, Generator
 
 import mysql.connector
 from mysql.connector import errorcode
-from mysql.connector.pooling import MySQLConnectionPool
 
 from backend.config import DB_CONFIG
-from backend.data.database.migrations import chay_cap_nhat_csdl
-
-logger = logging.getLogger(__name__)
-
-POOL_SIZE: int = 5
-POOL_NAME: str = "code_quality_pool"
-
-_POOL_LOCK = threading.Lock()
-_POOL_STATE: dict[str, Any] = {"pool": None}
-_MYSQL_MIGRATED: bool = False
-
-
-def lay_pool_ket_noi() -> MySQLConnectionPool:
-    """Khởi tạo hoặc trả về MySQLConnectionPool hiện có cho MySQL."""
-    pool = _POOL_STATE["pool"]
-    if pool is None:
-        with _POOL_LOCK:
-            pool = _POOL_STATE["pool"]
-            if pool is None:
-                pool = MySQLConnectionPool(
-                    pool_name=POOL_NAME,
-                    pool_size=POOL_SIZE,
-                    pool_reset_session=True,
-                    **DB_CONFIG,
-                )
-                _POOL_STATE["pool"] = pool
-    return pool
 
 
 @contextmanager
 def lay_ket_noi_mysql() -> Generator[Any, None, None]:
-    """Context manager cung cấp kết nối MySQL an toàn theo luồng từ Connection Pool."""
-    global _MYSQL_MIGRATED  # pylint: disable=global-statement
+    """Context manager mở kết nối MySQL trực tiếp và tự động đóng sau khi dùng xong."""
     conn = None
     try:
-        pool = lay_pool_ket_noi()
-        conn = pool.get_connection()
-        if not _MYSQL_MIGRATED:
-            with _POOL_LOCK:
-                if not _MYSQL_MIGRATED:
-                    chay_cap_nhat_csdl(conn=conn)
-                    _MYSQL_MIGRATED = True
+        conn = mysql.connector.connect(**DB_CONFIG)
         yield conn
     finally:
-        if conn is not None:
+        if conn is not None and conn.is_connected():
             conn.close()
 
 
@@ -88,25 +51,20 @@ def kiem_tra_ket_noi_mysql() -> bool:
     print("[*] Kiểm tra kết nối CSDL (MYSQL):")
     print(f"    - Host: {target_host}:{target_port} | User: {target_user} | DB: {target_db}")
 
-    conn = None
     try:
-        conn = mysql.connector.connect(**DB_CONFIG)
-        if not conn.is_connected():
-            print("[-] Không thể thiết lập kết nối tới MySQL Server.")
-            return False
+        with lay_ket_noi_mysql() as conn:
+            if not conn.is_connected():
+                print("[-] Không thể thiết lập kết nối tới MySQL Server.")
+                return False
 
-        cursor = conn.cursor()
-        try:
-            cursor.execute("SELECT DATABASE(), VERSION();")
-            current_db, full_version = cursor.fetchone()
-        finally:
-            cursor.close()
+            cursor = conn.cursor()
+            try:
+                cursor.execute("SELECT DATABASE(), VERSION();")
+                current_db, full_version = cursor.fetchone()
+            finally:
+                cursor.close()
 
-        print(f"[+] Kết nối MySQL thành công! (Version: {full_version}, DB: {current_db})")
-        pool = lay_pool_ket_noi()
-        with lay_ket_noi_mysql() as pool_conn:
-            if pool_conn.is_connected():
-                print(f"[+] Pool '{pool.pool_name}' sẵn sàng (kích thước: {POOL_SIZE}).")
+            print(f"[+] Kết nối MySQL thành công! (Version: {full_version}, DB: {current_db})")
         return True
     except (mysql.connector.Error, RuntimeError, OSError) as exc:
         if isinstance(exc, mysql.connector.Error):
@@ -114,6 +72,3 @@ def kiem_tra_ket_noi_mysql() -> bool:
         else:
             print(f"[-] Lỗi kiểm tra kết nối MySQL: {exc}")
         return False
-    finally:
-        if conn is not None and conn.is_connected():
-            conn.close()

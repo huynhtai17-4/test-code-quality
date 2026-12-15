@@ -27,25 +27,25 @@ def giai_nen_zip_an_toan(zip_path: str | Path, extract_to: str | Path) -> Path:
         ValueError: Nếu phát hiện tệp con có đường dẫn thoát ra ngoài extract_to.
         FileNotFoundError: Nếu file zip không tồn tại.
     """
-    zip_file_path = Path(zip_path).resolve()
-    if not zip_file_path.exists():
+    duong_dan_zip = Path(zip_path).resolve()
+    if not duong_dan_zip.exists():
         raise FileNotFoundError(f"Không tìm thấy file zip: {zip_path}")
 
-    dest_dir = Path(extract_to).resolve()
-    dest_dir.mkdir(parents=True, exist_ok=True)
+    thu_muc_dich = Path(extract_to).resolve()
+    thu_muc_dich.mkdir(parents=True, exist_ok=True)
 
-    with zipfile.ZipFile(zip_file_path, "r") as archive:
-        for member in archive.infolist():
+    with zipfile.ZipFile(duong_dan_zip, "r") as kho_luu_tru:
+        for thanh_phan in kho_luu_tru.infolist():
             # Kiểm tra đường dẫn tuyệt đối của từng file con
-            target_file = (dest_dir / member.filename).resolve()
-            if not target_file.is_relative_to(dest_dir):
+            tep_dich = (thu_muc_dich / thanh_phan.filename).resolve()
+            if not tep_dich.is_relative_to(thu_muc_dich):
                 raise ValueError(
-                    f"Phát hiện nguy cơ tấn công Zip Slip! File '{member.filename}' "
-                    f"nằm ngoài thư mục đích: {dest_dir}"
+                    f"Phát hiện nguy cơ tấn công Zip Slip! File '{thanh_phan.filename}' "
+                    f"nằm ngoài thư mục đích: {thu_muc_dich}"
                 )
-        archive.extractall(dest_dir)
+        kho_luu_tru.extractall(thu_muc_dich)
 
-    return dest_dir
+    return thu_muc_dich
 
 
 def tai_kho_git(
@@ -64,34 +64,34 @@ def tai_kho_git(
     Returns:
         Path: Đường dẫn thư mục đã clone thành công.
     """
-    target_path = Path(target_dir).resolve()
-    target_path.mkdir(parents=True, exist_ok=True)
+    duong_dan_dich = Path(target_dir).resolve()
+    duong_dan_dich.mkdir(parents=True, exist_ok=True)
 
-    git_exec = shutil.which("git")
-    if not git_exec:
+    lenh_git = shutil.which("git")
+    if not lenh_git:
         raise FileNotFoundError("Không tìm thấy lệnh git trên hệ thống (vui lòng cài đặt Git).")
 
-    clean_url = str(repo_url).strip()
-    cmd = [git_exec, "clone", "--depth", "1", clean_url, str(target_path)]
+    url_sach = str(repo_url).strip()
+    cau_lenh = [lenh_git, "clone", "--depth", "1", url_sach, str(duong_dan_dich)]
 
     try:
-        process = subprocess.run(  # nosec B603
-            cmd,
+        tien_trinh = subprocess.run(  # nosec B603
+            cau_lenh,
             capture_output=True,
             text=True,
             timeout=timeout_seconds,
             check=False,
             shell=False,
         )
-        if process.returncode != 0:
-            stderr_msg = (process.stderr or process.stdout or "").strip()
-            raise RuntimeError(f"Lỗi khi clone Git repository ({clean_url}): {stderr_msg}")
-    except subprocess.TimeoutExpired as exc:
+        if tien_trinh.returncode != 0:
+            thong_bao_loi = (tien_trinh.stderr or tien_trinh.stdout or "").strip()
+            raise RuntimeError(f"Lỗi khi clone Git repository ({url_sach}): {thong_bao_loi}")
+    except subprocess.TimeoutExpired as loi:
         raise TimeoutError(
-            f"Quá thời gian ({timeout_seconds}s) khi clone Git repository: {clean_url}"
-        ) from exc
+            f"Quá thời gian ({timeout_seconds}s) khi clone Git repository: {url_sach}"
+        ) from loi
 
-    return target_path
+    return duong_dan_dich
 
 
 def don_dep_thu_muc_tam(target_dir: str | Path) -> None:
@@ -100,85 +100,85 @@ def don_dep_thu_muc_tam(target_dir: str | Path) -> None:
 
     Tự động gỡ bỏ thuộc tính read-only để tránh lỗi xung đột trên Windows (đặc biệt thư mục .git).
     """
-    path = Path(target_dir).resolve()
-    if not path.exists():
+    duong_dan = Path(target_dir).resolve()
+    if not duong_dan.exists():
         return
 
     # Gỡ thuộc tính read-only trên Windows
-    for root, dirs, files in os.walk(path):
-        for fname in files:
-            full_file = os.path.join(root, fname)
+    for thu_muc_goc, cac_thu_muc, cac_tep in os.walk(duong_dan):
+        for ten_tep in cac_tep:
+            tep_day_du = os.path.join(thu_muc_goc, ten_tep)
             try:
-                os.chmod(full_file, stat.S_IWRITE)
+                os.chmod(tep_day_du, stat.S_IWRITE)
             except OSError:
                 pass
-        for dname in dirs:
-            full_dir = os.path.join(root, dname)
+        for ten_thu_muc in cac_thu_muc:
+            thu_muc_day_du = os.path.join(thu_muc_goc, ten_thu_muc)
             try:
-                os.chmod(full_dir, stat.S_IWRITE)
+                os.chmod(thu_muc_day_du, stat.S_IWRITE)
             except OSError:
                 pass
 
     try:
-        shutil.rmtree(path, ignore_errors=True)
+        shutil.rmtree(duong_dan, ignore_errors=True)
     except OSError:
         pass
 
 
-def _chuan_bi_thu_muc_cuc_bo(source_path: str) -> dict[str, Any]:
+def _chuan_bi_thu_muc_cuc_bo(duong_dan_nguon: str) -> dict[str, Any]:
     """Xử lý nạp mã nguồn từ thư mục cục bộ có sẵn."""
-    local_path = Path(source_path).resolve()
-    if not local_path.exists():
+    duong_dan_cuc_bo = Path(duong_dan_nguon).resolve()
+    if not duong_dan_cuc_bo.exists():
         return {
             "status": "error",
-            "message": f"Thư mục cục bộ không tồn tại: {source_path}",
+            "message": f"Thư mục cục bộ không tồn tại: {duong_dan_nguon}",
         }
-    if not local_path.is_dir():
+    if not duong_dan_cuc_bo.is_dir():
         return {
             "status": "error",
-            "message": f"Đường dẫn không phải là thư mục: {source_path}",
+            "message": f"Đường dẫn không phải là thư mục: {duong_dan_nguon}",
         }
     return {
         "status": "ok",
-        "working_dir": str(local_path),
+        "working_dir": str(duong_dan_cuc_bo),
         "cleanup_needed": False,
     }
 
 
-def _chuan_bi_ma_nguon_zip(zip_path: str, ws_root: Path) -> dict[str, Any]:
+def _chuan_bi_ma_nguon_zip(duong_dan_zip: str, goc_lam_viec: Path) -> dict[str, Any]:
     """Xử lý giải nén file zip vào workspace tạm."""
-    zip_file = Path(zip_path).resolve()
-    if not zip_file.exists():
-        return {"status": "error", "message": f"File zip không tồn tại: {zip_path}"}
-    if not zip_file.is_file():
-        return {"status": "error", "message": f"Đường dẫn không phải là file zip: {zip_path}"}
+    tep_zip = Path(duong_dan_zip).resolve()
+    if not tep_zip.exists():
+        return {"status": "error", "message": f"File zip không tồn tại: {duong_dan_zip}"}
+    if not tep_zip.is_file():
+        return {"status": "error", "message": f"Đường dẫn không phải là file zip: {duong_dan_zip}"}
 
-    target_ws = ws_root / f"zip_{uuid.uuid4().hex[:10]}"
+    thu_muc_tam = goc_lam_viec / f"zip_{uuid.uuid4().hex[:10]}"
     try:
-        extracted_dir = giai_nen_zip_an_toan(zip_file, target_ws)
+        thu_muc_giai_nen = giai_nen_zip_an_toan(tep_zip, thu_muc_tam)
         return {
             "status": "ok",
-            "working_dir": str(extracted_dir),
+            "working_dir": str(thu_muc_giai_nen),
             "cleanup_needed": True,
         }
-    except Exception as exc:  # pylint: disable=broad-exception-caught
-        don_dep_thu_muc_tam(target_ws)
-        return {"status": "error", "message": f"Lỗi giải nén file zip: {exc}"}
+    except Exception as loi:  # pylint: disable=broad-exception-caught
+        don_dep_thu_muc_tam(thu_muc_tam)
+        return {"status": "error", "message": f"Lỗi giải nén file zip: {loi}"}
 
 
-def _chuan_bi_ma_nguon_github(repo_url: str, ws_root: Path) -> dict[str, Any]:
+def _chuan_bi_ma_nguon_github(url_kho: str, goc_lam_viec: Path) -> dict[str, Any]:
     """Xử lý clone repository GitHub vào workspace tạm."""
-    target_ws = ws_root / f"git_{uuid.uuid4().hex[:10]}"
+    thu_muc_tam = goc_lam_viec / f"git_{uuid.uuid4().hex[:10]}"
     try:
-        cloned_dir = tai_kho_git(repo_url, target_ws)
+        thu_muc_clone = tai_kho_git(url_kho, thu_muc_tam)
         return {
             "status": "ok",
-            "working_dir": str(cloned_dir),
+            "working_dir": str(thu_muc_clone),
             "cleanup_needed": True,
         }
-    except Exception as exc:  # pylint: disable=broad-exception-caught
-        don_dep_thu_muc_tam(target_ws)
-        return {"status": "error", "message": f"Lỗi clone Git repository: {exc}"}
+    except Exception as loi:  # pylint: disable=broad-exception-caught
+        don_dep_thu_muc_tam(thu_muc_tam)
+        return {"status": "error", "message": f"Lỗi clone Git repository: {loi}"}
 
 
 def chuan_bi_ma_nguon(
@@ -198,16 +198,16 @@ def chuan_bi_ma_nguon(
         dict: {"status": "ok", "working_dir": str, "cleanup_needed": bool}
         hoặc: {"status": "error", "message": str}
     """
-    ws_root = Path(workspace_root).resolve() if workspace_root else DEFAULT_WORKSPACE_ROOT
-    ws_root.mkdir(parents=True, exist_ok=True)
+    goc_lam_viec = Path(workspace_root).resolve() if workspace_root else DEFAULT_WORKSPACE_ROOT
+    goc_lam_viec.mkdir(parents=True, exist_ok=True)
 
-    normalized_type = str(source_type).strip().lower()
-    if normalized_type == "local_dir":
+    loai_nguon_chuan = str(source_type).strip().lower()
+    if loai_nguon_chuan == "local_dir":
         return _chuan_bi_thu_muc_cuc_bo(source_path)
-    if normalized_type == "zip":
-        return _chuan_bi_ma_nguon_zip(source_path, ws_root)
-    if normalized_type == "github":
-        return _chuan_bi_ma_nguon_github(source_path, ws_root)
+    if loai_nguon_chuan == "zip":
+        return _chuan_bi_ma_nguon_zip(source_path, goc_lam_viec)
+    if loai_nguon_chuan == "github":
+        return _chuan_bi_ma_nguon_github(source_path, goc_lam_viec)
 
     return {
         "status": "error",
