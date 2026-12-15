@@ -8,7 +8,7 @@ from types import TracebackType
 from typing import Any
 
 from frontend import config as frontend_config
-from frontend.data.api import protocol
+from frontend.network import protocol
 
 logger = logging.getLogger(__name__)
 

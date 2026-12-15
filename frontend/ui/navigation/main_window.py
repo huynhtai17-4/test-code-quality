@@ -15,7 +15,7 @@ from PyQt6.QtWidgets import (  # pylint: disable=no-name-in-module
 )
 
 from frontend import config
-from frontend.data.api import api_service
+from frontend.network import api_service
 from frontend.data.repository.workers.request_worker import RequestWorker
 from frontend.ui import theme
 from frontend.ui.navigation.sidebar import SidebarWidget
@@ -34,6 +34,9 @@ class MainWindow(QMainWindow):  # pylint: disable=too-many-instance-attributes
         super().__init__(parent)
         self.current_project: dict[str, Any] | None = None
         self._ping_worker: RequestWorker | None = None
+        self._lich_su_can_lam_moi: bool = False
+        self._loi_can_lam_moi: bool = False
+        self._du_an_can_lam_moi: bool = False
 
         self.sidebar = SidebarWidget(self)
         self.stack = QStackedWidget(self)
@@ -120,6 +123,12 @@ class MainWindow(QMainWindow):  # pylint: disable=too-many-instance-attributes
             else None
         )
 
+    def _ten_du_an_hien_tai(self) -> str | None:
+        """Trả về tên dự án hiện tại sau khi chuẩn hóa khoảng trắng."""
+        ten_tho = self.current_project.get("name") if self.current_project else None
+        ten_sach = str(ten_tho).strip() if ten_tho is not None else ""
+        return ten_sach or None
+
     def chuyen_man_hinh(self, index: int) -> None:
         """Chuyển màn hình trong QStackedWidget và đồng bộ trạng thái Sidebar."""
         if not 0 <= index < self.stack.count():
@@ -127,20 +136,30 @@ class MainWindow(QMainWindow):  # pylint: disable=too-many-instance-attributes
         self.stack.setCurrentIndex(index)
         self.sidebar.set_active_tab(index)
 
-        # Tự động nạp danh sách lỗi (tab 2) hoặc lịch sử quét (tab 3) khi chuyển màn hình
-        if index == 2:
+        # Tự động nạp lại dữ liệu khi chuyển tab hoặc sau khi có phiên phân tích mới
+        if index == 0 and self._du_an_can_lam_moi:
+            self._du_an_can_lam_moi = False
+            self.projects_view.tai_danh_sach_du_an()
+        elif index == 2:
             ma_phien_dich = self._xac_dinh_ma_phien_dich()
-            if ma_phien_dich and self.issues_view.session_id != ma_phien_dich:
+            if ma_phien_dich and (
+                self.issues_view.session_id != ma_phien_dich or self._loi_can_lam_moi
+            ):
+                self._loi_can_lam_moi = False
                 self.issues_view.tai_danh_sach_loi_phien(ma_phien_dich)
         elif index == 3 and self.current_project and "id" in self.current_project:
             ma_du_an = int(self.current_project["id"])
-            if self.history_view.project_id != ma_du_an:
-                self.history_view.tai_lich_su_du_an(ma_du_an)
+            if self.history_view.project_id != ma_du_an or self._lich_su_can_lam_moi:
+                self._lich_su_can_lam_moi = False
+                self.history_view.tai_lich_su_du_an(ma_du_an, self._ten_du_an_hien_tai())
 
     def _khi_phan_tich_hoan_tat(self, du_lieu: dict[str, Any]) -> None:
-        """Cập nhật latest_session cho dự án hiện tại khi phân tích hoàn tất."""
+        """Cập nhật latest_session và đánh dấu các tab phụ thuộc cần làm mới."""
         if self.current_project:
             self.current_project["latest_session"] = du_lieu
+        self._lich_su_can_lam_moi = True
+        self._loi_can_lam_moi = True
+        self._du_an_can_lam_moi = True
 
     def _khi_cau_hinh_may_chu_doi(self, may_chu: str, cong: int) -> None:
         """Cập nhật địa chỉ máy chủ trên giao diện và kiểm tra lại kết nối."""
@@ -151,8 +170,17 @@ class MainWindow(QMainWindow):  # pylint: disable=too-many-instance-attributes
 
     def dat_du_an_hien_tai(self, project: dict[str, Any] | None) -> None:
         """Cập nhật dự án đang hoạt động và hiển thị trên thanh trạng thái."""
+        ma_cu = (
+            int(self.current_project["id"])
+            if self.current_project and "id" in self.current_project
+            else None
+        )
+        ma_moi = int(project["id"]) if project and "id" in project else None
+        if ma_cu != ma_moi:
+            self._lich_su_can_lam_moi = False
+            self._loi_can_lam_moi = False
         self.current_project = project
-        ten = project.get("name") if project else None
+        ten = self._ten_du_an_hien_tai()
         self.lbl_current_project.setText(f"Dự án: {ten}" if ten else "Dự án: [Chưa chọn]")
 
     def mo_man_hinh_phan_tich(self, project: dict[str, Any]) -> None:
@@ -163,6 +191,7 @@ class MainWindow(QMainWindow):  # pylint: disable=too-many-instance-attributes
 
     def mo_man_hinh_loi(self, session_id: int) -> None:
         """Chuyển sang tab Lỗi phát hiện và nạp danh sách lỗi của phiên."""
+        self._loi_can_lam_moi = False
         self.chuyen_man_hinh(2)
         self.issues_view.tai_danh_sach_loi_phien(session_id)
 
@@ -170,12 +199,14 @@ class MainWindow(QMainWindow):  # pylint: disable=too-many-instance-attributes
         """Làm mới dữ liệu cho màn hình đang hiển thị."""
         chi_so = self.stack.currentIndex()
         if chi_so == 0:
+            self._du_an_can_lam_moi = False
             self.projects_view.tai_danh_sach_du_an()
         elif chi_so == 1 and self.current_project:
             self.analysis_view.dat_du_an_phan_tich(self.current_project)
         elif chi_so == 2:
             ma_phien = self.issues_view.session_id or self._xac_dinh_ma_phien_dich()
             if ma_phien:
+                self._loi_can_lam_moi = False
                 self.issues_view.tai_danh_sach_loi_phien(int(ma_phien))
         elif chi_so == 3:
             ma_du_an = self.history_view.project_id or (
@@ -184,7 +215,13 @@ class MainWindow(QMainWindow):  # pylint: disable=too-many-instance-attributes
                 else None
             )
             if ma_du_an:
-                self.history_view.tai_lich_su_du_an(ma_du_an)
+                ten_du_an = (
+                    self._ten_du_an_hien_tai()
+                    if self.current_project and self.current_project.get("id") == ma_du_an
+                    else None
+                )
+                self._lich_su_can_lam_moi = False
+                self.history_view.tai_lich_su_du_an(ma_du_an, ten_du_an)
         elif chi_so == 4:
             self.settings_view.tai_cau_hinh_hien_tai()
         self._hien_thi_thong_bao_trang_thai("Đang làm mới dữ liệu...")

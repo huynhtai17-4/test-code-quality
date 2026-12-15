@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from frontend.data.api import api_service
+from frontend.network import api_service
 
 
 class ProjectRepository:

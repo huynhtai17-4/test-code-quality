@@ -58,12 +58,25 @@ CANONICAL_CONFIG_MAP: dict[str, tuple[str, float, str]] = {
 CANONICAL_KEYS: tuple[str, ...] = tuple(muc[0] for muc in CANONICAL_SCORING_CONFIGS)
 
 _DDL_THEM_COT_ISSUES_MYSQL: dict[str, str] = {
-    "code_snippet": "ALTER TABLE issues ADD COLUMN code_snippet TEXT NULL;",
-    "remediation": "ALTER TABLE issues ADD COLUMN remediation TEXT NULL;",
-    "ai_analysis": "ALTER TABLE issues ADD COLUMN ai_analysis TEXT NULL;",
+    "code_snippet": "ALTER TABLE issues ADD COLUMN code_snippet MEDIUMTEXT NULL;",
+    "remediation": "ALTER TABLE issues ADD COLUMN remediation MEDIUMTEXT NULL;",
+    "ai_analysis": "ALTER TABLE issues ADD COLUMN ai_analysis MEDIUMTEXT NULL;",
     "ai_triage": "ALTER TABLE issues ADD COLUMN ai_triage VARCHAR(50) NULL;",
-    "ai_patch": "ALTER TABLE issues ADD COLUMN ai_patch TEXT NULL;",
+    "ai_patch": "ALTER TABLE issues ADD COLUMN ai_patch MEDIUMTEXT NULL;",
 }
+
+_DDL_NANG_CAP_KICH_THUOC_COT: tuple[tuple[str, str, str], ...] = (
+    (
+        "analysis_sessions",
+        "summary",
+        "ALTER TABLE analysis_sessions MODIFY COLUMN summary LONGTEXT NULL;",
+    ),
+    ("issues", "message", "ALTER TABLE issues MODIFY COLUMN message MEDIUMTEXT NOT NULL;"),
+    ("issues", "code_snippet", "ALTER TABLE issues MODIFY COLUMN code_snippet MEDIUMTEXT NULL;"),
+    ("issues", "remediation", "ALTER TABLE issues MODIFY COLUMN remediation MEDIUMTEXT NULL;"),
+    ("issues", "ai_analysis", "ALTER TABLE issues MODIFY COLUMN ai_analysis MEDIUMTEXT NULL;"),
+    ("issues", "ai_patch", "ALTER TABLE issues MODIFY COLUMN ai_patch MEDIUMTEXT NULL;"),
+)
 
 _SQL_XOA_CAU_HINH_CU = (
     "DELETE FROM scoring_config "
@@ -181,6 +194,25 @@ def _cap_nhat_bang_cau_hinh_diem(cursor: Any) -> None:
         _cap_nhat_cau_hinh_chuan(cursor, khoa, trong_so_dich[khoa])
 
 
+def _nang_cap_kieu_cot_van_ban_dai(cursor: Any) -> None:
+    """Nâng cấp các cột lưu chuỗi JSON/trích đoạn dài từ TEXT lên MEDIUMTEXT/LONGTEXT."""
+    kieu_theo_bang: dict[str, dict[str, str]] = {}
+    for bang in ("analysis_sessions", "issues"):
+        cursor.execute(f"SHOW COLUMNS FROM {bang};")
+        kieu_theo_bang[bang] = {str(dong[0]): str(dong[1]).lower() for dong in cursor.fetchall()}
+
+    for bang, cot, cau_lenh_sua in _DDL_NANG_CAP_KICH_THUOC_COT:
+        kieu_hien_tai = kieu_theo_bang.get(bang, {}).get(cot, "")
+        if not kieu_hien_tai:
+            continue
+        kieu_muc_tieu = "longtext" if "LONGTEXT" in cau_lenh_sua else "mediumtext"
+        if kieu_hien_tai != kieu_muc_tieu and not (
+            kieu_muc_tieu == "mediumtext" and kieu_hien_tai == "longtext"
+        ):
+            logger.info("Di trú bảng %s: nâng cấp cột '%s' (%s -> %s)", bang, cot, kieu_hien_tai, kieu_muc_tieu)
+            cursor.execute(cau_lenh_sua)
+
+
 def chay_cap_nhat_csdl(conn: Any = None) -> None:
     """Thực thi an toàn toàn bộ bước di trú lược đồ MySQL (idempotent).
 
@@ -191,6 +223,7 @@ def chay_cap_nhat_csdl(conn: Any = None) -> None:
         cursor = conn.cursor()
         try:
             _bo_sung_cot_thieu_bang_issues(cursor)
+            _nang_cap_kieu_cot_van_ban_dai(cursor)
             _cap_nhat_bang_cau_hinh_diem(cursor)
             conn.commit()
         except Exception:

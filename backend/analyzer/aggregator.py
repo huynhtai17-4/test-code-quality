@@ -52,12 +52,23 @@ def _chuan_hoa_danh_sach_loi(
                 "tool": str(muc.get("tool", "unknown")),
                 "severity": muc_do_chuan,
                 "message": str(muc.get("message", "")),
-                "test_id": str(muc.get("test_id", "")),
+                "test_id": str(muc.get("test_id") or muc.get("rule_code") or ""),
+                "category": str(muc.get("category") or ""),
                 "remediation": huong_dan_sua,
                 "code_snippet": doan_ma,
             })
 
-    cac_cot = ["file", "line", "tool", "severity", "message", "test_id", "remediation", "code_snippet"]
+    cac_cot = [
+        "file",
+        "line",
+        "tool",
+        "severity",
+        "message",
+        "test_id",
+        "category",
+        "remediation",
+        "code_snippet",
+    ]
     if not danh_sach_dong:
         return pd.DataFrame(columns=cac_cot)
     return pd.DataFrame(danh_sach_dong, columns=cac_cot)
@@ -73,27 +84,51 @@ def _thong_ke_phan_bo_muc_do(bang_loi: pd.DataFrame) -> dict[str, int]:
     return bo_dem
 
 
-def _trich_xuat_bang_chi_so_radon(du_lieu_radon: dict[str, Any]) -> pd.DataFrame:
-    """Trích xuất thông tin chỉ số cc và mi từ kết quả Radon thành DataFrame."""
+def _trich_xuat_dong_chi_so_tep(
+    du_lieu_tep: dict[str, Any] | None,
+    tep_da_co: set[str],
+) -> list[dict[str, Any]]:
+    """Trích xuất danh sách bản ghi cc/mi từ trường files của một scanner và chống trùng lặp."""
+    if not du_lieu_tep or not isinstance(du_lieu_tep, dict):
+        return []
+
     cac_dong: list[dict[str, Any]] = []
-    thong_tin_tep = du_lieu_radon.get("files")
+    thong_tin_tep = du_lieu_tep.get("files")
 
     if isinstance(thong_tin_tep, list):
         for muc in thong_tin_tep:
-            if isinstance(muc, dict) and "file" in muc:
-                cac_dong.append({
-                    "file": str(muc["file"]).replace("\\", "/"),
-                    "cc": muc.get("cc") or muc.get("complexity"),
-                    "mi": muc.get("mi") or muc.get("maintainability_index"),
-                })
+            if not isinstance(muc, dict) or "file" not in muc:
+                continue
+            ten_tep = str(muc["file"]).replace("\\", "/")
+            if not ten_tep or ten_tep in tep_da_co:
+                continue
+            tep_da_co.add(ten_tep)
+            cc_val = muc.get("cc") if muc.get("cc") is not None else muc.get("complexity")
+            mi_val = muc.get("mi") if muc.get("mi") is not None else muc.get("maintainability_index")
+            cac_dong.append({"file": ten_tep, "cc": cc_val, "mi": mi_val})
     elif isinstance(thong_tin_tep, dict):
-        for ten_tep, chi_so in thong_tin_tep.items():
-            if isinstance(chi_so, dict):
-                cac_dong.append({
-                    "file": str(ten_tep).replace("\\", "/"),
-                    "cc": chi_so.get("cc") or chi_so.get("complexity"),
-                    "mi": chi_so.get("mi") or chi_so.get("maintainability_index"),
-                })
+        for ten_tep_tho, chi_so in thong_tin_tep.items():
+            if not isinstance(chi_so, dict):
+                continue
+            ten_tep = str(ten_tep_tho).replace("\\", "/")
+            if not ten_tep or ten_tep in tep_da_co:
+                continue
+            tep_da_co.add(ten_tep)
+            cc_val = chi_so.get("cc") if chi_so.get("cc") is not None else chi_so.get("complexity")
+            mi_val = chi_so.get("mi") if chi_so.get("mi") is not None else chi_so.get("maintainability_index")
+            cac_dong.append({"file": ten_tep, "cc": cc_val, "mi": mi_val})
+
+    return cac_dong
+
+
+def _trich_xuat_bang_chi_so_radon(
+    du_lieu_radon: dict[str, Any],
+    du_lieu_da_ngon_ngu: dict[str, Any] | None = None,
+) -> pd.DataFrame:
+    """Trích xuất và gộp chỉ số cc và mi từ Radon và bộ quét đa ngôn ngữ thành DataFrame."""
+    tep_da_co: set[str] = set()
+    cac_dong = _trich_xuat_dong_chi_so_tep(du_lieu_radon, tep_da_co)
+    cac_dong.extend(_trich_xuat_dong_chi_so_tep(du_lieu_da_ngon_ngu, tep_da_co))
 
     if not cac_dong:
         return pd.DataFrame(columns=["file", "cc", "mi"])
@@ -157,7 +192,7 @@ def _tong_hop_loi_theo_tep(
     return _lam_sach_ban_ghi_pandas(bang_sap_xep), _lam_sach_ban_ghi_pandas(top_5_rui_ro)
 
 
-def tong_hop_ket_qua_phan_tich(
+def tong_hop_ket_qua_phan_tich(  # pylint: disable=too-many-arguments,too-many-positional-arguments
     radon_data: dict[str, Any],
     pylint_data: dict[str, Any],
     bandit_data: dict[str, Any],
@@ -166,6 +201,7 @@ def tong_hop_ket_qua_phan_tich(
     flake8_data: dict[str, Any] | None = None,
     malware_data: dict[str, Any] | None = None,
     working_dir: Path | str | None = None,
+    multi_lang_data: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Hợp nhất và phân tích kết quả từ các module phân tích bằng Pandas.
 
@@ -178,35 +214,36 @@ def tong_hop_ket_qua_phan_tich(
         flake8_data: Kết quả phân tích phong cách PEP 8 từ Flake8 (tùy chọn).
         malware_data: Kết quả quét mã độc AST tĩnh (tùy chọn).
         working_dir: Thư mục nguồn để trích xuất code snippet (tùy chọn).
+        multi_lang_data: Kết quả quét mã nguồn đa ngôn ngữ (tùy chọn).
 
     Returns:
         dict tổng hợp thống kê mức độ nghiêm trọng, file summary và top rủi ro.
     """
     cac_danh_sach_loi = [
-        pylint_data.get("issues", []),
-        bandit_data.get("issues", []),
-        audit_data.get("issues", []),
-        health_data.get("issues", []),
-        radon_data.get("issues", []),
+        nguon.get("issues", [])
+        for nguon in (
+            pylint_data,
+            bandit_data,
+            audit_data,
+            health_data,
+            radon_data,
+            flake8_data,
+            malware_data,
+            multi_lang_data,
+        )
+        if isinstance(nguon, dict)
     ]
-    if flake8_data and isinstance(flake8_data, dict):
-        cac_danh_sach_loi.append(flake8_data.get("issues", []))
-    if malware_data and isinstance(malware_data, dict):
-        cac_danh_sach_loi.append(malware_data.get("issues", []))
 
     bang_loi = _chuan_hoa_danh_sach_loi(*cac_danh_sach_loi, thu_muc_lam_viec=working_dir)
-
-    bang_radon = _trich_xuat_bang_chi_so_radon(radon_data)
-    phan_bo_muc_do = _thong_ke_phan_bo_muc_do(bang_loi)
+    bang_radon = _trich_xuat_bang_chi_so_radon(radon_data, multi_lang_data)
     tong_hop_tep, tep_rui_ro_cao = _tong_hop_loi_theo_tep(bang_loi, bang_radon)
-
     tat_ca_loi = bang_loi.to_dict(orient="records") if not bang_loi.empty else []
 
     return {
         "status": "ok",
         "total_issues_count": len(tat_ca_loi),
         "all_issues": tat_ca_loi,
-        "severity_distribution": phan_bo_muc_do,
+        "severity_distribution": _thong_ke_phan_bo_muc_do(bang_loi),
         "file_summary": tong_hop_tep,
         "top_risk_files": tep_rui_ro_cao,
     }

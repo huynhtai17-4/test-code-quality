@@ -52,8 +52,12 @@ TOOL_DISPLAY_MAP: dict[str, str] = {
     "radon": "Radon",
     "pip-audit": "Pip-audit",
     "pip_audit": "Pip-audit",
+    "npm-audit": "Npm-audit",
+    "npm_audit": "Npm-audit",
+    "multi_lang": "Đa ngôn ngữ",
     "malware_ast": "Mã độc & AST",
     "malware": "Mã độc & AST",
+    "project_health": "Sức khỏe dự án",
     "manual": "Manual",
 }
 

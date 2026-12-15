@@ -5,7 +5,7 @@ from __future__ import annotations
 import logging
 from typing import Any
 
-from frontend.data.api import api_service
+from frontend.network import api_service
 
 logger = logging.getLogger(__name__)
 

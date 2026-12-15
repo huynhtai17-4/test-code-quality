@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 from frontend import config as frontend_config
-from frontend.data.api import api_service
+from frontend.network import api_service
 
 
 class SettingsRepository:

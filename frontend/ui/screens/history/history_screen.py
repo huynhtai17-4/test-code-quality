@@ -35,6 +35,11 @@ from frontend.ui.theme import TEXT_MUTED
 from frontend.viewmodel.history_viewmodel import HistoryViewModel
 
 
+_SUBTITLE_MAC_DINH = (
+    "Theo dõi xu hướng chất lượng và so sánh kết quả giữa các phiên kiểm định"
+)
+
+
 # pylint: disable=too-many-instance-attributes
 class HistoryView(QWidget):
     """Màn hình Lịch sử phân tích & So sánh chất lượng mã nguồn."""
@@ -45,6 +50,12 @@ class HistoryView(QWidget):
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self._project_id: int | None = None
+        self._project_name: str | None = None
+        self._header = PageHeader(
+            title="Lịch sử quét",
+            subtitle=_SUBTITLE_MAC_DINH,
+            parent=self,
+        )
         self._viewmodel = HistoryViewModel(self)
         self._viewmodel.history_loaded.connect(self._khi_tai_lich_su_xong)
         self._viewmodel.session_deleted.connect(self._khi_xoa_phien_xong)
@@ -77,19 +88,14 @@ class HistoryView(QWidget):
         bo_cuc_chinh.setContentsMargins(32, 28, 32, 24)
         bo_cuc_chinh.setSpacing(16)
 
-        tieu_de_trang = PageHeader(
-            title="Lịch sử quét",
-            subtitle="Theo dõi xu hướng chất lượng và so sánh kết quả giữa các phiên kiểm định",
-            parent=self,
-        )
         self.btn_compare.clicked.connect(self._khi_nhan_so_sanh)
         self.btn_view_issues.clicked.connect(self._khi_nhan_xem_loi)
         self.btn_delete.setProperty("role", "danger")
         self.btn_delete.clicked.connect(self._khi_nhan_xoa)
         for nut in (self.btn_compare, self.btn_view_issues, self.btn_delete):
             nut.setEnabled(False)
-            tieu_de_trang.them_nut_hanh_dong(nut)
-        bo_cuc_chinh.addWidget(tieu_de_trang)
+            self._header.them_nut_hanh_dong(nut)
+        bo_cuc_chinh.addWidget(self._header)
         bo_cuc_chinh.addWidget(self.inline_notice)
 
         bo_cuc_bieu_do = QVBoxLayout(self.chart_frame)
@@ -227,9 +233,26 @@ class HistoryView(QWidget):
         if self._project_id is not None:
             self.tai_lich_su_du_an(self._project_id)
 
-    def tai_lich_su_du_an(self, project_id: int) -> None:
+    def _cap_nhat_phu_de_du_an(self) -> None:
+        """Cập nhật phụ đề tiêu đề trang để hiển thị rõ dự án đang xem."""
+        if self._project_name:
+            self._header.dat_phu_de(
+                f"Dự án: {self._project_name} — "
+                "Theo dõi xu hướng chất lượng và so sánh các phiên kiểm định"
+            )
+        else:
+            self._header.dat_phu_de(_SUBTITLE_MAC_DINH)
+
+    def tai_lich_su_du_an(
+        self, project_id: int, project_name: str | None = None
+    ) -> None:
         """Kích hoạt ViewModel nạp lịch sử quét của dự án từ backend."""
+        if project_name is not None:
+            self._project_name = project_name.strip() or None
+        elif project_id != self._project_id:
+            self._project_name = None
         self._project_id = project_id
+        self._cap_nhat_phu_de_du_an()
         self.inline_notice.hide()
         self._viewmodel.tai_lich_su_du_an(project_id)
 
@@ -248,6 +271,9 @@ class HistoryView(QWidget):
 
     def nap_lich_su_phien(self, sessions: list[dict[str, Any]], project_id: int | None = None) -> None:
         """Nạp trực tiếp danh sách phiên quét vào màn hình."""
+        if project_id != self._project_id:
+            self._project_name = None
+            self._cap_nhat_phu_de_du_an()
         self._project_id = project_id
         self._table_model.nap_lich_su_phien(sessions)
         self._cap_nhat_trang_thai_giao_dien()

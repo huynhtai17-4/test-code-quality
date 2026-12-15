@@ -15,7 +15,7 @@ if str(_THU_MUC_GOC) not in sys.path:
     sys.path.insert(0, str(_THU_MUC_GOC))
 
 # pylint: disable=no-name-in-module,wrong-import-position
-from PyQt6.QtCore import qInstallMessageHandler
+from PyQt6.QtCore import Qt, qInstallMessageHandler
 from PyQt6.QtWidgets import QApplication
 
 
@@ -40,6 +40,8 @@ def main() -> None:
     ung_dung = QApplication(sys.argv)
     ung_dung.setOrganizationName("CodeQualityAnalyzer")
     ung_dung.setApplicationName("DesktopClient")
+    if hasattr(ung_dung.styleHints(), "setColorScheme"):
+        ung_dung.styleHints().setColorScheme(Qt.ColorScheme.Light)
 
     # Nạp và kích hoạt phông chữ kỹ thuật Geist Mono toàn cục
     theme.khoi_tao_phong_chu_ung_dung(ung_dung)

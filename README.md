@@ -96,7 +96,7 @@ python -m bandit -r backend frontend -c .bandit
 - Mở [run_client.py](frontend/run_client.py) $\rightarrow$ xem `main()`: nạp font, nạp theme QSS ([style.qss](frontend/ui/theme/style.qss)), nạp style biểu đồ rồi mở `MainWindow`.
 
 **Bước 8. Cách Frontend gửi lệnh sang Backend**
-- Mở [socket_client.py](frontend/data/api/socket_client.py) (`gui_yeu_cau_socket`) và [api_service.py](frontend/data/api/api_service.py) (chứa 18 hàm gọi API tương ứng 17 route ở Backend).
+- Mở [socket_client.py](frontend/network/socket_client.py) (`gui_yeu_cau_socket`) và [api_service.py](frontend/network/api_service.py) (chứa 18 hàm gọi API tương ứng 17 route ở Backend).
 
 **Bước 9. Cách chống đơ giao diện bằng QThread & ViewModel**
 - Mở [request_worker.py](frontend/data/repository/workers/request_worker.py) và [analysis_worker.py](frontend/data/repository/workers/analysis_worker.py): chạy hàm gọi mạng ở luồng phụ, xong thì phát `pyqtSignal` về UI.

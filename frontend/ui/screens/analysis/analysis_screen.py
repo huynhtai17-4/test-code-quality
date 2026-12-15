@@ -8,8 +8,10 @@ from typing import Any
 from PyQt6.QtCore import QSortFilterProxyModel, Qt, pyqtSignal  # pylint: disable=no-name-in-module
 from PyQt6.QtWidgets import (  # pylint: disable=no-name-in-module
     QFileDialog,
+    QFrame,
     QPushButton,
     QScrollArea,
+    QSizePolicy,
     QStackedLayout,
     QTabWidget,
     QVBoxLayout,
@@ -83,6 +85,8 @@ class AnalysisView(QWidget):
 
         vung_cuon = QScrollArea(self)
         vung_cuon.setWidgetResizable(True)
+        vung_cuon.setFrameShape(QFrame.Shape.NoFrame)
+        vung_cuon.verticalScrollBar().setSingleStep(18)
         widget_noi_dung = QWidget()
         bo_cuc = QVBoxLayout(widget_noi_dung)
         bo_cuc.setContentsMargins(32, 28, 32, 28)
@@ -114,6 +118,12 @@ class AnalysisView(QWidget):
         khung_chong.setLayout(self._score_stack)
         bo_cuc.addWidget(khung_chong)
 
+        self._tab_widget.setSizePolicy(
+            QSizePolicy.Policy.Expanding, QSizePolicy.Policy.MinimumExpanding
+        )
+        self._charts_tab.setSizePolicy(
+            QSizePolicy.Policy.Expanding, QSizePolicy.Policy.MinimumExpanding
+        )
         self._tab_widget.addTab(self._overview_tab, "Tổng quan")
         self._tab_widget.addTab(self._files_tab, "Theo tệp tin")
         self._tab_widget.addTab(self._charts_tab, "Biểu đồ")

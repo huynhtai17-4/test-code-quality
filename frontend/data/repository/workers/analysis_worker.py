@@ -5,7 +5,7 @@ from typing import Any
 
 from PyQt6.QtCore import QObject, QThread, pyqtSignal  # pylint: disable=no-name-in-module
 
-from frontend.data.api import api_service
+from frontend.network import api_service
 
 _CAC_GIAI_DOAN = (
     (15, "Đang nạp cấu trúc thư mục và tệp tin mã nguồn..."),

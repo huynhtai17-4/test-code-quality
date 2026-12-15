@@ -44,9 +44,13 @@ _TUY_CHON_CONG_CU: tuple[tuple[str, str], ...] = (
     ("Tất cả", "all"),
     ("Bandit", "bandit"),
     ("Pylint", "pylint"),
+    ("Flake8", "flake8"),
     ("Radon", "radon"),
+    ("Đa ngôn ngữ", "multi-lang"),
     ("Pip-audit", "pip-audit"),
+    ("Npm-audit", "npm-audit"),
     ("Mã độc & AST", "malware-ast"),
+    ("Sức khỏe dự án", "project-health"),
     ("Manual", "manual"),
 )
 

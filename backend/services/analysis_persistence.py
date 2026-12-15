@@ -35,10 +35,13 @@ WEIGHT_KEY_MAPPING: dict[str, str] = {
 TOOL_CATEGORY_MAP: dict[str, str] = {
     "bandit": "security",
     "pip-audit": "dependency",
+    "npm-audit": "dependency",
+    "npm_audit": "dependency",
     "project_health": "health",
     "radon": "complexity",
     "pylint": "code_style",
     "flake8": "code_style",
+    "multi_lang": "code_style",
     "malware_ast": "security",
 }
 
@@ -125,6 +128,7 @@ def luu_ket_qua_phan_tich(
         "total_files": tong_so_tep,
         "total_loc": int(aggregated.get("total_loc", 0)),
         "total_issues": int(aggregated.get("total_issues_count", 0)),
+        "languages": aggregated.get("languages", {}),
         "session_review": aggregated.get("session_review", {}),
     }
     chuoi_tom_tat_json = json.dumps(du_lieu_tom_tat, ensure_ascii=False)
@@ -142,7 +146,11 @@ def luu_ket_qua_phan_tich(
         "total_loc": int(aggregated.get("total_loc", 0)),
         "total_issues": int(aggregated.get("total_issues_count", 0)),
         "maintainability_index": diem_tieu_chi.get("complexity"),
-        "pylint_score": pylint_data.get("score") or pylint_data.get("pylint_score"),
+        "pylint_score": (
+            pylint_data.get("score")
+            if pylint_data.get("score") is not None
+            else pylint_data.get("pylint_score")
+        ),
         "security_issues_count": (
             phan_bo_muc_do.get("Critical", 0) + phan_bo_muc_do.get("High", 0)
         ),

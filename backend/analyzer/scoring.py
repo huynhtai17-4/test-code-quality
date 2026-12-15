@@ -98,25 +98,106 @@ def _trich_xuat_diem_do_phuc_tap(du_lieu_radon: dict[str, Any]) -> float:
     return float(np.clip(diem, 0.0, 100.0))
 
 
-def xay_dung_diem_6_tieu_chi(
+def _dem_so_tep_phan_tich(du_lieu: dict[str, Any] | None) -> int:
+    """Đếm số tệp mã nguồn thực tế đã phân tích từ kết quả Radon hoặc đa ngôn ngữ."""
+    if not du_lieu or not isinstance(du_lieu, dict):
+        return 0
+    if du_lieu.get("total_files") is not None:
+        try:
+            return max(0, int(du_lieu["total_files"]))
+        except (ValueError, TypeError):
+            return 0
+    danh_sach_tep = du_lieu.get("files")
+    return len(danh_sach_tep) if isinstance(danh_sach_tep, (list, dict)) else 0
+
+
+def _tinh_trung_binh_co_trong_so(
+    gia_tri_py: float,
+    so_tep_py: int,
+    gia_tri_ml: float,
+    so_tep_ml: int,
+    mac_dinh: float,
+) -> float:
+    """Tính trung bình có trọng số theo số tệp giữa Python và các ngôn ngữ khác."""
+    tong_tep = so_tep_py + so_tep_ml
+    if tong_tep <= 0:
+        return mac_dinh
+    if so_tep_py > 0 and so_tep_ml > 0:
+        return (gia_tri_py * so_tep_py + gia_tri_ml * so_tep_ml) / tong_tep
+    if so_tep_ml > 0:
+        return gia_tri_ml
+    return gia_tri_py
+
+
+def _tinh_diem_phuc_tap_va_quy_chuan(
+    radon_data: dict[str, Any],
+    pylint_data: dict[str, Any],
+    multi_lang_data: dict[str, Any] | None,
+) -> tuple[float, float]:
+    """Tính điểm complexity và pylint kết hợp có trọng số giữa Python và đa ngôn ngữ."""
+    so_tep_py = _dem_so_tep_phan_tich(radon_data)
+    so_tep_ml = _dem_so_tep_phan_tich(multi_lang_data)
+
+    diem_mi_py = _trich_xuat_diem_do_phuc_tap(radon_data)
+    diem_mi_ml = (
+        _trich_xuat_diem_do_phuc_tap(multi_lang_data)
+        if so_tep_ml > 0 and isinstance(multi_lang_data, dict)
+        else 100.0
+    )
+    diem_phuc_tap = _tinh_trung_binh_co_trong_so(
+        diem_mi_py, so_tep_py, diem_mi_ml, so_tep_ml, diem_mi_py
+    )
+
+    diem_pylint_tho = (
+        pylint_data.get("score")
+        if pylint_data.get("score") is not None
+        else pylint_data.get("pylint_score")
+    )
+    diem_chuan_py = float(
+        np.clip(float(diem_pylint_tho if diem_pylint_tho is not None else 10.0) * 10.0, 0.0, 100.0)
+    )
+    style_ml_tho = (
+        multi_lang_data.get("style_score")
+        if isinstance(multi_lang_data, dict)
+        else None
+    )
+    diem_chuan_ml = float(
+        np.clip(float(style_ml_tho if style_ml_tho is not None else 100.0), 0.0, 100.0)
+    )
+    diem_quy_chuan = _tinh_trung_binh_co_trong_so(
+        diem_chuan_py, so_tep_py, diem_chuan_ml, so_tep_ml, diem_chuan_py
+    )
+    return float(np.clip(diem_phuc_tap, 0.0, 100.0)), float(np.clip(diem_quy_chuan, 0.0, 100.0))
+
+
+def xay_dung_diem_6_tieu_chi(  # pylint: disable=too-many-arguments,too-many-positional-arguments
     radon_data: dict[str, Any],
     bandit_data: dict[str, Any],
     pylint_data: dict[str, Any],
     health_data: dict[str, Any],
     audit_data: dict[str, Any],
     malware_data: dict[str, Any] | None = None,
+    multi_lang_data: dict[str, Any] | None = None,
 ) -> dict[str, float]:
     """Chuẩn hóa và tính toán điểm cho 6 tiêu chí thành phần về thang 0 - 100.
 
-    - complexity: Lấy từ avg_maintainability của Radon (MI vốn từ 0-100).
-    - security: Trừ lùi từ lỗi Bandit qua calculate_security_score.
-    - pylint: Điểm Pylint thang 10 nhân 10.
+    - complexity: Trung bình có trọng số MI từ Radon và bộ quét đa ngôn ngữ (0-100).
+    - security: Trừ lùi từ lỗi Bandit + lỗi bảo mật đa ngôn ngữ qua tinh_diem_bao_mat.
+    - pylint: Trung bình có trọng số giữa Pylint (thang 10*10) và style_score đa ngôn ngữ.
     - health: Điểm health_score từ module project_health (0-100).
-    - dependency: Trừ lùi từ lỗi Pip-audit qua calculate_dependency_score.
-    - malware: Trừ lùi từ lỗi mã độc AST qua calculate_malware_score.
+    - dependency: Trừ lùi từ lỗi Pip-audit/Npm-audit qua tinh_diem_thu_vien.
+    - malware: Trừ lùi từ lỗi mã độc AST qua tinh_diem_ma_doc.
     """
-    diem_pylint = float(pylint_data.get("score", pylint_data.get("pylint_score", 10.0)))
-    diem_suc_khoe = float(health_data.get("health_score", 100.0))
+    diem_phuc_tap, diem_quy_chuan = _tinh_diem_phuc_tap_va_quy_chuan(
+        radon_data, pylint_data, multi_lang_data
+    )
+
+    ds_loi_bao_mat = list(bandit_data.get("issues", []) or [])
+    if isinstance(multi_lang_data, dict):
+        ds_loi_bao_mat.extend(multi_lang_data.get("security_issues", []) or [])
+
+    diem_suc_khoe_tho = health_data.get("health_score")
+    diem_suc_khoe = float(diem_suc_khoe_tho if diem_suc_khoe_tho is not None else 100.0)
     diem_ma_doc = (
         tinh_diem_ma_doc(_dem_loi_theo_muc_do(malware_data.get("issues", [])))
         if malware_data and isinstance(malware_data, dict)
@@ -124,9 +205,9 @@ def xay_dung_diem_6_tieu_chi(
     )
 
     return {
-        "complexity": round(_trich_xuat_diem_do_phuc_tap(radon_data), 2),
-        "security": round(tinh_diem_bao_mat(_dem_loi_theo_muc_do(bandit_data.get("issues", []))), 2),
-        "pylint": round(float(np.clip(diem_pylint * 10.0, 0.0, 100.0)), 2),
+        "complexity": round(diem_phuc_tap, 2),
+        "security": round(tinh_diem_bao_mat(_dem_loi_theo_muc_do(ds_loi_bao_mat)), 2),
+        "pylint": round(diem_quy_chuan, 2),
         "health": round(float(np.clip(diem_suc_khoe, 0.0, 100.0)), 2),
         "dependency": round(tinh_diem_thu_vien(_dem_loi_theo_muc_do(audit_data.get("issues", []))), 2),
         "malware": round(diem_ma_doc, 2),

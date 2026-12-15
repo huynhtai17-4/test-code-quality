@@ -20,6 +20,14 @@ def phan_tich_chuoi_tom_tat(raw_summary: Any) -> dict[str, Any]:
     return raw_summary if isinstance(raw_summary, dict) else {}
 
 
+def _lay_gia_tri_khong_none(*cac_gia_tri: Any) -> Any:
+    """Trả về giá trị đầu tiên khác None để bảo toàn số 0 hợp lệ."""
+    for gia_tri in cac_gia_tri:
+        if gia_tri is not None:
+            return gia_tri
+    return None
+
+
 def _trich_xuat_diem_tieu_chi(
     du_lieu: dict[str, Any],
     tom_tat: dict[str, Any],
@@ -65,18 +73,22 @@ def trich_xuat_chi_so_phien(data: dict[str, Any]) -> dict[str, Any]:
         or data.get("files")
         or []
     )
-    tong_so_tep = (
-        tom_tat.get("total_files")
-        or data.get("total_files")
-        or data.get("files_count")
-        or len(tat_ca_tep)
+    tong_so_tep = _lay_gia_tri_khong_none(
+        tom_tat.get("total_files"),
+        data.get("total_files"),
+        data.get("files_count"),
+        len(tat_ca_tep),
     )
-    tong_so_dong = tom_tat.get("total_loc") or data.get("total_loc") or data.get("loc")
-    tong_so_loi = (
-        data.get("total_issues")
-        or tom_tat.get("total_issues")
-        or data.get("total_issues_count")
-        or (sum(int(gia_tri) for gia_tri in phan_bo_muc_do.values()) if isinstance(phan_bo_muc_do, dict) else 0)
+    tong_so_dong = _lay_gia_tri_khong_none(
+        tom_tat.get("total_loc"),
+        data.get("total_loc"),
+        data.get("loc"),
+    )
+    tong_so_loi = _lay_gia_tri_khong_none(
+        data.get("total_issues"),
+        tom_tat.get("total_issues"),
+        data.get("total_issues_count"),
+        sum(int(gia_tri) for gia_tri in phan_bo_muc_do.values()) if isinstance(phan_bo_muc_do, dict) else 0,
     )
     top_tep = tom_tat.get("top_risk_files") or data.get("top_risk_files") or tat_ca_tep[:5]
     nhan_xet_phien = tom_tat.get("session_review") or data.get("session_review") or {}

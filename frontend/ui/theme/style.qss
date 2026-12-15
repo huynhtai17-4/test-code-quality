@@ -279,6 +279,16 @@ QComboBox::down-arrow:on {
     top: 1px;
 }
 
+QComboBox QAbstractItemView {
+    background-color: #FFFFFF;
+    color: #0F172A;
+    border: 1px solid #CBD5E1;
+    border-radius: 4px;
+    selection-background-color: #E2E8F0;
+    selection-color: #0F172A;
+    outline: none;
+}
+
 /* Ô nhập số cổng: Xóa bỏ nút cộng/trừ theo yêu cầu */
 QSpinBox#PortSpin {
     padding-left: 10px;
@@ -387,19 +397,26 @@ QTableView {
     border: none;
     outline: none;
     color: #0F172A;
+    selection-background-color: #E2E8F0;
+    selection-color: #0F172A;
 }
 
 QTableView::item {
     padding: 8px 12px;
     border-bottom: 1px solid #F1F5F9;
+    color: #0F172A;
 }
 
 QTableView::item:hover {
     background-color: #F8FAFC;
+    color: #0F172A;
 }
 
-QTableView::item:selected {
-    background-color: #F1F5F9;
+QTableView::item:selected,
+QTableView::item:selected:active,
+QTableView::item:selected:!active {
+    background-color: #E2E8F0;
+    color: #0F172A;
 }
 
 QHeaderView {
@@ -631,4 +648,48 @@ QLabel[role="error"] {
     border: none;
     background: transparent;
 }
+
+/* ===================================================================
+   MENU NGỮ CẢNH (QMenu) & TOOLTIP — NỀN SÁNG RÕ RÀNG
+   =================================================================== */
+QMenu {
+    background-color: #FFFFFF;
+    color: #0F172A;
+    border: 1px solid #CBD5E1;
+    border-radius: 6px;
+    padding: 4px;
+}
+
+QMenu::item {
+    background-color: transparent;
+    color: #0F172A;
+    padding: 6px 24px 6px 12px;
+    border-radius: 4px;
+    font-size: 13px;
+}
+
+QMenu::item:selected {
+    background-color: #0F172A;
+    color: #FFFFFF;
+}
+
+QMenu::item:disabled {
+    color: #94A3B8;
+}
+
+QMenu::separator {
+    height: 1px;
+    background-color: #E2E5E9;
+    margin: 4px 8px;
+}
+
+QToolTip {
+    background-color: #0F172A;
+    color: #FFFFFF;
+    border: 1px solid #0F172A;
+    border-radius: 4px;
+    padding: 4px 8px;
+    font-size: 12px;
+}
+
 

@@ -32,12 +32,17 @@ _CAU_HINH_VIEN_TRANG_THAI: dict[str, dict[str, str]] = {
 
 _CAU_HINH_VIEN_CONG_CU: dict[str, dict[str, str]] = {
     "pip-audit": {"bg": "#F8FAFC", "border": "#E2E8F0", "text": "#334155"},
+    "npm-audit": {"bg": "#FFFBEB", "border": "#FDE68A", "text": "#B45309"},
     "bandit": {"bg": "#FFF1F2", "border": "#FFE4E6", "text": "#BE123C"},
     "radon": {"bg": "#F0FDF4", "border": "#DCFCE7", "text": "#15803D"},
     "pylint": {"bg": "#EFF6FF", "border": "#DBEAFE", "text": "#1D4ED8"},
     "mã độc": {"bg": "#FEF2F2", "border": "#FECACA", "text": "#991B1B"},
     "malware": {"bg": "#FEF2F2", "border": "#FECACA", "text": "#991B1B"},
     "flake8": {"bg": "#FAF5FF", "border": "#F3E8FF", "text": "#6B21A8"},
+    "đa ngôn ngữ": {"bg": "#ECFEFF", "border": "#A5F3FC", "text": "#0E7490"},
+    "multi_lang": {"bg": "#ECFEFF", "border": "#A5F3FC", "text": "#0E7490"},
+    "sức khỏe dự án": {"bg": "#EEF2FF", "border": "#C7D2FE", "text": "#3730A3"},
+    "project_health": {"bg": "#EEF2FF", "border": "#C7D2FE", "text": "#3730A3"},
 }
 
 _CAU_HINH_VIEN_XEP_LOAI: dict[str, dict[str, str]] = {
@@ -77,7 +82,7 @@ class PillBadgeDelegate(QStyledItemDelegate):  # pylint: disable=too-few-public-
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
 
         if option.state & QStyle.StateFlag.State_Selected:
-            painter.fillRect(option.rect, QColor("#F1F5F9"))
+            painter.fillRect(option.rect, QColor("#E2E8F0"))
         elif option.state & QStyle.StateFlag.State_MouseOver:
             painter.fillRect(option.rect, QColor("#F8FAFC"))
 

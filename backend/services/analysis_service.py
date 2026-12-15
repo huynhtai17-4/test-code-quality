@@ -10,6 +10,7 @@ from typing import Any
 from backend.analyzer import aggregator, scoring, source_loader
 from backend.analyzer.scanners import (
     quet_bao_mat_bandit,
+    phan_tich_da_ngon_ngu,
     phan_tich_ma_doc,
     phan_tich_suc_khoe_du_an,
     kiem_tra_lo_hong_thu_vien,
@@ -37,7 +38,7 @@ def _nhan_dien_loai_nguon(duong_dan_nguon: str) -> str:
     return "local_dir"
 
 
-def _chay_7_bo_quet(
+def _chay_8_bo_quet(
     thu_muc_lam_viec: Path,
 ) -> tuple[
     dict[str, Any],
@@ -47,9 +48,10 @@ def _chay_7_bo_quet(
     dict[str, Any],
     dict[str, Any],
     dict[str, Any],
+    dict[str, Any],
 ]:
-    """Thực thi song song 7 bộ quét mã nguồn tĩnh trên thư mục làm việc."""
-    with concurrent.futures.ThreadPoolExecutor(max_workers=7) as bo_thuc_thi:
+    """Thực thi song song 8 bộ quét mã nguồn tĩnh trên thư mục làm việc."""
+    with concurrent.futures.ThreadPoolExecutor(max_workers=8) as bo_thuc_thi:
         danh_sach_tac_vu = [
             bo_thuc_thi.submit(bo_quet, thu_muc_lam_viec)
             for bo_quet in (
@@ -60,6 +62,7 @@ def _chay_7_bo_quet(
                 phan_tich_suc_khoe_du_an,
                 lint_flake8.kiem_tra_chuan_flake8,
                 phan_tich_ma_doc,
+                phan_tich_da_ngon_ngu,
             )
         ]
         return (
@@ -70,14 +73,34 @@ def _chay_7_bo_quet(
             danh_sach_tac_vu[4].result(),
             danh_sach_tac_vu[5].result(),
             danh_sach_tac_vu[6].result(),
+            danh_sach_tac_vu[7].result(),
         )
+
+
+def _tong_hop_ngon_ngu(
+    so_tep_python: int,
+    du_lieu_da_ngon_ngu: dict[str, Any],
+) -> dict[str, int]:
+    """Tổng hợp số lượng tệp theo ngôn ngữ từ Radon (Python) và bộ quét đa ngôn ngữ."""
+    phan_bo: dict[str, int] = {}
+    if so_tep_python > 0:
+        phan_bo["Python"] = so_tep_python
+    for ngon_ngu, so_luong in (du_lieu_da_ngon_ngu.get("languages") or {}).items():
+        try:
+            so_luong_int = int(so_luong)
+        except (ValueError, TypeError):
+            continue
+        if so_luong_int > 0:
+            ten_ngon_ngu = str(ngon_ngu)
+            phan_bo[ten_ngon_ngu] = phan_bo.get(ten_ngon_ngu, 0) + so_luong_int
+    return phan_bo
 
 
 def _thuc_hien_quet_va_tong_hop(  # pylint: disable=too-many-locals
     thu_muc_lam_viec: Path,
 ) -> tuple[dict[str, Any], dict[str, Any], dict[str, Any]]:
     """Chạy quét các bộ công cụ, tổng hợp kết quả, tính điểm 6 tiêu chí và làm giàu AI."""
-    # Bước 1: Chạy song song 7 bộ quét tĩnh (Radon, Pylint, Bandit, Pip-audit, Health, Flake8, Malware AST)
+    # Bước 1: Chạy song song 8 bộ quét tĩnh (Radon, Pylint, Bandit, Pip-audit, Health, Flake8, Malware AST, Multi-lang)
     (
         du_lieu_radon,
         du_lieu_pylint,
@@ -86,7 +109,8 @@ def _thuc_hien_quet_va_tong_hop(  # pylint: disable=too-many-locals
         du_lieu_suc_khoe,
         du_lieu_flake8,
         du_lieu_ma_doc,
-    ) = _chay_7_bo_quet(thu_muc_lam_viec)
+        du_lieu_da_ngon_ngu,
+    ) = _chay_8_bo_quet(thu_muc_lam_viec)
 
     # Bước 2: Gom nhóm dữ liệu theo từng tệp tin và thống kê phân bổ lỗi bằng Pandas
     ket_qua_tong_hop = aggregator.tong_hop_ket_qua_phan_tich(
@@ -98,6 +122,7 @@ def _thuc_hien_quet_va_tong_hop(  # pylint: disable=too-many-locals
         flake8_data=du_lieu_flake8,
         malware_data=du_lieu_ma_doc,
         working_dir=thu_muc_lam_viec,
+        multi_lang_data=du_lieu_da_ngon_ngu,
     )
 
     # Bước 3: Nạp trọng số từ CSDL và tính điểm 6 tiêu chí + điểm tổng kết bằng NumPy
@@ -109,13 +134,32 @@ def _thuc_hien_quet_va_tong_hop(  # pylint: disable=too-many-locals
         health_data=du_lieu_suc_khoe,
         audit_data=du_lieu_kiem_tra_goi,
         malware_data=du_lieu_ma_doc,
+        multi_lang_data=du_lieu_da_ngon_ngu,
     )
     ket_qua_diem = scoring.tinh_diem_tong_ket(diem_6_tieu_chi, bang_trong_so)
 
-    tong_so_tep = len(ket_qua_tong_hop.get("file_summary", [])) or int(du_lieu_radon.get("total_files", 0))
-    tong_so_dong_ma = int(du_lieu_radon.get("total_loc", 0))
+    so_tep_python = int(du_lieu_radon.get("total_files", 0) or 0)
+    so_tep_da_ngon_ngu = int(du_lieu_da_ngon_ngu.get("total_files", 0) or 0)
+    tong_so_tep = so_tep_python + so_tep_da_ngon_ngu
+    if tong_so_tep == 0:
+        cac_tep_thuc = {
+            str(loi.get("file", "")).strip()
+            for loi in ket_qua_tong_hop.get("all_issues", [])
+            if isinstance(loi, dict)
+            and str(loi.get("tool", "")).strip().lower() != "project_health"
+            and str(loi.get("file", "")).strip() not in ("", ".")
+        }
+        tong_so_tep = len(cac_tep_thuc)
+
+    tong_so_dong_ma = (
+        int(du_lieu_radon.get("total_loc", 0) or 0)
+        + int(du_lieu_da_ngon_ngu.get("total_loc", 0) or 0)
+    )
+    phan_bo_ngon_ngu = _tong_hop_ngon_ngu(so_tep_python, du_lieu_da_ngon_ngu)
+
     ket_qua_tong_hop["total_files"] = tong_so_tep
     ket_qua_tong_hop["total_loc"] = tong_so_dong_ma
+    ket_qua_tong_hop["languages"] = phan_bo_ngon_ngu
 
     tom_tat_phien = {
         "total_score": float(ket_qua_diem["total_score"]),
@@ -127,6 +171,7 @@ def _thuc_hien_quet_va_tong_hop(  # pylint: disable=too-many-locals
         "total_files": tong_so_tep,
         "total_loc": tong_so_dong_ma,
         "total_issues": int(ket_qua_tong_hop.get("total_issues_count", 0)),
+        "languages": phan_bo_ngon_ngu,
     }
     # Bước 4: Gửi tóm tắt phiên sang DeepSeek AI (1 batch) hoặc fallback heuristic nếu AI tắt
     nhan_dinh_phien, danh_sach_loi_da_bo_sung = ai_service.danh_gia_ai_toan_phien(
@@ -185,6 +230,7 @@ def chay_phan_tich_du_an(
                     len(ket_qua_tong_hop.get("file_summary", [])),
                 ),
                 "total_loc": int(ket_qua_tong_hop.get("total_loc", 0)),
+                "languages": ket_qua_tong_hop.get("languages", {}),
                 "session_review": ket_qua_tong_hop.get("session_review", {}),
             }
         finally:

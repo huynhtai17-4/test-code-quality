@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 from frontend import config as frontend_config
-from frontend.data.api.socket_client import SocketClient
+from frontend.network.socket_client import SocketClient
 
 
 def _goi_api_socket(
@@ -14,8 +14,8 @@ def _goi_api_socket(
     timeout: float | None = None,
 ) -> dict[str, Any]:
     """Hàm phụ trợ: Mở kết nối -> Gửi yêu cầu -> Nhận phản hồi -> Đóng kết nối."""
-    with SocketClient(timeout=timeout) as khach_socket:
-        return khach_socket.gui_yeu_cau_socket(action=action, data=data)
+    with SocketClient(timeout=timeout) as client_socket:
+        return client_socket.gui_yeu_cau_socket(action=action, data=data)
 
 
 def kiem_tra_ket_noi_server(
@@ -35,8 +35,8 @@ def kiem_tra_ket_noi_server(
         bool: True nếu kết nối thành công, False nếu máy chủ chưa bật.
     """
     try:
-        with SocketClient(host=host, port=port, timeout=timeout) as khach_socket:
-            return khach_socket.is_connected
+        with SocketClient(host=host, port=port, timeout=timeout) as client_socket:
+            return client_socket.is_connected
     except Exception:  # pylint: disable=broad-exception-caught
         return False
 

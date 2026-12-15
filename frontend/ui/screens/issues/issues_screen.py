@@ -107,11 +107,21 @@ class IssuesView(QWidget):
 
         bo_chia = QSplitter(Qt.Orientation.Vertical, self)
         bo_chia.setChildrenCollapsible(False)
+        bo_chia.setHandleWidth(8)
+        bo_chia.setStyleSheet(
+            "QSplitter::handle:vertical {"
+            "  height: 8px;"
+            "  background-color: #F1F5F9;"
+            "  border-top: 1px solid #E2E8F0;"
+            "  border-bottom: 1px solid #E2E8F0;"
+            "}"
+            "QSplitter::handle:vertical:hover { background-color: #CBD5E1; }"
+        )
         bo_chia.addWidget(khung_bang)
         bo_chia.addWidget(self.detail_panel)
-        bo_chia.setSizes([550, 350])
-        bo_chia.setStretchFactor(0, 3)
-        bo_chia.setStretchFactor(1, 2)
+        bo_chia.setSizes([410, 430])
+        bo_chia.setStretchFactor(0, 1)
+        bo_chia.setStretchFactor(1, 1)
         bo_cuc_chinh.addWidget(bo_chia, 1)
 
     def _khi_bo_loc_thay_doi(self, muc_do: str, trang_thai: str, cong_cu: str) -> None:

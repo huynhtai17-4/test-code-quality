@@ -8,6 +8,8 @@ from typing import Any
 
 from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg
 from matplotlib.figure import Figure
+from PyQt6.QtCore import Qt  # pylint: disable=no-name-in-module
+from PyQt6.QtGui import QWheelEvent  # pylint: disable=no-name-in-module
 from PyQt6.QtWidgets import QVBoxLayout, QWidget  # pylint: disable=no-name-in-module
 
 from frontend.ui.theme.chart_style import (
@@ -19,6 +21,24 @@ from frontend.ui.theme.chart_style import (
 )
 
 logger = logging.getLogger(__name__)
+
+_NHAN_RADAR_DA_DONG: dict[str, str] = {
+    "complexity": "Độ phức tạp\n& bảo trì",
+    "security": "An toàn\nbảo mật",
+    "pylint": "Quy chuẩn\nmã nguồn",
+    "health": "Sức khỏe\n& Git",
+    "dependency": "Thư viện\n& CVE",
+    "malware": "Phát hiện\nmã độc & AST",
+}
+
+
+class _ScrollPassThroughCanvas(FigureCanvasQTAgg):  # pylint: disable=too-few-public-methods
+    """Canvas Matplotlib bỏ qua wheelEvent để nhường quyền cuộn cho QScrollArea cha."""
+
+    def wheelEvent(self, event: QWheelEvent | None) -> None:  # pylint: disable=invalid-name
+        """Từ chối sự kiện lăn chuột để truyền mượt lên khung cuộn cha."""
+        if event is not None:
+            event.ignore()
 
 
 class AnalysisChartCanvas(QWidget):
@@ -43,7 +63,8 @@ class AnalysisChartCanvas(QWidget):
         ap_dung_giao_dien_bieu_do()
 
         self.fig = Figure(figsize=(width, height), dpi=dpi)
-        self.canvas = FigureCanvasQTAgg(self.fig)
+        self.canvas = _ScrollPassThroughCanvas(self.fig)
+        self.canvas.setFocusPolicy(Qt.FocusPolicy.NoFocus)
 
         bo_cuc = QVBoxLayout(self)
         bo_cuc.setContentsMargins(0, 0, 0, 0)
@@ -89,22 +110,43 @@ class AnalysisChartCanvas(QWidget):
 
         muc_hop_le = [(muc_do, nhan, so_luong) for muc_do, nhan, so_luong in muc_tho if so_luong > 0]
         truc = self.fig.add_subplot(111)
-        truc.pie(
+        cac_mieng, _, _ = truc.pie(
             [so_luong for _, _, so_luong in muc_hop_le],
-            labels=[
-                f"{nhan}\n{so_luong} ({(so_luong / tong) * 100:.1f}%)"
-                for _, nhan, so_luong in muc_hop_le
-            ],
+            labels=None,
             colors=[CHART_SEVERITY_COLORS[muc_do] for muc_do, _, _ in muc_hop_le],
             startangle=140,
+            autopct=lambda pct: f"{pct:.1f}%" if pct >= 6.0 else "",
+            pctdistance=0.77,
             wedgeprops={"width": 0.45, "edgecolor": "#FFFFFF", "linewidth": 1.5},
-            textprops={"color": CHART_TEXT_MUTED, "fontsize": 9},
+            textprops={"color": "#FFFFFF", "fontsize": 8.5, "fontweight": "semibold"},
+        )
+        truc.text(
+            0,
+            0,
+            f"Tổng\n{tong}",
+            ha="center",
+            va="center",
+            fontsize=10.5,
+            fontweight="semibold",
+            color="#1E293B",
+        )
+        truc.legend(
+            cac_mieng,
+            [
+                f"{nhan}: {so_luong} ({(so_luong / tong) * 100:.1f}%)"
+                for _, nhan, so_luong in muc_hop_le
+            ],
+            loc="center left",
+            bbox_to_anchor=(0.92, 0.5),
+            frameon=False,
+            fontsize=9,
+            labelcolor=CHART_TEXT_MUTED,
+            handlelength=1.2,
+            handletextpad=0.6,
+            labelspacing=0.8,
         )
         truc.set_title("Phân bố mức độ lỗi", pad=12)
-        try:
-            self.fig.tight_layout()
-        except Exception as ngoai_le:  # pylint: disable=broad-exception-caught
-            logger.debug("Bỏ qua lỗi căn chỉnh layout biểu đồ tròn: %s", ngoai_le)
+        self.fig.subplots_adjust(left=0.04, right=0.62, top=0.86, bottom=0.06)
         self.canvas.draw()
 
     def ve_bieu_do_radar_tieu_chi(self, criteria_scores: dict[str, float]) -> None:
@@ -117,7 +159,10 @@ class AnalysisChartCanvas(QWidget):
         tat_ca_khoa = ("complexity", "security", "pylint", "health", "dependency", "malware")
         danh_sach_khoa = tat_ca_khoa if "malware" in criteria_scores else tat_ca_khoa[:-1]
 
-        nhan = [CRITERIA_LABELS.get(khoa, khoa) for khoa in danh_sach_khoa]
+        nhan = [
+            _NHAN_RADAR_DA_DONG.get(khoa, CRITERIA_LABELS.get(khoa, khoa))
+            for khoa in danh_sach_khoa
+        ]
         gia_tri_tho = [float(criteria_scores.get(khoa, 0.0)) for khoa in danh_sach_khoa]
 
         so_tieu_chi = len(danh_sach_khoa)
@@ -130,21 +175,24 @@ class AnalysisChartCanvas(QWidget):
         truc.set_theta_direction(-1)
 
         truc.set_xticks(cac_goc[:-1])
-        truc.set_xticklabels(nhan, fontsize=9, color=CHART_TEXT_MUTED)
+        truc.set_xticklabels(nhan, fontsize=8.5, color=CHART_TEXT_MUTED)
+        truc.tick_params(axis="x", pad=15)
 
-        truc.set_rlabel_position(0)
+        truc.set_rlabel_position(30)
         truc.set_yticks([20, 40, 60, 80, 100])
-        truc.set_yticklabels(["20", "40", "60", "80", "100"], fontsize=8, color=CHART_TEXT_MUTED)
+        truc.set_yticklabels(
+            ["20", "40", "60", "80", "100"],
+            fontsize=7.5,
+            color=CHART_TEXT_MUTED,
+            alpha=0.85,
+        )
         truc.set_ylim(0, 100)
 
         truc.plot(cac_goc, gia_tri, color=CHART_ACCENT, linewidth=2, linestyle="solid")
         truc.fill(cac_goc, gia_tri, color=CHART_ACCENT, alpha=0.15)
-        truc.set_title(f"Đa giác {so_tieu_chi} tiêu chí kiểm định", pad=14)
+        truc.set_title(f"Đa giác {so_tieu_chi} tiêu chí kiểm định", pad=6)
 
-        try:
-            self.fig.tight_layout()
-        except Exception as ngoai_le:  # pylint: disable=broad-exception-caught
-            logger.debug("Bỏ qua lỗi căn chỉnh layout biểu đồ radar: %s", ngoai_le)
+        self.fig.subplots_adjust(top=0.78, bottom=0.14, left=0.14, right=0.86)
         self.canvas.draw()
 
     def ve_bieu_do_top_tep_rui_ro(self, top_files: list[dict[str, Any]]) -> None:
@@ -154,15 +202,20 @@ class AnalysisChartCanvas(QWidget):
             self.ve_trang_thai_trong("Chưa có thống kê tệp tin rủi ro")
             return
 
-        top_5 = top_files[:5]
+        tep_sap_xep = sorted(
+            top_files,
+            key=lambda muc: int(muc.get("total_issues", 0) or 0),
+            reverse=True,
+        )
+        top_5 = tep_sap_xep[:5]
         danh_sach_ten: list[str] = []
         danh_sach_so_loi: list[int] = []
 
         for muc in top_5:
             ten_tho = str(muc.get("file", "unknown")).replace("\\", "/")
-            ten_ngan = ten_tho if len(ten_tho) <= 24 else f"...{ten_tho[-21:]}"
+            ten_ngan = ten_tho if len(ten_tho) <= 28 else f"...{ten_tho[-25:]}"
             danh_sach_ten.append(ten_ngan)
-            danh_sach_so_loi.append(int(muc.get("total_issues", 0)))
+            danh_sach_so_loi.append(int(muc.get("total_issues", 0) or 0))
 
         truc = self.fig.add_subplot(111)
         vi_tri_y = list(range(len(danh_sach_ten)))
@@ -179,10 +232,7 @@ class AnalysisChartCanvas(QWidget):
         truc.set_xlim(0, max(gia_tri_toi_da * 1.25, 10))
         truc.bar_label(cac_cot, padding=6, fontsize=9, color=CHART_TEXT_MUTED)
 
-        try:
-            self.fig.tight_layout()
-        except Exception as ngoai_le:  # pylint: disable=broad-exception-caught
-            logger.debug("Bỏ qua lỗi căn chỉnh layout biểu đồ cột: %s", ngoai_le)
+        self.fig.subplots_adjust(left=0.25, right=0.96, top=0.84, bottom=0.18)
         self.canvas.draw()
 
     def luu_anh_bieu_do(self, file_path: str) -> bool:

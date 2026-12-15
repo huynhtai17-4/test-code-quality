@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 from PyQt6.QtCore import Qt, pyqtSignal  # pylint: disable=no-name-in-module
-from PyQt6.QtGui import QColor, QTextCursor, QTextFormat  # pylint: disable=no-name-in-module
+from PyQt6.QtGui import QColor, QFont, QTextCursor, QTextFormat  # pylint: disable=no-name-in-module
 from PyQt6.QtWidgets import (  # pylint: disable=no-name-in-module
     QComboBox,
     QFrame,
@@ -29,10 +29,7 @@ from frontend.ui.table_models.issue_table_model import (
 from frontend.ui.components.severity_badge import SeverityBadge
 from frontend.ui.screens.issues.issue_ai_box import IssueAiBox
 from frontend.ui.theme import (
-    BORDER,
-    BORDER_SOFT,
     SURFACE,
-    SURFACE_ALT,
     TEXT_MAIN,
     TEXT_MUTED,
     lay_phong_chu_code,
@@ -57,8 +54,10 @@ class IssueDetailPanel(QFrame):
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self._selected_issue: dict[str, Any] | None = None
+        self.setObjectName("IssueDetailPanel")
         self.setStyleSheet(
-            f"QFrame {{ background-color: {SURFACE}; border: 1px solid {BORDER}; border-radius: 4px; }}"
+            f"QFrame#IssueDetailPanel {{ background-color: {SURFACE}; "
+            "border: 1px solid #E2E8F0; border-radius: 6px; }"
         )
 
         self._detail_stack = QStackedLayout(self)
@@ -67,6 +66,7 @@ class IssueDetailPanel(QFrame):
         self.lbl_detail_location = QLabel("—", self)
         self.badge_severity = SeverityBadge("Medium", parent=self)
         self.lbl_detail_rule = QLabel("—", self)
+        self._lbl_snippet_title = QLabel("Trích đoạn mã nguồn", self)
         self.txt_detail_desc = QTextEdit(self)
         self.txt_code_snippet = QPlainTextEdit(self)
         self.ai_box = IssueAiBox(self)
@@ -95,53 +95,86 @@ class IssueDetailPanel(QFrame):
         bo_cuc.addWidget(nhan_goi_y)
         return trang_cho
 
+    def _tao_nhan_muc(self, tieu_de: str, parent: QWidget, nhan: QLabel | None = None) -> QLabel:
+        """Tạo nhãn tiêu đề mục nhỏ dạng chữ in hoa mờ đồng bộ giao diện."""
+        ket_qua = nhan or QLabel(tieu_de, parent)
+        ket_qua.setText(tieu_de)
+        phong_chu = ket_qua.font()
+        phong_chu.setCapitalization(QFont.Capitalization.AllUppercase)
+        ket_qua.setFont(phong_chu)
+        ket_qua.setStyleSheet(
+            "color: #64748B; font-size: 11px; font-weight: 600; "
+            "letter-spacing: 0.4px; border: none; background: transparent;"
+        )
+        return ket_qua
+
+    def _tao_cot_trai(self, parent: QWidget) -> QWidget:
+        """Tạo cột trái chứa mô tả lỗi và trích đoạn mã nguồn."""
+        khung_trai = QWidget(parent)
+        bo_cuc_trai = QVBoxLayout(khung_trai)
+        bo_cuc_trai.setContentsMargins(0, 0, 0, 0)
+        bo_cuc_trai.setSpacing(6)
+
+        bo_cuc_trai.addWidget(self._tao_nhan_muc("Mô tả lỗi", khung_trai))
+        self.txt_detail_desc.setReadOnly(True)
+        self.txt_detail_desc.setMinimumHeight(44)
+        self.txt_detail_desc.setMaximumHeight(68)
+        self.txt_detail_desc.setStyleSheet(
+            f"QTextEdit {{ background-color: #F8FAFC; border: 1px solid #E2E8F0; "
+            f"border-radius: 6px; padding: 6px 10px; color: {TEXT_MAIN}; "
+            "font-size: 13px; min-height: 36px; }"
+        )
+        bo_cuc_trai.addWidget(self.txt_detail_desc, 1)
+
+        self._tao_nhan_muc("Trích đoạn mã nguồn", khung_trai, self._lbl_snippet_title)
+        self._lbl_snippet_title.setVisible(False)
+        bo_cuc_trai.addWidget(self._lbl_snippet_title)
+
+        self.txt_code_snippet.setReadOnly(True)
+        self.txt_code_snippet.setFont(lay_phong_chu_code(11))
+        self.txt_code_snippet.setLineWrapMode(QPlainTextEdit.LineWrapMode.NoWrap)
+        self.txt_code_snippet.setMinimumHeight(120)
+        self.txt_code_snippet.setStyleSheet(
+            f"QPlainTextEdit {{ background-color: #FFFFFF; border: 1px solid #CBD5E1; "
+            f"border-radius: 6px; padding: 8px 10px; color: {TEXT_MAIN}; }}"
+        )
+        self.txt_code_snippet.setVisible(False)
+        bo_cuc_trai.addWidget(self.txt_code_snippet, 3)
+        return khung_trai
+
     def _tao_bieu_mau_chi_tiet(self) -> QWidget:
-        """Tạo trang chi tiết gồm vị trí, code snippet, khối AI và thanh lưu ghi chú."""
+        """Tạo trang chi tiết gồm vị trí, hai cột mô tả/code + khối AI và thanh lưu ghi chú."""
         widget_bieu_mau = QWidget(self)
         bo_cuc = QVBoxLayout(widget_bieu_mau)
-        bo_cuc.setContentsMargins(14, 12, 14, 12)
+        bo_cuc.setContentsMargins(14, 10, 14, 10)
         bo_cuc.setSpacing(8)
 
         phan_dau = QHBoxLayout()
         phan_dau.setSpacing(10)
         self.lbl_detail_location.setFont(lay_phong_chu_code(12))
-        self.lbl_detail_location.setStyleSheet("font-weight: 600; border: none;")
-        self.lbl_detail_rule.setStyleSheet(f"color: {TEXT_MUTED}; font-size: 13px; border: none;")
+        self.lbl_detail_location.setStyleSheet(
+            f"font-weight: 600; color: {TEXT_MAIN}; border: none; background: transparent;"
+        )
+        self.lbl_detail_rule.setStyleSheet(
+            f"color: {TEXT_MUTED}; font-size: 13px; border: none; background: transparent;"
+        )
         for widget_con in (self.lbl_detail_location, self.badge_severity, self.lbl_detail_rule):
             phan_dau.addWidget(widget_con)
         phan_dau.addStretch()
         bo_cuc.addLayout(phan_dau)
 
-        khung_tren = QWidget(widget_bieu_mau)
-        bo_cuc_tren = QVBoxLayout(khung_tren)
-        bo_cuc_tren.setContentsMargins(0, 0, 0, 0)
-        bo_cuc_tren.setSpacing(6)
-
-        self.txt_detail_desc.setReadOnly(True)
-        self.txt_detail_desc.setMinimumHeight(44)
-        self.txt_detail_desc.setStyleSheet(
-            "QTextEdit { border: none; background: transparent; font-size: 13px; }"
-        )
-        bo_cuc_tren.addWidget(self.txt_detail_desc, 1)
-
-        self.txt_code_snippet.setReadOnly(True)
-        self.txt_code_snippet.setFont(lay_phong_chu_code(11))
-        self.txt_code_snippet.setLineWrapMode(QPlainTextEdit.LineWrapMode.NoWrap)
-        self.txt_code_snippet.setStyleSheet(
-            f"QPlainTextEdit {{ background-color: {SURFACE_ALT}; border: 1px solid {BORDER_SOFT}; "
-            f"border-radius: 4px; padding: 6px; color: {TEXT_MAIN}; }}"
-        )
-        self.txt_code_snippet.setVisible(False)
-        bo_cuc_tren.addWidget(self.txt_code_snippet, 2)
-
-        bo_chia_chi_tiet = QSplitter(Qt.Orientation.Vertical, widget_bieu_mau)
+        bo_chia_chi_tiet = QSplitter(Qt.Orientation.Horizontal, widget_bieu_mau)
         bo_chia_chi_tiet.setChildrenCollapsible(False)
-        bo_chia_chi_tiet.setHandleWidth(8)
-        bo_chia_chi_tiet.addWidget(khung_tren)
+        bo_chia_chi_tiet.setHandleWidth(10)
+        bo_chia_chi_tiet.setStyleSheet(
+            "QSplitter::handle:horizontal { width: 10px; background-color: transparent; }"
+            "QSplitter::handle:horizontal:hover { background-color: #E2E8F0; border-radius: 3px; }"
+        )
+        bo_chia_chi_tiet.addWidget(self._tao_cot_trai(widget_bieu_mau))
         bo_chia_chi_tiet.addWidget(self.ai_box)
-        bo_chia_chi_tiet.setSizes([110, 190])
+        bo_chia_chi_tiet.setSizes([460, 520])
         bo_chia_chi_tiet.setStretchFactor(0, 1)
-        bo_chia_chi_tiet.setStretchFactor(1, 2)
+        bo_chia_chi_tiet.setStretchFactor(1, 1)
         bo_cuc.addWidget(bo_chia_chi_tiet, 1)
 
         thanh_trang_thai = QHBoxLayout()
@@ -156,7 +189,7 @@ class IssueDetailPanel(QFrame):
             ("Ghi chú:", self.edit_detail_note, 1),
         ):
             nhan = QLabel(nhan_chu, widget_bieu_mau)
-            nhan.setStyleSheet("border: none; font-size: 13px;")
+            nhan.setStyleSheet("border: none; background: transparent; font-size: 13px;")
             thanh_trang_thai.addWidget(nhan)
             thanh_trang_thai.addWidget(widget_con, co_gian)
         thanh_trang_thai.addWidget(self.btn_save_note)
@@ -220,12 +253,14 @@ class IssueDetailPanel(QFrame):
         self.txt_code_snippet.setExtraSelections([])
         cac_dong = chuan_bi_cac_dong_ma(doan_ma_tho, dong_muc_tieu) if doan_ma_tho else []
         if not cac_dong:
+            self._lbl_snippet_title.setVisible(False)
             self.txt_code_snippet.setVisible(False)
             self.txt_detail_desc.setMaximumHeight(16777215)
             return
 
+        self._lbl_snippet_title.setVisible(True)
         self.txt_code_snippet.setVisible(True)
-        self.txt_detail_desc.setMaximumHeight(85)
+        self.txt_detail_desc.setMaximumHeight(68)
         self.txt_code_snippet.setPlainText("\n".join(van_ban for _, van_ban in cac_dong))
 
         vung_to_sang: list[QTextEdit.ExtraSelection] = []
@@ -248,6 +283,8 @@ class IssueDetailPanel(QFrame):
         self.badge_severity.dat_muc_do_nghiem_trong("Medium")
         self.lbl_detail_rule.setText("—")
         self.txt_detail_desc.clear()
+        self.txt_detail_desc.setMaximumHeight(68)
+        self._lbl_snippet_title.setVisible(False)
         self.txt_code_snippet.clear()
         self.txt_code_snippet.setVisible(False)
         self.ai_box.clear()

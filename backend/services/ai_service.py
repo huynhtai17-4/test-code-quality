@@ -15,8 +15,8 @@ from backend.services.ai_heuristics import (
     tao_prompt_tong_hop_phien,
     tao_prompt_mot_loi,
     danh_gia_du_phong_khi_tat_ai,
-    goi_y_sua_loi_du_phong,
 )
+from backend.services.ai_suggestions import goi_y_sua_loi_du_phong
 
 logger = logging.getLogger(__name__)
 
